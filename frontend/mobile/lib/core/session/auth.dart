@@ -45,8 +45,11 @@ class Auth extends ChangeNotifier {
   // Hàm login: đăng nhập bằng tên đăng nhập + mật khẩu
   Future<LoginStep> login(String username, String password) async {
     final r = await Api.call('/customer/auth/login', body: {
-      'username': username.trim(), 'password': password, 'channel': 'APP',
-      'device_key': await DeviceId.key(), 'device_name': await DeviceId.name(),
+      'username': username.trim(),
+      'password': password,
+      'channel': 'APP',
+      'device_key': await DeviceId.key(),
+      'device_name': await DeviceId.name(),
     });
     return _handle(r);
   }
@@ -55,26 +58,35 @@ class Auth extends ChangeNotifier {
   Future<LoginStep> loginBiometric(String reason) async {
     final dev = await Biometric.device();
     try {
-      final ch = await Api.call('/customer/auth/biometric/challenge', body: dev);
-      if (!await Biometric.prompt(reason)) throw ApiException(401, 'BIOMETRIC_CANCELLED', '');
+      final ch =
+          await Api.call('/customer/auth/biometric/challenge', body: dev);
+      if (!await Biometric.prompt(reason))
+        throw ApiException(401, 'BIOMETRIC_CANCELLED', '');
       return _handle(await Api.call('/customer/auth/biometric/login', body: {
-        ...dev, 'challenge_id': ch['challenge_id'], 'signature': await Biometric.sign(ch['nonce'] as String),
+        ...dev,
+        'challenge_id': ch['challenge_id'],
+        'signature': await Biometric.sign(ch['nonce'] as String),
       }));
     } on ApiException catch (e) {
-      if (['BIOMETRIC_UNAVAILABLE', 'BIOMETRIC_EXPIRED', 'BIOMETRIC_INVALID'].contains(e.code)) await Biometric.forget();
+      if (['BIOMETRIC_UNAVAILABLE', 'BIOMETRIC_EXPIRED', 'BIOMETRIC_INVALID']
+          .contains(e.code)) await Biometric.forget();
       rethrow;
     }
   }
 
   // Hàm verifyOtp: gửi mã OTP của bước đăng nhập
-  Future<LoginStep> verifyOtp(String mfa, String otp) async => _handle(await Api.call('/customer/auth/login/otp', body: {'mfa_token': mfa, 'otp': otp}));
+  Future<LoginStep> verifyOtp(String mfa, String otp) async =>
+      _handle(await Api.call('/customer/auth/login/otp',
+          body: {'mfa_token': mfa, 'otp': otp}));
 
   // Hàm resendOtp: gửi lại OTP đăng nhập
-  Future<Map<String, dynamic>> resendOtp(String mfa) => Api.call('/customer/auth/login/resend-otp', body: {'mfa_token': mfa});
+  Future<Map<String, dynamic>> resendOtp(String mfa) =>
+      Api.call('/customer/auth/login/resend-otp', body: {'mfa_token': mfa});
 
   // Hàm verifyFace: gửi ảnh khuôn mặt của bước đăng nhập trên máy mới
   Future<LoginStep> verifyFace(String mfa, String faceBase64) async =>
-      _handle(await Api.call('/customer/auth/login/face', body: {'mfa_token': mfa, 'face_image': faceBase64}));
+      _handle(await Api.call('/customer/auth/login/face',
+          body: {'mfa_token': mfa, 'face_image': faceBase64}));
 
   // Hàm _handle: xử lý kết quả đăng nhập, tới bước DONE thì lưu token và bắt đầu theo dõi thao tác
   Future<LoginStep> _handle(Map<String, dynamic> r) async {
@@ -103,7 +115,8 @@ class Auth extends ChangeNotifier {
   }
 
   /// Hàm call: gọi API cần đăng nhập; access token hết hạn thì dùng refresh token lấy token mới rồi gọi lại.
-  Future<Map<String, dynamic>> call(String path, {String method = 'GET', Map<String, dynamic>? body}) async {
+  Future<Map<String, dynamic>> call(String path,
+      {String method = 'GET', Map<String, dynamic>? body}) async {
     try {
       return await Api.call(path, method: method, body: body, token: _access);
     } on ApiException catch (e) {
@@ -111,7 +124,12 @@ class Auth extends ChangeNotifier {
         await _refresh();
         return Api.call(path, method: method, body: body, token: _access);
       }
-      if (['SESSION_IDLE_TIMEOUT', 'SESSION_REVOKED', 'TOKEN_INVALID', 'ACCOUNT_LOCKED'].contains(e.code)) {
+      if ([
+        'SESSION_IDLE_TIMEOUT',
+        'SESSION_REVOKED',
+        'TOKEN_INVALID',
+        'ACCOUNT_LOCKED'
+      ].contains(e.code)) {
         await _clear(e.code == 'SESSION_IDLE_TIMEOUT' ? 'idle' : 'user');
       }
       rethrow;
@@ -124,9 +142,11 @@ class Auth extends ChangeNotifier {
     if (rt == null) throw ApiException(401, 'SESSION_REVOKED', '');
     try {
       // U-12: gửi kèm mã thiết bị, máy chủ kiểm tra token có đúng của máy này không
-      final r = await Api.call('/customer/auth/refresh', body: {'refresh_token': rt, 'device_key': await DeviceId.key()});
+      final r = await Api.call('/customer/auth/refresh',
+          body: {'refresh_token': rt, 'device_key': await DeviceId.key()});
       _access = r['access_token'] as String?;
-      await _store.write(key: 'refresh_token', value: r['refresh_token'] as String);
+      await _store.write(
+          key: 'refresh_token', value: r['refresh_token'] as String);
     } on ApiException {
       await _clear('user');
       rethrow;
@@ -136,7 +156,8 @@ class Auth extends ChangeNotifier {
   // Hàm logout: đăng xuất (USER = khách bấm, IDLE = hết thời gian không thao tác)
   Future<void> logout({String reason = 'USER'}) async {
     try {
-      await Api.call('/customer/auth/logout', body: {'reason': reason}, token: _access);
+      await Api.call('/customer/auth/logout',
+          body: {'reason': reason}, token: _access);
     } catch (_) {}
     await _clear(reason == 'IDLE' ? 'idle' : 'user');
   }
@@ -177,7 +198,8 @@ class Auth extends ChangeNotifier {
 
   /// Hàm resumed: app quay lại từ nền, quá 5 phút thì đăng xuất
   void resumed() {
-    if (loggedIn && DateTime.now().difference(_lastActive) >= idleLimit) logout(reason: 'IDLE');
+    if (loggedIn && DateTime.now().difference(_lastActive) >= idleLimit)
+      logout(reason: 'IDLE');
   }
 
   // Hàm _startIdle: mỗi giây kiểm tra thời gian không thao tác
@@ -196,5 +218,7 @@ class Auth extends ChangeNotifier {
   }
 
   // Số giây còn lại trước khi tự đăng xuất (0 đến 300)
-  int get idleLeft => (idleLimit - DateTime.now().difference(_lastActive)).inSeconds.clamp(0, 300);
+  int get idleLeft => (idleLimit - DateTime.now().difference(_lastActive))
+      .inSeconds
+      .clamp(0, 300);
 }

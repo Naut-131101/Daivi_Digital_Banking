@@ -27,14 +27,15 @@ class _HomeScreenState extends State<HomeScreen> {
   List<dynamic> _rates = [];
   String _err = '';
   bool _hide = false;
-  Timer? _poll;                 // hẹn giờ hỏi yêu cầu đăng nhập web
+  Timer? _poll; // hẹn giờ hỏi yêu cầu đăng nhập web
   final Set<String> _asked = {}; // yêu cầu đã hiện hộp rồi thì không hiện lại
 
   @override
   void initState() {
     super.initState();
     _load();
-    _poll = Timer.periodic(const Duration(seconds: 4), (_) => _checkApprovals());
+    _poll =
+        Timer.periodic(const Duration(seconds: 4), (_) => _checkApprovals());
   }
 
   @override
@@ -58,19 +59,31 @@ class _HomeScreenState extends State<HomeScreen> {
           barrierDismissible: false,
           builder: (ctx) => AlertDialog(
             title: Text(tr(ctx, 'ap.title')),
-            content: Text('${tr(ctx, 'ap.sub')}\n\n${a['browser']}${a['ip'] != null ? ' · IP ${a['ip']}' : ''}'),
+            content: Text(
+                '${tr(ctx, 'ap.sub')}\n\n${a['browser']}${a['ip'] != null ? ' · IP ${a['ip']}' : ''}'),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr(ctx, 'ap.deny'), style: const TextStyle(color: Colors.red))),
-              FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr(ctx, 'ap.allow'))),
+              TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: Text(tr(ctx, 'ap.deny'),
+                      style: const TextStyle(color: Colors.red))),
+              FilledButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: Text(tr(ctx, 'ap.allow'))),
             ],
           ),
         );
         if (!mounted || allow == null) continue;
         try {
-          await context.read<Auth>().call('/customer/login-approvals/$id', method: 'POST', body: {'allow': allow});
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, allow ? 'ap.allowed' : 'ap.denied'))));
+          await context.read<Auth>().call('/customer/login-approvals/$id',
+              method: 'POST', body: {'allow': allow});
+          if (mounted)
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content:
+                    Text(tr(context, allow ? 'ap.allowed' : 'ap.denied'))));
         } catch (e) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errText(context, e))));
+          if (mounted)
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(errText(context, e))));
         }
       }
     } catch (_) {
@@ -82,13 +95,20 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _load() async {
     try {
       final d = await context.read<Auth>().call('/customer/home');
-      if (mounted) setState(() { _d = d; _err = ''; });
+      if (mounted)
+        setState(() {
+          _d = d;
+          _err = '';
+        });
     } catch (e) {
       if (mounted) setState(() => _err = errText(context, e));
     }
     try {
       final r = await Api.call('/public/rates', method: 'GET');
-      if (mounted) setState(() => _rates = (r['deposits'] as List).where((x) => [1, 6, 12].contains(x['term_months'])).toList());
+      if (mounted)
+        setState(() => _rates = (r['deposits'] as List)
+            .where((x) => [1, 6, 12].contains(x['term_months']))
+            .toList());
     } catch (_) {}
   }
 
@@ -100,93 +120,169 @@ class _HomeScreenState extends State<HomeScreen> {
     // Hàm vnd: hiện số tiền (đang ẩn thì hiện dấu chấm tròn)
     String vnd(num n) => _hide ? '••••••' : '${money.format(n)} ₫';
     final c = (_d?['customer'] ?? auth.customer ?? {}) as Map<String, dynamic>;
-    final name = (c['full_name'] as String? ?? '').split(' ').where((w) => w.isNotEmpty).toList();
-    final short = name.length >= 2 ? name.sublist(name.length - 2).map((w) => w[0] + w.substring(1).toLowerCase()).join(' ') : '';
+    final name = (c['full_name'] as String? ?? '')
+        .split(' ')
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final short = name.length >= 2
+        ? name
+            .sublist(name.length - 2)
+            .map((w) => w[0] + w.substring(1).toLowerCase())
+            .join(' ')
+        : '';
     final accounts = (_d?['accounts'] as List?) ?? [];
-    final acc = accounts.isEmpty ? null : accounts.first as Map<String, dynamic>;
+    final acc =
+        accounts.isEmpty ? null : accounts.first as Map<String, dynamic>;
     final txs = (_d?['transactions'] as List?) ?? [];
     final month = (_d?['month'] as Map?) ?? {};
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${tr(context, 'home.hello')}, $short', style: const TextStyle(fontWeight: FontWeight.w700)),
+        title: Text('${tr(context, 'home.hello')}, $short',
+            style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [
-          IconButton(onPressed: context.read<L10n>().toggle, icon: const Icon(Icons.language)),
-          IconButton(tooltip: tr(context, 'home.security'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SecurityScreen())), icon: const Icon(Icons.fingerprint)),
-          IconButton(tooltip: tr(context, 'home.logout'), onPressed: () => auth.logout(), icon: const Icon(Icons.logout)),
+          IconButton(
+              onPressed: context.read<L10n>().toggle,
+              icon: const Icon(Icons.language)),
+          IconButton(
+              tooltip: tr(context, 'home.security'),
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SecurityScreen())),
+              icon: const Icon(Icons.fingerprint)),
+          IconButton(
+              tooltip: tr(context, 'home.logout'),
+              onPressed: () => auth.logout(),
+              icon: const Icon(Icons.logout)),
         ],
       ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 96), children: [ // chừa chỗ cho nút DAIVI AI
-          Note(_err),
-          if (auth.firstTxFace) Note(tr(context, 'home.faceFirst'), kind: 'info'),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(gradient: C.blueGradient, borderRadius: BorderRadius.circular(20)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tr(context, 'home.total'), style: const TextStyle(color: Color(0xFFCFE2F5))),
-              const SizedBox(height: 6),
+        child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            children: [
+              // chừa chỗ cho nút DAIVI AI
+              Note(_err),
+              if (auth.firstTxFace)
+                Note(tr(context, 'home.faceFirst'), kind: 'info'),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                    gradient: C.blueGradient,
+                    borderRadius: BorderRadius.circular(20)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(tr(context, 'home.total'),
+                          style: const TextStyle(color: Color(0xFFCFE2F5))),
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        Expanded(
+                          child: _d == null
+                              ? const LinearProgressIndicator(
+                                  color: Colors.white,
+                                  backgroundColor: Colors.white24)
+                              : Text(vnd(_d!['total_balance'] as num),
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 30,
+                                      fontWeight: FontWeight.w700)),
+                        ),
+                        IconButton(
+                            onPressed: () => setState(() => _hide = !_hide),
+                            icon: Icon(
+                                _hide ? Icons.visibility : Icons.visibility_off,
+                                color: Colors.white)),
+                      ]),
+                      Text(
+                          '${tr(context, 'home.acc')} · ${acc?['account_no'] ?? '…'}',
+                          style: const TextStyle(
+                              color: Color(0xFFCFE2F5), fontSize: 13)),
+                      const SizedBox(height: 16),
+                      Row(children: [
+                        _Act(Icons.send, tr(context, 'home.transfer')),
+                        _Act(Icons.qr_code_scanner, tr(context, 'home.scan'),
+                            onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => const ScanScreen()))),
+                        _Act(Icons.qr_code, tr(context, 'home.myQr')),
+                        _Act(Icons.credit_card, tr(context, 'home.cards')),
+                      ]),
+                    ]),
+              ),
+              const SizedBox(height: 14),
               Row(children: [
                 Expanded(
-                  child: _d == null
-                      ? const LinearProgressIndicator(color: Colors.white, backgroundColor: Colors.white24)
-                      : Text(vnd(_d!['total_balance'] as num), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700)),
-                ),
-                IconButton(onPressed: () => setState(() => _hide = !_hide), icon: Icon(_hide ? Icons.visibility : Icons.visibility_off, color: Colors.white)),
+                    child: _Stat(tr(context, 'home.monthIn'),
+                        vnd((month['in'] as num?) ?? 0), C.ok)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: _Stat(tr(context, 'home.monthOut'),
+                        vnd((month['out'] as num?) ?? 0), C.primary)),
               ]),
-              Text('${tr(context, 'home.acc')} · ${acc?['account_no'] ?? '…'}', style: const TextStyle(color: Color(0xFFCFE2F5), fontSize: 13)),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
+              Text(tr(context, 'home.recent'),
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Container(
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: C.line)),
+                child: _d == null
+                    ? const Padding(
+                        padding: EdgeInsets.all(30),
+                        child: Center(child: CircularProgressIndicator()))
+                    : txs.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.all(26),
+                            child: Column(children: [
+                              Text(tr(context, 'home.empty'),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700)),
+                              const SizedBox(height: 4),
+                              Text(tr(context, 'home.emptySub'),
+                                  style: const TextStyle(color: C.muted),
+                                  textAlign: TextAlign.center),
+                            ]),
+                          )
+                        : Column(children: [
+                            for (final t in txs)
+                              _TxTile(t as Map<String, dynamic>, vnd, lang)
+                          ]),
+              ),
+              const SizedBox(height: 18),
+              Text(tr(context, 'home.rates'),
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
               Row(children: [
-                _Act(Icons.send, tr(context, 'home.transfer')),
-                _Act(Icons.qr_code_scanner, tr(context, 'home.scan'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ScanScreen()))),
-                _Act(Icons.qr_code, tr(context, 'home.myQr')),
-                _Act(Icons.credit_card, tr(context, 'home.cards')),
+                for (final r in _rates)
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: C.line)),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                '${r['term_months']} ${tr(context, 'home.months')}',
+                                style: const TextStyle(
+                                    color: C.muted, fontSize: 12)),
+                            Text('${(r['rate'] as num).toStringAsFixed(1)}%',
+                                style: const TextStyle(
+                                    color: C.primary,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700)),
+                          ]),
+                    ),
+                  ),
               ]),
             ]),
-          ),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(child: _Stat(tr(context, 'home.monthIn'), vnd((month['in'] as num?) ?? 0), C.ok)),
-            const SizedBox(width: 10),
-            Expanded(child: _Stat(tr(context, 'home.monthOut'), vnd((month['out'] as num?) ?? 0), C.primary)),
-          ]),
-          const SizedBox(height: 18),
-          Text(tr(context, 'home.recent'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: C.line)),
-            child: _d == null
-                ? const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
-                : txs.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.all(26),
-                        child: Column(children: [
-                          Text(tr(context, 'home.empty'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 4),
-                          Text(tr(context, 'home.emptySub'), style: const TextStyle(color: C.muted), textAlign: TextAlign.center),
-                        ]),
-                      )
-                    : Column(children: [for (final t in txs) _TxTile(t as Map<String, dynamic>, vnd, lang)]),
-          ),
-          const SizedBox(height: 18),
-          Text(tr(context, 'home.rates'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Row(children: [
-            for (final r in _rates)
-              Expanded(
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.line)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${r['term_months']} ${tr(context, 'home.months')}', style: const TextStyle(color: C.muted, fontSize: 12)),
-                    Text('${(r['rate'] as num).toStringAsFixed(1)}%', style: const TextStyle(color: C.primary, fontSize: 18, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-              ),
-          ]),
-        ]),
       ),
     );
   }
@@ -201,16 +297,22 @@ class _Act extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
         child: InkWell(
-          onTap: onTap ?? () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trr(context, 'home.soon')))),
+          onTap: onTap ??
+              () => ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(trr(context, 'home.soon')))),
           child: Column(children: [
             Container(
               width: 46,
               height: 46,
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(14)),
               child: Icon(icon, color: Colors.white),
             ),
             const SizedBox(height: 6),
-            Text(label, style: const TextStyle(color: Colors.white, fontSize: 12), textAlign: TextAlign.center),
+            Text(label,
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                textAlign: TextAlign.center),
           ]),
         ),
       );
@@ -224,11 +326,16 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.line)),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: C.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: const TextStyle(color: C.muted, fontSize: 12)),
           const SizedBox(height: 4),
-          Text(value, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 15)),
+          Text(value,
+              style: TextStyle(
+                  color: color, fontWeight: FontWeight.w700, fontSize: 15)),
         ]),
       );
 }
@@ -249,12 +356,26 @@ class _TxTile extends StatelessWidget {
         : DateUtils.isSameDay(at, now.subtract(const Duration(days: 1)))
             ? tr(context, 'home.yesterday')
             : DateFormat('dd/MM').format(at);
-    final icon = switch (t['channel']) { 'QR' => Icons.qr_code, 'CARD' => Icons.credit_card, 'COUNTER' => Icons.account_balance, _ => inflow ? Icons.south_west : Icons.north_east };
+    final icon = switch (t['channel']) {
+      'QR' => Icons.qr_code,
+      'CARD' => Icons.credit_card,
+      'COUNTER' => Icons.account_balance,
+      _ => inflow ? Icons.south_west : Icons.north_east
+    };
     return ListTile(
-      leading: CircleAvatar(backgroundColor: inflow ? C.okPale : C.pale, child: Icon(icon, color: inflow ? C.ok : C.primary, size: 20)),
-      title: Text(t['description'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-      subtitle: Text('$day, ${DateFormat('HH:mm').format(at)}${t['counterparty_bank'] != null ? ' · ${t['counterparty_bank']}' : ''}', style: const TextStyle(fontSize: 12)),
-      trailing: Text('${inflow ? '+' : '−'}${vnd(t['amount'] as num)}', style: TextStyle(fontWeight: FontWeight.w700, color: inflow ? C.ok : C.text)),
+      leading: CircleAvatar(
+          backgroundColor: inflow ? C.okPale : C.pale,
+          child: Icon(icon, color: inflow ? C.ok : C.primary, size: 20)),
+      title: Text(t['description'] as String,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+      subtitle: Text(
+          '$day, ${DateFormat('HH:mm').format(at)}${t['counterparty_bank'] != null ? ' · ${t['counterparty_bank']}' : ''}',
+          style: const TextStyle(fontSize: 12)),
+      trailing: Text('${inflow ? '+' : '−'}${vnd(t['amount'] as num)}',
+          style: TextStyle(
+              fontWeight: FontWeight.w700, color: inflow ? C.ok : C.text)),
     );
   }
 }

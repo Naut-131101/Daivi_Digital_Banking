@@ -18,50 +18,73 @@ class WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.watch<L10n>();
     // Hàm go: mở một màn hình mới
-    void go(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    void go(Widget w) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(gradient: C.blueGradient),
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [
-                Image.asset('assets/images/logo-white.png', height: 34),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: l.toggle,
-                  icon: const Icon(Icons.language, color: Colors.white, size: 18),
-                  label: Text(l.lang.toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                ),
-              ]),
-              const Spacer(),
-              Text(l.t('app.slogan'), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w700, height: 1.25)),
-              const SizedBox(height: 36),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: C.deep),
-                onPressed: () => go(const LoginScreen()),
-                child: Text(l.t('welcome.login')),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54, width: 1.4)),
-                onPressed: () => go(const OpenAccountScreen()),
-                child: Text(l.t('welcome.open')),
-              ),
-              const SizedBox(height: 18),
-              Row(children: [
-                Expanded(child: _Small(Icons.qr_code_scanner, l.t('welcome.scan'), () => go(const ScanScreen()))),
-                const SizedBox(width: 12),
-                Expanded(child: _Small(Icons.search, l.t('welcome.lookup'), () => go(const LookupScreen()))),
-              ]),
-              const SizedBox(height: 22),
-              TextButton(
-                onPressed: () => launchUrl(Uri.parse('tel:1900xxxx')),
-                child: Text(l.t('welcome.hotline'), style: const TextStyle(color: Colors.white70)),
-              ),
-              const Text('© 2026 DAIVI Digital Banking System.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 12)),
-            ]),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    Image.asset('assets/images/logo-white.png', height: 34),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: l.toggle,
+                      icon: const Icon(Icons.language,
+                          color: Colors.white, size: 18),
+                      label: Text(l.lang.toUpperCase(),
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                  ]),
+                  const Spacer(),
+                  Text(l.t('app.slogan'),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25)),
+                  const SizedBox(height: 36),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white, foregroundColor: C.deep),
+                    onPressed: () => go(const LoginScreen()),
+                    child: Text(l.t('welcome.login')),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(
+                            color: Colors.white54, width: 1.4)),
+                    onPressed: () => go(const OpenAccountScreen()),
+                    child: Text(l.t('welcome.open')),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    Expanded(
+                        child: _Small(Icons.qr_code_scanner,
+                            l.t('welcome.scan'), () => go(const ScanScreen()))),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: _Small(Icons.search, l.t('welcome.lookup'),
+                            () => go(const LookupScreen()))),
+                  ]),
+                  const SizedBox(height: 22),
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse('tel:1900xxxx')),
+                    child: Text(l.t('welcome.hotline'),
+                        style: const TextStyle(color: Colors.white70)),
+                  ),
+                  const Text('© 2026 DAIVI Digital Banking System.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white54, fontSize: 12)),
+                ]),
           ),
         ),
       ),
@@ -81,11 +104,17 @@ class _Small extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(14)),
           child: Column(children: [
             Icon(icon, color: Colors.white),
             const SizedBox(height: 6),
-            Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13)),
+            Text(label,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13)),
           ]),
         ),
       );

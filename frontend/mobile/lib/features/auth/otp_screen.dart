@@ -12,7 +12,13 @@ class OtpScreen extends StatefulWidget {
   final int expiresIn;
   final Future<void> Function(String code) onSubmit;
   final Future<Map<String, dynamic>> Function()? onResend;
-  const OtpScreen({super.key, required this.phone, this.devOtp, this.expiresIn = 300, required this.onSubmit, this.onResend});
+  const OtpScreen(
+      {super.key,
+      required this.phone,
+      this.devOtp,
+      this.expiresIn = 300,
+      required this.onSubmit,
+      this.onResend});
   @override
   State<OtpScreen> createState() => _OtpScreenState();
 }
@@ -36,11 +42,18 @@ class _OtpScreenState extends State<OtpScreen> {
   // Hàm _submit: gửi mã OTP
   Future<void> _submit() async {
     if (_code.text.length < 6 || _busy) return;
-    setState(() { _busy = true; _err = ''; });
+    setState(() {
+      _busy = true;
+      _err = '';
+    });
     try {
       await widget.onSubmit(_code.text);
     } catch (e) {
-      if (mounted) setState(() { _err = errText(context, e); _code.clear(); });
+      if (mounted)
+        setState(() {
+          _err = errText(context, e);
+          _code.clear();
+        });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -50,7 +63,12 @@ class _OtpScreenState extends State<OtpScreen> {
   Future<void> _resend() async {
     try {
       final r = await widget.onResend!();
-      setState(() { _dev = r['dev_otp'] as String?; _exp = (r['expires_in'] as num?)?.toInt() ?? 300; _sent++; _err = ''; });
+      setState(() {
+        _dev = r['dev_otp'] as String?;
+        _exp = (r['expires_in'] as num?)?.toInt() ?? 300;
+        _sent++;
+        _err = '';
+      });
     } catch (e) {
       setState(() => _err = errText(context, e));
     }
@@ -69,15 +87,21 @@ class _OtpScreenState extends State<OtpScreen> {
           keyboardType: TextInputType.number,
           maxLength: 6,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 14),
-          decoration: const InputDecoration(counterText: '', hintText: '••••••'),
-          onChanged: (v) { if (v.length == 6) _submit(); },
+          style: const TextStyle(
+              fontSize: 30, fontWeight: FontWeight.w700, letterSpacing: 14),
+          decoration:
+              const InputDecoration(counterText: '', hintText: '••••••'),
+          onChanged: (v) {
+            if (v.length == 6) _submit();
+          },
         ),
         const SizedBox(height: 10),
         Countdown(
           key: ValueKey('exp$_sent'),
           seconds: _exp,
-          builder: (left) => Text('${tr(context, 'otp.expires')} ${mmss(left)}', textAlign: TextAlign.center, style: const TextStyle(color: C.muted, fontSize: 13)),
+          builder: (left) => Text('${tr(context, 'otp.expires')} ${mmss(left)}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: C.muted, fontSize: 13)),
         ),
         if (widget.onResend != null)
           Countdown(
@@ -85,7 +109,9 @@ class _OtpScreenState extends State<OtpScreen> {
             seconds: 60,
             builder: (left) => TextButton(
               onPressed: left > 0 ? null : _resend,
-              child: Text(left > 0 ? '${tr(context, 'otp.resendIn')} ${left}s' : tr(context, 'otp.resend')),
+              child: Text(left > 0
+                  ? '${tr(context, 'otp.resendIn')} ${left}s'
+                  : tr(context, 'otp.resend')),
             ),
           ),
         DevCode(tr(context, 'f.devOtp'), _dev),

@@ -63,12 +63,14 @@ class _ScanScreenState extends State<ScanScreen> {
       _handled = true;
       await _c.stop();
       if (!mounted) return;
-      await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => QrPayScreen(payload: raw)));
+      await Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => QrPayScreen(payload: raw)));
       return;
     }
     final uri = Uri.tryParse(raw);
     final kind = (uri != null && uri.scheme == 'daivi') ? uri.host : '';
-    final token = (kind == 'ekyc' || kind == 'face') ? uri!.queryParameters['t'] : null;
+    final token =
+        (kind == 'ekyc' || kind == 'face') ? uri!.queryParameters['t'] : null;
     if (token == null || token.isEmpty) {
       setState(() => _msg = trr(context, 'scan.bad'));
       return;
@@ -77,21 +79,28 @@ class _ScanScreenState extends State<ScanScreen> {
     await _c.stop();
     if (!mounted) return;
     await Navigator.of(context).pushReplacement(MaterialPageRoute(
-        builder: (_) => kind == 'face' ? FaceCheckScreen(token: token) : EkycFlow(token: token, fromWeb: true)));
+        builder: (_) => kind == 'face'
+            ? FaceCheckScreen(token: token)
+            : EkycFlow(token: token, fromWeb: true)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(tr(context, 'scan.title'))),
+      appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          title: Text(tr(context, 'scan.title'))),
       body: Stack(children: [
         MobileScanner(controller: _c, onDetect: _onDetect),
         Center(
           child: Container(
             width: 250,
             height: 250,
-            decoration: BoxDecoration(border: Border.all(color: C.primary, width: 3), borderRadius: BorderRadius.circular(20)),
+            decoration: BoxDecoration(
+                border: Border.all(color: C.primary, width: 3),
+                borderRadius: BorderRadius.circular(20)),
           ),
         ),
         Positioned(
@@ -99,8 +108,14 @@ class _ScanScreenState extends State<ScanScreen> {
           right: 24,
           bottom: 40,
           child: Column(children: [
-            Text(tr(context, 'scan.sub'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
-            if (_msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_msg, style: const TextStyle(color: Color(0xFFFF9A9A)))),
+            Text(tr(context, 'scan.sub'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white)),
+            if (_msg.isNotEmpty)
+              Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_msg,
+                      style: const TextStyle(color: Color(0xFFFF9A9A)))),
             if (Api.devTools)
               Padding(
                 padding: const EdgeInsets.only(top: 14),
@@ -108,7 +123,9 @@ class _ScanScreenState extends State<ScanScreen> {
                   onPressed: _devQr,
                   icon: const Icon(Icons.developer_mode),
                   label: Text(tr(context, 'dev.qr')),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
+                  style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white54)),
                 ),
               ),
             if (Api.devTools)
@@ -118,7 +135,9 @@ class _ScanScreenState extends State<ScanScreen> {
                   onPressed: () => _devQr('face'),
                   icon: const Icon(Icons.face_retouching_natural),
                   label: Text(tr(context, 'dev.faceQr')),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
+                  style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white54)),
                 ),
               ),
           ]),

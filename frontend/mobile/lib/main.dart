@@ -22,7 +22,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
   try {
-    await ScreenProtector.preventScreenshotOn(); // Android: FLAG_SECURE; iOS: ẩn nội dung khi chụp / quay
+    await ScreenProtector
+        .preventScreenshotOn(); // Android: FLAG_SECURE; iOS: ẩn nội dung khi chụp / quay
   } catch (_) {}
   final l10n = L10n();
   await l10n.load();
@@ -89,7 +90,8 @@ class _DaiviAppState extends State<DaiviApp> with WidgetsBindingObserver {
         home: const WelcomeScreen(),
         builder: (context, child) => Stack(children: [
           child!,
-          AiOverlay(navKey: navKey), // robot DAIVI AI trên mọi màn, kéo thả được
+          AiOverlay(
+              navKey: navKey), // robot DAIVI AI trên mọi màn, kéo thả được
           if (auth.warning) const _IdleDialog(),
         ]),
       ),
@@ -109,19 +111,37 @@ class _IdleDialog extends StatelessWidget {
         child: Container(
           margin: const EdgeInsets.all(28),
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+          decoration: BoxDecoration(
+              color: Colors.white, borderRadius: BorderRadius.circular(20)),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const CircleAvatar(backgroundColor: C.pale, child: Icon(Icons.timer_outlined, color: C.primary)),
+            const CircleAvatar(
+                backgroundColor: C.pale,
+                child: Icon(Icons.timer_outlined, color: C.primary)),
             const SizedBox(height: 12),
-            Text(tr(context, 'idle.title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Text(tr(context, 'idle.title'),
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text(tr(context, 'idle.text'), textAlign: TextAlign.center, style: const TextStyle(color: C.muted)),
-            Countdown(seconds: auth.idleLeft, builder: (s) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(mmss(s), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: C.primary)))),
+            Text(tr(context, 'idle.text'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: C.muted)),
+            Countdown(
+                seconds: auth.idleLeft,
+                builder: (s) => Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(mmss(s),
+                        style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: C.primary)))),
             const SizedBox(height: 16),
             Row(children: [
-              Expanded(child: Btn(tr(context, 'home.logout'), outline: true, onTap: () => auth.logout())),
+              Expanded(
+                  child: Btn(tr(context, 'home.logout'),
+                      outline: true, onTap: () => auth.logout())),
               const SizedBox(width: 10),
-              Expanded(child: Btn(tr(context, 'idle.cont'), onTap: auth.stayActive)),
+              Expanded(
+                  child: Btn(tr(context, 'idle.cont'), onTap: auth.stayActive)),
             ]),
           ]),
         ),

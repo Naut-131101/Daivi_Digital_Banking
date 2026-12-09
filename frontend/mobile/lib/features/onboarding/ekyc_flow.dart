@@ -26,7 +26,10 @@ class EkycFlow extends StatefulWidget {
 class _EkycFlowState extends State<EkycFlow> {
   int _step = 0; // 0 ảnh CCCD, 1 thông tin, 2 chip, 3 khuôn mặt, 4 xong
   String? _front, _back;
-  final _id = TextEditingController(), _name = TextEditingController(), _home = TextEditingController(), _addr = TextEditingController();
+  final _id = TextEditingController(),
+      _name = TextEditingController(),
+      _home = TextEditingController(),
+      _addr = TextEditingController();
   DateTime? _dob, _issue, _expiry;
   String _gender = 'Nam';
   String _err = '';
@@ -58,7 +61,10 @@ class _EkycFlowState extends State<EkycFlow> {
 
   // Hàm _run: chạy một việc gọi API, hiện vòng quay và báo lỗi nếu có
   Future<void> _run(Future<void> Function() f) async {
-    setState(() { _busy = true; _err = ''; });
+    setState(() {
+      _busy = true;
+      _err = '';
+    });
     try {
       await f();
     } catch (e) {
@@ -69,11 +75,15 @@ class _EkycFlowState extends State<EkycFlow> {
   }
 
   // Hàm _ymd: đổi ngày sang dạng yyyy-MM-dd để gửi backend
-  String _ymd(DateTime? d) => d == null ? '' : DateFormat('yyyy-MM-dd').format(d);
+  String _ymd(DateTime? d) =>
+      d == null ? '' : DateFormat('yyyy-MM-dd').format(d);
 
   // Hàm _capture: chụp mặt trước (front = true) hoặc mặt sau CCCD
   Future<void> _capture(bool front) async {
-    final img = await CaptureScreen.open(context, face: false, title: trr(context, front ? 'ekyc.front' : 'ekyc.back'), hint: trr(context, 'ekyc.frameHint'));
+    final img = await CaptureScreen.open(context,
+        face: false,
+        title: trr(context, front ? 'ekyc.front' : 'ekyc.back'),
+        hint: trr(context, 'ekyc.frameHint'));
     if (img == null) return;
     setState(() => front ? _front = img : _back = img);
     if (_front != null && _back != null) setState(() => _step = 1);
@@ -81,17 +91,30 @@ class _EkycFlowState extends State<EkycFlow> {
 
   // Hàm _sendCard: gửi 2 ảnh CCCD lên backend để đọc thông tin
   Future<void> _sendCard() async {
-    if (_id.text.isEmpty || _name.text.isEmpty || _addr.text.isEmpty || _dob == null || _expiry == null) {
+    if (_id.text.isEmpty ||
+        _name.text.isEmpty ||
+        _addr.text.isEmpty ||
+        _dob == null ||
+        _expiry == null) {
       return setState(() => _err = trr(context, 'f.required'));
     }
     await _run(() async {
-        await Api.call('/ekyc/id-card', body: {
-          'token': widget.token, 'front_image': _front, 'back_image': _back, 'id_number': _id.text.replaceAll(' ', ''),
-          'full_name': _name.text, 'dob': _ymd(_dob), 'gender': _gender, 'nationality': 'Việt Nam', 'hometown': _home.text,
-          'address': _addr.text, 'issue_date': _ymd(_issue), 'expiry': _ymd(_expiry),
-        });
-        setState(() => _step = 2);
+      await Api.call('/ekyc/id-card', body: {
+        'token': widget.token,
+        'front_image': _front,
+        'back_image': _back,
+        'id_number': _id.text.replaceAll(' ', ''),
+        'full_name': _name.text,
+        'dob': _ymd(_dob),
+        'gender': _gender,
+        'nationality': 'Việt Nam',
+        'hometown': _home.text,
+        'address': _addr.text,
+        'issue_date': _ymd(_issue),
+        'expiry': _ymd(_expiry),
       });
+      setState(() => _step = 2);
+    });
   }
 
   /// Hàm _readChip: chờ CCCD chạm vào lưng điện thoại. Dữ liệu chip được giả lập bằng số CCCD đã kiểm tra.
@@ -114,16 +137,23 @@ class _EkycFlowState extends State<EkycFlow> {
 
   // Hàm _sendChip: gửi dữ liệu chip (giả lập) lên backend
   Future<void> _sendChip() => _run(() async {
-        await Api.call('/ekyc/chip', body: {'token': widget.token, 'chip_id_number': _id.text.replaceAll(' ', '')});
+        await Api.call('/ekyc/chip', body: {
+          'token': widget.token,
+          'chip_id_number': _id.text.replaceAll(' ', '')
+        });
         setState(() => _step = 3);
       });
 
   // Hàm _face: chụp khuôn mặt rồi gửi lên backend để so với ảnh CCCD
   Future<void> _face() async {
-    final img = await CaptureScreen.open(context, face: true, title: trr(context, 'face.title'), hint: trr(context, 'face.sub'));
+    final img = await CaptureScreen.open(context,
+        face: true,
+        title: trr(context, 'face.title'),
+        hint: trr(context, 'face.sub'));
     if (img == null) return;
     await _run(() async {
-      await Api.call('/ekyc/face', body: {'token': widget.token, 'face_image': img});
+      await Api.call('/ekyc/face',
+          body: {'token': widget.token, 'face_image': img});
       setState(() => _step = 4);
     });
   }
@@ -131,8 +161,16 @@ class _EkycFlowState extends State<EkycFlow> {
   // Hàm _pick: mở lịch để chọn ngày (ngày sinh, ngày cấp, ngày hết hạn)
   Future<void> _pick(String which) async {
     final now = DateTime.now();
-    final init = which == 'dob' ? DateTime(now.year - 25) : which == 'issue' ? DateTime(now.year - 2) : DateTime(now.year + 10);
-    final d = await showDatePicker(context: context, initialDate: init, firstDate: DateTime(1940), lastDate: DateTime(now.year + 60));
+    final init = which == 'dob'
+        ? DateTime(now.year - 25)
+        : which == 'issue'
+            ? DateTime(now.year - 2)
+            : DateTime(now.year + 10);
+    final d = await showDatePicker(
+        context: context,
+        initialDate: init,
+        firstDate: DateTime(1940),
+        lastDate: DateTime(now.year + 60));
     if (d == null) return;
     setState(() {
       if (which == 'dob') _dob = d;
@@ -144,7 +182,8 @@ class _EkycFlowState extends State<EkycFlow> {
   // Hàm _date: ô ngày, bấm vào thì mở lịch
   Widget _date(String label, DateTime? v, String which) => Field(
         label,
-        TextEditingController(text: v == null ? '' : DateFormat('dd/MM/yyyy').format(v)),
+        TextEditingController(
+            text: v == null ? '' : DateFormat('dd/MM/yyyy').format(v)),
         icon: Icons.event,
         readOnly: true,
         hint: trr(context, 'ekyc.pick'),
@@ -153,24 +192,38 @@ class _EkycFlowState extends State<EkycFlow> {
 
   @override
   Widget build(BuildContext context) {
-    final steps = [tr(context, 'ekyc.front'), tr(context, 'ekyc.check'), tr(context, 'ekyc.nfc'), tr(context, 'ekyc.face')];
+    final steps = [
+      tr(context, 'ekyc.front'),
+      tr(context, 'ekyc.check'),
+      tr(context, 'ekyc.nfc'),
+      tr(context, 'ekyc.face')
+    ];
     final List<Widget> body;
     switch (_step) {
       case 0:
         body = [
-          _Shot(tr(context, 'ekyc.front'), _front != null, () => _capture(true)),
+          _Shot(
+              tr(context, 'ekyc.front'), _front != null, () => _capture(true)),
           _Shot(tr(context, 'ekyc.back'), _back != null, () => _capture(false)),
         ];
       case 1:
         body = [
           Note(tr(context, 'ekyc.checkSub'), kind: 'info'),
-          Field(tr(context, 'ekyc.id'), _id, icon: Icons.badge_outlined, keyboard: TextInputType.number, maxLength: 12),
+          Field(tr(context, 'ekyc.id'), _id,
+              icon: Icons.badge_outlined,
+              keyboard: TextInputType.number,
+              maxLength: 12),
           Field(tr(context, 'ekyc.name'), _name, icon: Icons.person_outline),
           _date(tr(context, 'ekyc.dob'), _dob, 'dob'),
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: SegmentedButton<String>(
-              segments: [ButtonSegment(value: 'Nam', label: Text(tr(context, 'ekyc.male'))), ButtonSegment(value: 'Nữ', label: Text(tr(context, 'ekyc.female')))],
+              segments: [
+                ButtonSegment(
+                    value: 'Nam', label: Text(tr(context, 'ekyc.male'))),
+                ButtonSegment(
+                    value: 'Nữ', label: Text(tr(context, 'ekyc.female')))
+              ],
               selected: {_gender},
               onSelectionChanged: (s) => setState(() => _gender = s.first),
             ),
@@ -185,31 +238,55 @@ class _EkycFlowState extends State<EkycFlow> {
         body = [
           const Center(child: Icon(Icons.nfc, size: 96, color: C.primary)),
           const SizedBox(height: 12),
-          Text(tr(context, _reading ? 'ekyc.nfcReading' : 'ekyc.nfcSub'), textAlign: TextAlign.center, style: const TextStyle(color: C.muted)),
+          Text(tr(context, _reading ? 'ekyc.nfcReading' : 'ekyc.nfcSub'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: C.muted)),
           const SizedBox(height: 20),
-          Btn(tr(context, 'ekyc.nfcStart'), busy: _busy || _reading, onTap: _readChip),
+          Btn(tr(context, 'ekyc.nfcStart'),
+              busy: _busy || _reading, onTap: _readChip),
           // Hiện khi DEV_TOOLS=true (máy ảo không có NFC) hoặc CHIP_SIM=true (người thử không muốn đọc CCCD thật)
           if (Api.chipSim) ...[
             const SizedBox(height: 10),
-            Btn(tr(context, 'dev.chip'), outline: true, busy: _busy || _reading, icon: Icons.developer_mode, onTap: _sendChip),
+            Btn(tr(context, 'dev.chip'),
+                outline: true,
+                busy: _busy || _reading,
+                icon: Icons.developer_mode,
+                onTap: _sendChip),
           ],
         ];
       case 3:
         body = [
-          const Center(child: Icon(Icons.face_retouching_natural, size: 96, color: C.primary)),
+          const Center(
+              child: Icon(Icons.face_retouching_natural,
+                  size: 96, color: C.primary)),
           const SizedBox(height: 12),
-          Text(tr(context, 'face.sub'), textAlign: TextAlign.center, style: const TextStyle(color: C.muted)),
+          Text(tr(context, 'face.sub'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: C.muted)),
           const SizedBox(height: 20),
           Btn(tr(context, 'ekyc.face'), busy: _busy, onTap: _face),
         ];
       default:
         body = [
-          const Center(child: CircleAvatar(radius: 36, backgroundColor: C.okPale, child: Icon(Icons.check, size: 40, color: C.ok))),
+          const Center(
+              child: CircleAvatar(
+                  radius: 36,
+                  backgroundColor: C.okPale,
+                  child: Icon(Icons.check, size: 40, color: C.ok))),
           const SizedBox(height: 14),
-          Text(tr(context, 'ekyc.doneTitle'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-          if (widget.fromWeb) Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr(context, 'ekyc.doneWeb'), textAlign: TextAlign.center, style: const TextStyle(color: C.muted))),
+          Text(tr(context, 'ekyc.doneTitle'),
+              textAlign: TextAlign.center,
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          if (widget.fromWeb)
+            Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(tr(context, 'ekyc.doneWeb'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: C.muted))),
           const SizedBox(height: 20),
-          Btn(tr(context, 'f.next'), onTap: () => Navigator.of(context).pop(true)),
+          Btn(tr(context, 'f.next'),
+              onTap: () => Navigator.of(context).pop(true)),
         ];
     }
     return StepPage(
@@ -221,11 +298,20 @@ class _EkycFlowState extends State<EkycFlow> {
             padding: const EdgeInsets.only(bottom: 18),
             child: Row(children: [
               for (var i = 0; i < 4; i++)
-                Expanded(child: Container(height: 4, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: i <= _step ? C.primary : C.pale, borderRadius: BorderRadius.circular(4)))),
+                Expanded(
+                    child: Container(
+                        height: 4,
+                        margin: const EdgeInsets.only(right: 4),
+                        decoration: BoxDecoration(
+                            color: i <= _step ? C.primary : C.pale,
+                            borderRadius: BorderRadius.circular(4)))),
             ]),
           ),
         Note(_err),
-        if (_opened || _step > 0) ...body else if (_err.isEmpty) const Center(child: CircularProgressIndicator()),
+        if (_opened || _step > 0)
+          ...body
+        else if (_err.isEmpty)
+          const Center(child: CircularProgressIndicator()),
       ],
     );
   }
@@ -250,10 +336,15 @@ class _Shot extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: done ? C.ok : C.line, width: 1.4),
             ),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(done ? Icons.check_circle : Icons.photo_camera_outlined, size: 40, color: done ? C.ok : C.primary),
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(done ? Icons.check_circle : Icons.photo_camera_outlined,
+                  size: 40, color: done ? C.ok : C.primary),
               const SizedBox(height: 8),
-              Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: done ? C.ok : C.text)),
+              Text(label,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: done ? C.ok : C.text)),
             ]),
           ),
         ),

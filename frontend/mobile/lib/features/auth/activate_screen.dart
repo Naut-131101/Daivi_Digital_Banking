@@ -38,17 +38,28 @@ class _ActivateScreenState extends State<ActivateScreen> {
 
   // Hàm _submit: kiểm tra các ô rồi gửi thông tin kích hoạt lên backend
   Future<void> _submit() async {
-    if ([_pw, _pw2, _pin, _pin2].any((c) => c.text.isEmpty)) return setState(() => _err = trr(context, 'f.required'));
-    setState(() { _busy = true; _err = ''; });
+    if ([_pw, _pw2, _pin, _pin2].any((c) => c.text.isEmpty))
+      return setState(() => _err = trr(context, 'f.required'));
+    setState(() {
+      _busy = true;
+      _err = '';
+    });
     try {
       await context.read<Auth>().activate({
-        'current_password': widget.tempPassword, 'new_username': _user.text.trim().toLowerCase(), 'new_password': _pw.text,
-        'confirm_password': _pw2.text, 'email': _email.text.trim(), 'current_address': _addr.text.trim(),
-        'pin': _pin.text, 'confirm_pin': _pin2.text,
+        'current_password': widget.tempPassword,
+        'new_username': _user.text.trim().toLowerCase(),
+        'new_password': _pw.text,
+        'confirm_password': _pw2.text,
+        'email': _email.text.trim(),
+        'current_address': _addr.text.trim(),
+        'pin': _pin.text,
+        'confirm_pin': _pin2.text,
       });
-      (await SharedPreferences.getInstance()).setString('username', _user.text.trim().toLowerCase());
+      (await SharedPreferences.getInstance())
+          .setString('username', _user.text.trim().toLowerCase());
       if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+      Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
     } catch (e) {
       if (mounted) setState(() => _err = errText(context, e));
     } finally {
@@ -66,10 +77,13 @@ class _ActivateScreenState extends State<ActivateScreen> {
         PasswordField(tr(context, 'act.newPw'), _pw),
         PasswordField(tr(context, 'act.newPw2'), _pw2),
         Note(tr(context, 'act.pwRule'), kind: 'info'),
-        Field(tr(context, 'f.email'), _email, icon: Icons.mail_outline, keyboard: TextInputType.emailAddress),
+        Field(tr(context, 'f.email'), _email,
+            icon: Icons.mail_outline, keyboard: TextInputType.emailAddress),
         Field(tr(context, 'act.addr'), _addr, icon: Icons.place_outlined),
-        PasswordField(tr(context, 'act.pin'), _pin, keyboard: TextInputType.number, maxLength: 6),
-        PasswordField(tr(context, 'act.pin2'), _pin2, keyboard: TextInputType.number, maxLength: 6),
+        PasswordField(tr(context, 'act.pin'), _pin,
+            keyboard: TextInputType.number, maxLength: 6),
+        PasswordField(tr(context, 'act.pin2'), _pin2,
+            keyboard: TextInputType.number, maxLength: 6),
         Note(tr(context, 'act.pinRule'), kind: 'info'),
         Note(_err),
         Btn(tr(context, 'f.confirm'), busy: _busy, onTap: _submit),

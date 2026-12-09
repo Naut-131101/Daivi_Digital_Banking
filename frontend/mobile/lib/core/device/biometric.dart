@@ -20,21 +20,26 @@ class Biometric {
   /// Hàm available: máy có cảm biến và đã cài vân tay / khuôn mặt chưa
   static Future<bool> available() async {
     try {
-      return await _auth.canCheckBiometrics && (await _auth.getAvailableBiometrics()).isNotEmpty;
+      return await _auth.canCheckBiometrics &&
+          (await _auth.getAvailableBiometrics()).isNotEmpty;
     } catch (_) {
       return false;
     }
   }
 
   /// Hàm enabled: máy này đã bật đăng nhập sinh trắc học chưa (có khóa riêng trong bộ nhớ an toàn)
-  static Future<bool> enabled() async => (await _store.read(key: 'bio_seed')) != null;
+  static Future<bool> enabled() async =>
+      (await _store.read(key: 'bio_seed')) != null;
   // Hàm user: tên đăng nhập đã bật sinh trắc học trên máy này
   static Future<String?> user() => _store.read(key: 'bio_user');
 
   /// Hàm prompt: hỏi vân tay / khuôn mặt của chủ máy
   static Future<bool> prompt(String reason) async {
     try {
-      return await _auth.authenticate(localizedReason: reason, options: const AuthenticationOptions(biometricOnly: true, stickyAuth: true));
+      return await _auth.authenticate(
+          localizedReason: reason,
+          options: const AuthenticationOptions(
+              biometricOnly: true, stickyAuth: true));
     } catch (_) {
       return false;
     }
@@ -69,5 +74,8 @@ class Biometric {
     return base64Encode(sig.bytes);
   }
 
-  static Future<Map<String, String>> device() async => {'device_key': await DeviceId.key(), 'device_name': await DeviceId.name()};
+  static Future<Map<String, String>> device() async => {
+        'device_key': await DeviceId.key(),
+        'device_name': await DeviceId.name()
+      };
 }

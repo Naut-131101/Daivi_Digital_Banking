@@ -26,16 +26,29 @@ class C {
 
 // Hàm appTheme: giao diện chung của app (màu, nút, ô nhập)
 ThemeData appTheme() {
-  final base = ThemeData(useMaterial3: true, colorSchemeSeed: C.primary, scaffoldBackgroundColor: C.bg);
+  final base = ThemeData(
+      useMaterial3: true,
+      colorSchemeSeed: C.primary,
+      scaffoldBackgroundColor: C.bg);
   return base.copyWith(
-    appBarTheme: const AppBarTheme(backgroundColor: C.bg, foregroundColor: C.text, elevation: 0, centerTitle: false),
+    appBarTheme: const AppBarTheme(
+        backgroundColor: C.bg,
+        foregroundColor: C.text,
+        elevation: 0,
+        centerTitle: false),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.line)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.line)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: C.primary, width: 1.6)),
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: C.line)),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: C.line)),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: C.primary, width: 1.6)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

@@ -18,7 +18,8 @@ import '../payment/qr_pay_screen.dart';
 
 // Màn LoginScreen: đăng nhập
 class LoginScreen extends StatefulWidget {
-  final bool popOnDone; // mở từ luồng QR thanh toán: đăng nhập xong thì quay lại màn đó
+  final bool
+      popOnDone; // mở từ luồng QR thanh toán: đăng nhập xong thì quay lại màn đó
   const LoginScreen({super.key, this.popOnDone = false});
   static const qrRoute = 'login-for-qr';
   @override
@@ -36,13 +37,17 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) => _user.text = p.getString('username') ?? '');
+    SharedPreferences.getInstance()
+        .then((p) => _user.text = p.getString('username') ?? '');
     Biometric.enabled().then((v) => mounted ? setState(() => _bio = v) : null);
   }
 
   /// Hàm _loginBio: U-11 đăng nhập bằng vân tay / khuôn mặt
   Future<void> _loginBio() async {
-    setState(() { _busy = true; _err = ''; });
+    setState(() {
+      _busy = true;
+      _err = '';
+    });
     try {
       await context.read<Auth>().loginBiometric(trr(context, 'bio.reason'));
       _finish();
@@ -57,12 +62,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
   // Hàm _login: đăng nhập bằng tên đăng nhập và mật khẩu, rồi đi tiếp bước OTP / khuôn mặt nếu cần
   Future<void> _login() async {
-    if (_user.text.trim().isEmpty || _pw.text.isEmpty) return setState(() => _err = trr(context, 'f.required'));
+    if (_user.text.trim().isEmpty || _pw.text.isEmpty)
+      return setState(() => _err = trr(context, 'f.required'));
     final auth = context.read<Auth>();
-    setState(() { _busy = true; _err = ''; });
+    setState(() {
+      _busy = true;
+      _err = '';
+    });
     try {
       final s = await auth.login(_user.text, _pw.text);
-      (await SharedPreferences.getInstance()).setString('username', _user.text.trim());
+      (await SharedPreferences.getInstance())
+          .setString('username', _user.text.trim());
       if (!mounted) return;
       if (s.next == 'OTP') {
         await Navigator.of(context).push(MaterialPageRoute(
@@ -92,14 +102,18 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _face(String mfa) async {
     final auth = context.read<Auth>();
     while (mounted) {
-      final img = await CaptureScreen.open(context, face: true, title: trr(context, 'face.title'), hint: trr(context, 'face.sub'));
+      final img = await CaptureScreen.open(context,
+          face: true,
+          title: trr(context, 'face.title'),
+          hint: trr(context, 'face.sub'));
       if (img == null || !mounted) return;
       try {
         await auth.verifyFace(mfa, img);
         return _finish();
       } catch (e) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errText(context, e))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(errText(context, e))));
       }
     }
   }
@@ -108,37 +122,70 @@ class _LoginScreenState extends State<LoginScreen> {
   void _finish() {
     final auth = context.read<Auth>();
     if (widget.popOnDone && !auth.mustActivate) {
-      Navigator.of(context).popUntil((r) => r.settings.name == LoginScreen.qrRoute); // đóng màn OTP / khuôn mặt phía trên
+      Navigator.of(context).popUntil((r) =>
+          r.settings.name ==
+          LoginScreen.qrRoute); // đóng màn OTP / khuôn mặt phía trên
       Navigator.of(context).pop(true);
       return;
     }
-    final Widget next = auth.mustActivate ? ActivateScreen(tempPassword: _pw.text) : const HomeScreen();
-    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => next), (_) => false);
+    final Widget next = auth.mustActivate
+        ? ActivateScreen(tempPassword: _pw.text)
+        : const HomeScreen();
+    Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => next), (_) => false);
   }
 
   @override
   Widget build(BuildContext context) {
     final out = context.watch<Auth>().outReason;
-    final info = switch (out) { 'idle' => tr(context, 'out.idle'), 'user' => tr(context, 'out.user'), 'activated' => tr(context, 'out.activated'), _ => '' };
+    final info = switch (out) {
+      'idle' => tr(context, 'out.idle'),
+      'user' => tr(context, 'out.user'),
+      'activated' => tr(context, 'out.activated'),
+      _ => ''
+    };
     return StepPage(
       title: tr(context, 'login.title'),
       sub: tr(context, 'login.sub'),
-      onBack: Navigator.of(context).canPop() ? () => Navigator.of(context).pop() : null,
+      onBack: Navigator.of(context).canPop()
+          ? () => Navigator.of(context).pop()
+          : null,
       children: [
         Note(info, kind: out == 'activated' ? 'ok' : 'info'),
         Field(tr(context, 'f.username'), _user, icon: Icons.person_outline),
         PasswordField(tr(context, 'f.password'), _pw),
-        Align(alignment: Alignment.centerRight, child: TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ForgotScreen())), child: Text(tr(context, 'fp.link')))),
+        Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ForgotScreen())),
+                child: Text(tr(context, 'fp.link')))),
         Note(_err),
         Btn(tr(context, 'login.title'), busy: _busy, onTap: _login),
-        if (_bio) ...[const SizedBox(height: 10), Btn(tr(context, 'bio.login'), outline: true, icon: Icons.fingerprint, busy: _busy, onTap: _loginBio)],
-        if (!widget.popOnDone) ...[const SizedBox(height: 10),
-          Btn(tr(context, 'qp.fromLogin'), outline: true, icon: Icons.qr_code_scanner, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QrPayScreen())))],
+        if (_bio) ...[
+          const SizedBox(height: 10),
+          Btn(tr(context, 'bio.login'),
+              outline: true,
+              icon: Icons.fingerprint,
+              busy: _busy,
+              onTap: _loginBio)
+        ],
+        if (!widget.popOnDone) ...[
+          const SizedBox(height: 10),
+          Btn(tr(context, 'qp.fromLogin'),
+              outline: true,
+              icon: Icons.qr_code_scanner,
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const QrPayScreen())))
+        ],
         const SizedBox(height: 14),
-        Text(tr(context, 'login.firstHint'), textAlign: TextAlign.center, style: const TextStyle(color: C.muted, fontSize: 12.5)),
+        Text(tr(context, 'login.firstHint'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: C.muted, fontSize: 12.5)),
         const SizedBox(height: 6),
-        Text(tr(context, 'login.newDevice'), textAlign: TextAlign.center, style: const TextStyle(color: C.muted, fontSize: 12.5)),
+        Text(tr(context, 'login.newDevice'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: C.muted, fontSize: 12.5)),
       ],
     );
   }

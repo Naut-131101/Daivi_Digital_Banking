@@ -112,20 +112,23 @@ class _AiOverlayState extends State<AiOverlay> {
     final mq = MediaQuery.of(context);
     final s = mq.size;
     // góc mặc định: phải dưới, nằm trên thanh tab dưới cùng
-    final def = Offset(s.width - _w - 16, s.height - _h - mq.padding.bottom - 84);
+    final def =
+        Offset(s.width - _w - 16, s.height - _h - mq.padding.bottom - 84);
     final at = _fit(_pos ?? def, s, mq.padding);
     return Positioned(
       left: at.dx,
       top: at.dy,
       child: GestureDetector(
-        onPanUpdate: (d) => setState(() => _pos = _fit(at + d.delta, s, mq.padding)),
+        onPanUpdate: (d) =>
+            setState(() => _pos = _fit(at + d.delta, s, mq.padding)),
         onPanEnd: (_) => _save(s),
         onDoubleTap: () {
           setState(() => _pos = null);
           _save(s);
         },
         // lớp này nằm trên Navigator nên không dùng Tooltip (cần Overlay); gợi ý kéo thả đọc qua Semantics
-        child: Semantics(hint: tr(context, 'ai.drag'), child: AiFab(onTap: _open)),
+        child:
+            Semantics(hint: tr(context, 'ai.drag'), child: AiFab(onTap: _open)),
       ),
     );
   }
@@ -207,7 +210,9 @@ class _AiChatSheetState extends State<_AiChatSheet> {
   // Hàm _toBottom: cuộn xuống tin mới nhất
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_scroll.hasClients) {
-          _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+          _scroll.animateTo(_scroll.position.maxScrollExtent,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut);
         }
       });
 
@@ -215,11 +220,14 @@ class _AiChatSheetState extends State<_AiChatSheet> {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
         height: size.height * 0.78,
         clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
         child: Column(children: [
           // đầu khung: ảnh robot đổi nét mặt, tên, trạng thái
           Container(
@@ -229,15 +237,28 @@ class _AiChatSheetState extends State<_AiChatSheet> {
               SizedBox(width: 40, height: 50, child: DaiviBot(mood: _mood)),
               const SizedBox(width: 12),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('DAIVI AI', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Row(children: [
-                    Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFF3EC99A), shape: BoxShape.circle)),
-                    const SizedBox(width: 6),
-                    Text(tr(context, 'ai.online'), style: const TextStyle(color: Color(0xFFCFE2F5), fontSize: 12)),
-                  ]),
-                ]),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('DAIVI AI',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Row(children: [
+                        Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                                color: Color(0xFF3EC99A),
+                                shape: BoxShape.circle)),
+                        const SizedBox(width: 6),
+                        Text(tr(context, 'ai.online'),
+                            style: const TextStyle(
+                                color: Color(0xFFCFE2F5), fontSize: 12)),
+                      ]),
+                    ]),
               ),
               IconButton(
                 tooltip: tr(context, 'ai.close'),
@@ -247,42 +268,60 @@ class _AiChatSheetState extends State<_AiChatSheet> {
             ]),
           ),
           Expanded(
-            child: ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 14, 16, 8), children: [
-              // thẻ chào: robot vẫy tay
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: C.pale, borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line)),
-                child: Row(children: [
-                  const SizedBox(width: 72, height: 92, child: DaiviBot()),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('DAIVI AI', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: C.text)),
-                      const SizedBox(height: 2),
-                      Text(tr(context, 'ai.hello'), style: const TextStyle(height: 1.4, color: C.text)),
+            child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                children: [
+                  // thẻ chào: robot vẫy tay
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                        color: C.pale,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: C.line)),
+                    child: Row(children: [
+                      const SizedBox(width: 72, height: 92, child: DaiviBot()),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('DAIVI AI',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15,
+                                      color: C.text)),
+                              const SizedBox(height: 2),
+                              Text(tr(context, 'ai.hello'),
+                                  style: const TextStyle(
+                                      height: 1.4, color: C.text)),
+                            ]),
+                      ),
                     ]),
                   ),
+                  for (final m in _msgs) _bubble(context, m),
                 ]),
-              ),
-              for (final m in _msgs) _bubble(context, m),
-            ]),
           ),
           // câu hỏi gợi ý
           SizedBox(
             height: 48,
-            child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: [
-              for (var i = 1; i <= 3; i++)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ActionChip(
-                    label: Text(tr(context, 'ai.q$i')),
-                    labelStyle: const TextStyle(color: C.primary, fontSize: 13),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: C.line),
-                    onPressed: () => _ask(trr(context, 'ai.q$i')),
-                  ),
-                ),
-            ]),
+            child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (var i = 1; i <= 3; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ActionChip(
+                        label: Text(tr(context, 'ai.q$i')),
+                        labelStyle:
+                            const TextStyle(color: C.primary, fontSize: 13),
+                        backgroundColor: Colors.white,
+                        side: const BorderSide(color: C.line),
+                        onPressed: () => _ask(trr(context, 'ai.q$i')),
+                      ),
+                    ),
+                ]),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
@@ -292,18 +331,24 @@ class _AiChatSheetState extends State<_AiChatSheet> {
                   controller: _input,
                   textInputAction: TextInputAction.send,
                   onSubmitted: _ask,
-                  decoration: InputDecoration(hintText: tr(context, 'ai.placeholder')),
+                  decoration:
+                      InputDecoration(hintText: tr(context, 'ai.placeholder')),
                 ),
               ),
               const SizedBox(width: 10),
-              IconButton.filled(tooltip: tr(context, 'ai.send'), onPressed: () => _ask(_input.text), icon: const Icon(Icons.send)),
+              IconButton.filled(
+                  tooltip: tr(context, 'ai.send'),
+                  onPressed: () => _ask(_input.text),
+                  icon: const Icon(Icons.send)),
             ]),
           ),
           SafeArea(
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
-              child: Text(tr(context, 'ai.note'), textAlign: TextAlign.center, style: const TextStyle(color: C.muted, fontSize: 11)),
+              child: Text(tr(context, 'ai.note'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: C.muted, fontSize: 11)),
             ),
           ),
         ]),
@@ -317,7 +362,8 @@ class _AiChatSheetState extends State<_AiChatSheet> {
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 5),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+          constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.78),
           decoration: BoxDecoration(
             color: m.me ? C.primary : C.pale,
             borderRadius: BorderRadius.only(
@@ -328,8 +374,13 @@ class _AiChatSheetState extends State<_AiChatSheet> {
             ),
           ),
           child: m.typing
-              ? const SizedBox(width: 40, height: 18, child: Center(child: LinearProgressIndicator(minHeight: 3)))
-              : Text(m.text, style: TextStyle(color: m.me ? Colors.white : C.text, height: 1.4)),
+              ? const SizedBox(
+                  width: 40,
+                  height: 18,
+                  child: Center(child: LinearProgressIndicator(minHeight: 3)))
+              : Text(m.text,
+                  style: TextStyle(
+                      color: m.me ? Colors.white : C.text, height: 1.4)),
         ),
       );
 }
