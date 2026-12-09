@@ -1,0 +1,76 @@
+/* Trang Cài đặt (khách và nhân viên): menu con bên trái, nội dung bên phải */
+.ux .st-sub{color:var(--mu);font-size:14px;margin:4px 0 0}
+.ux .st{display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px;align-items:start;margin-top:18px}
+.ux .st-nav{display:grid;gap:4px;position:sticky;top:90px}
+.ux .st-nav button{display:flex;align-items:center;gap:11px;height:44px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--mu);font:inherit;font-size:14px;font-weight:500;cursor:pointer;text-align:left;transition:background .15s,color .15s}
+.ux .st-nav button:hover{background:var(--pl);color:var(--tx)}
+.ux .st-nav button.on{background:var(--card);color:var(--pr);font-weight:600;box-shadow:0 2px 10px rgba(11,26,61,.07);border:1px solid var(--bd)}
+.ux .st-nav button.dg{color:var(--bad)}.ux .st-nav button.dg.on{color:var(--bad)}
+.ux .st-body{display:grid;gap:18px;min-width:0}
+.ux .st-card h3{display:flex;align-items:center;justify-content:flex-start;gap:9px;font-size:16px;margin:0}
+.ux .st-card h3 .st-r{margin-left:auto;font-size:13px;font-weight:500}
+.ux .st-cs{color:var(--mu);font-size:13px;margin:6px 0 4px;line-height:1.55}
+.ux .st-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--bd)}
+.ux .st-card h3+.st-row,.ux .st-cs+.st-row{border-top:0}
+.ux .st-row>i{width:38px;height:38px;border-radius:11px;background:var(--pl);color:var(--pr);display:grid;place-items:center;flex:none}
+.ux .st-row>i.ok{background:var(--okl);color:var(--ok)}.ux .st-row>i.bad{background:var(--badl);color:var(--bad)}.ux .st-row>i.warn{background:var(--warnl);color:var(--warn)}
+.ux .st-t{flex:1;min-width:0}.ux .st-t b{display:block;font-size:14px;font-weight:600}.ux .st-t small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px;line-height:1.45}
+.ux .st-a{display:flex;align-items:center;gap:8px;flex:none}
+.ux .st-a .b{height:38px;font-size:13px;padding:0 14px;width:auto}
+.ux .st-tag{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--okl);color:var(--ok)}
+.ux .st-tag.mu{background:var(--pl);color:var(--mu)}.ux .st-tag.bad{background:var(--badl);color:var(--bad)}
+/* Công tắc */
+.ux .st-sw{width:44px;height:26px;border-radius:99px;border:0;background:#C9D5E6;position:relative;cursor:pointer;transition:background .2s;flex:none;padding:0}
+.ux .st-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.ux .st-sw.on{background:var(--btn)}.ux .st-sw.on::after{transform:translateX(18px)}
+.ux .st-sw:disabled{opacity:.55;cursor:not-allowed}
+:root[data-theme="dark"] .ux .st-sw:not(.on){background:#2A3346}
+/* Hộp thoại */
+.ux .mdl>div.st-m{text-align:left;width:min(460px,100%)}
+.ux .st-m h3{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.ux .st-m h3.dg{color:var(--bad)}
+.ux .st-m .ib{width:34px;height:34px}
+.ux .mdl .st-mt{text-align:left;margin:0 0 14px}
+.ux .st-form{display:grid;gap:14px}
+.ux .st-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.ux .st-pin{letter-spacing:.5em;font-weight:700}
+.ux .st-m .al ul{margin:6px 0 0;padding-left:18px}
+/* Lịch sử đăng nhập */
+.ux .st-ev{display:grid;align-content:start}
+.ux .st-ev>div{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--bd)}
+.ux .st-ev>div:first-child{border-top:0}
+.ux .st-ev i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--pl);color:var(--pr);flex:none}
+.ux .st-ev i.ok{background:var(--okl);color:var(--ok)}.ux .st-ev i.bad{background:var(--badl);color:var(--bad)}.ux .st-ev i.warn{background:var(--warnl);color:var(--warn)}
+.ux .st-ev>div>div{flex:1;min-width:0}.ux .st-ev b{display:block;font-size:14px;font-weight:600}.ux .st-ev small{display:block;color:var(--mu);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux .st-ev time{font-size:12.5px;color:var(--mu);flex:none}
+/* Thông tin cá nhân */
+.ux .st-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 24px;margin-top:8px}
+.ux .st-kv>div{padding:11px 0;border-top:1px solid var(--bd)}
+.ux .st-kv span{display:block;color:var(--mu);font-size:12px}.ux .st-kv b{display:block;font-size:14px;font-weight:600;margin-top:2px;word-break:break-word}
+/* Hạn mức */
+.ux .st-lim{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:12px 0}
+.ux .st-lim small.hint{margin-top:4px}
+/* Khóa khẩn cấp */
+.ux .st-danger{border:1px solid color-mix(in srgb,var(--bad) 40%,var(--bd))}
+.ux .st-danger .b.d{width:auto}
+.ux .st-steps{margin:12px 0 16px;padding:14px 16px;border-radius:12px;background:var(--bg);font-size:13.5px;line-height:1.6}
+@media (max-width:900px){
+  .ux .st{grid-template-columns:minmax(0,1fr)}
+  .ux .st-nav{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}
+  .ux .st-nav button{flex:none;height:40px}
+  .ux .st-kv,.ux .st-lim{grid-template-columns:minmax(0,1fr)}
+  .ux .st-row{flex-wrap:wrap}.ux .st-a{width:100%;justify-content:flex-end}
+}
+/* Ô PIN vuông: che số, canh trái trong form */
+.ux .st-pinf .otp{justify-content:flex-start;margin:6px 0 0}
+.ux .otp.pin input{font-size:26px;-webkit-text-security:disc}
+.ux .fl:has(.inp.err) .hint{color:var(--bad)}
+
+/* Đổi / tạo PIN từng bước: 3 vạch tiến độ + tên bước */
+.ux .st-steps{display:flex;align-items:center;justify-content:center;gap:6px;margin:-2px 0 18px;padding:0;background:none}
+.ux .st-steps i{width:28px;height:5px;border-radius:99px;background:var(--bd);transition:background .2s}
+.ux .st-steps i.on{background:var(--pr)}.ux .st-steps i.ok{background:var(--ok)}
+.ux .st-steps span{margin-left:8px;font-size:13px;color:var(--mu);font-weight:600}
+.ux .st-pinstep{min-height:178px;align-content:start;text-align:center}
+.ux .st-pinstep .st-pinf{justify-items:center}.ux .st-pinstep .st-pinf>span{font-size:15px}
+.ux .st-pinstep .st-btns{grid-template-columns:1fr}.ux .st-pinstep form .st-btns{grid-template-columns:1fr 1fr}.ux .st-pinstep form{text-align:left}

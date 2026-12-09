@@ -1,0 +1,33 @@
+# Không đưa lên GitHub các thư mục sinh ra khi build / cài thư viện (máy nào cũng tự tạo lại được)
+
+# Web Next.js
+frontend/web/node_modules/
+frontend/web/.next/
+frontend/web/out/
+*.tsbuildinfo
+
+# App Flutter
+frontend/mobile/.dart_tool/
+frontend/mobile/build/
+frontend/mobile/.flutter-plugins
+frontend/mobile/.flutter-plugins-dependencies
+frontend/mobile/android/.gradle/
+frontend/mobile/android/local.properties
+frontend/mobile/android/app/debug/
+frontend/mobile/android/app/release/
+frontend/mobile/ios/Pods/
+frontend/mobile/ios/.symlinks/
+frontend/mobile/ios/Flutter/ephemeral/
+frontend/mobile/ios/Flutter/Generated.xcconfig
+frontend/mobile/ios/Flutter/flutter_export_environment.sh
+
+# Backend: file chạy build ra
+backend/daivi
+backend/*.exe
+
+# Máy tính
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml

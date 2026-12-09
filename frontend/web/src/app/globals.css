@@ -1,0 +1,81 @@
+/* CSS chung cho toàn web. CSS riêng từng trang để cạnh component của trang đó. */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: "Be Vietnam Pro", system-ui, sans-serif; }
+body { background: var(--bg, #F3F6FB); }
+
+/* ===== Bảo vệ nội dung: không cho tô đen, kéo ảnh (ô nhập liệu vẫn chọn được chữ) ===== */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+img, svg { -webkit-user-drag: none; }
+
+/* In trang: ẩn toàn bộ nội dung, chỉ còn dòng thông báo */
+.dv-print { display: none; }
+@media print {
+  body > *:not(.dv-print) { display: none !important; }
+  body * { visibility: hidden !important; }
+  .dv-print { display: block !important; visibility: visible !important; padding: 40px; font-size: 18px; text-align: center; }
+}
+
+/* Thông báo nhỏ khi bấm Print Screen */
+.dv-toast {
+  position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); z-index: 9999;
+  background: #0B1A3D; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14px;
+  box-shadow: 0 14px 32px rgba(11, 26, 61, .35); animation: dvIn .25s ease-out;
+}
+@keyframes dvIn { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+/* Trang lỗi / 404 */
+.dv-err { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #F3F6FB; color: #0B1A3D; text-align: center; }
+.dv-err > div { max-width: 420px; display: grid; justify-items: center; gap: 10px; }
+.dv-err img { width: 56px; height: auto; }
+.dv-err .code { font-size: 56px; line-height: 1; color: #1450A8; }
+.dv-err h1 { margin: 4px 0 0; font-size: 24px; }
+.dv-err p { margin: 0 0 10px; color: #586A8A; }
+.dv-btn { border: 0; cursor: pointer; padding: 12px 22px; border-radius: 12px; background: #1450A8; color: #fff; font: 600 15px inherit; font-family: inherit; text-decoration: none; }
+
+/* ===== Hiệu ứng tải ===== */
+/* Logo trống đồng */
+.dv-spin { position: relative; display: inline-block; }
+.dv-spin svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #1450A8; animation: dvSpin 1.4s linear infinite; }
+.dv-spin .t1 { stroke-width: 2; opacity: .2; }
+.dv-spin .t2 { stroke-width: 2; stroke-dasharray: 2 4; opacity: .45; animation: none; }
+.dv-spin .arc { stroke-width: 4; stroke-linecap: round; stroke-dasharray: 90 262; }
+.dv-spin img { position: absolute; inset: 27%; width: 46%; height: 46%; object-fit: contain; animation: dvPulse 1.4s ease-in-out infinite; }
+@keyframes dvSpin { to { transform: rotate(360deg); } }
+@keyframes dvPulse { 50% { transform: scale(.92); opacity: .8; } }
+
+/* Màn chờ lần đầu (tự ẩn sau 4 giây nếu JavaScript không chạy) */
+.dv-splash { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: #F3F6FB; transition: opacity .45s ease, visibility .45s; animation: dvSplashAuto 0s 4s forwards; }
+.dv-splash.out { opacity: 0; visibility: hidden; }
+/* Đã thấy màn chờ trong tab này: ẩn ngay (script trong <head> gắn class), chỉ hiện lại khi mạng chậm */
+html.dv-nosplash .dv-splash { display: none; }
+/* Khóa cuộn trang khi màn chờ đang hiện (web và trình duyệt điện thoại) */
+html.dv-lock, html.dv-lock body { overflow: hidden; overscroll-behavior: none; }
+.dv-splash { touch-action: none; overscroll-behavior: none; }
+@keyframes dvSplashAuto { to { opacity: 0; visibility: hidden; } }
+.dv-center { min-height: 70vh; display: grid; place-items: center; }
+
+/* Thanh xanh trên cùng khi chuyển trang */
+.dv-top { position: fixed; left: 0; top: 0; z-index: 10001; height: 3px; width: 0; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, #2FA4B8, #1450A8); box-shadow: 0 0 10px rgba(20, 80, 168, .6); border-radius: 0 3px 3px 0; }
+.dv-top.run { opacity: 1; width: 80%; transition: width 6s cubic-bezier(.1, .7, .2, 1); }
+.dv-top.done { opacity: 0; width: 100%; transition: width .2s ease, opacity .3s .2s; }
+
+/* Khung xương: khối xám có ánh sáng chạy ngang */
+.dv-sk { display: inline-block; vertical-align: middle; max-width: 100%;
+  background: linear-gradient(90deg, rgba(127,140,170,.16) 0%, rgba(127,140,170,.06) 40%, rgba(127,140,170,.16) 80%);
+  background-size: 200% 100%; animation: dvShimmer 1.3s ease-in-out infinite; }
+@keyframes dvShimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dv-spin svg, .dv-spin img, .dv-sk { animation: none; }
+}
+
+/* Cuộn trang (chốt 07/12/2026)
+   - Ẩn thanh cuộn bên phải của cả trang (khách, nhân viên, landing); khung cuộn nhỏ bên trong không đổi */
+html { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* - Đang cuộn lên (class dv-up do shared/app/ScrollUX.tsx gắn) thì navbar trên cùng trượt lên ẩn đi */
+html .lp .nav, html .ux .cx-bar, html .ux .sx-bar { transition: transform .25s ease, background .3s, box-shadow .3s; }
+html.dv-up .lp .nav:not(.o), html.dv-up .ux .cx-bar, html.dv-up .ux .sx-bar { transform: translateY(-110%); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { html .lp .nav, html .ux .cx-bar, html .ux .sx-bar { transition: none; } }

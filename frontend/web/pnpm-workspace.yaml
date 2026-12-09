@@ -1,0 +1,4 @@
+# Cấu hình pnpm (pnpm 11 không còn đọc mục "pnpm" trong package.json)
+# Cho phép thư viện sharp (Next.js dùng để xử lý ảnh) chạy bước cài đặt của nó
+allowBuilds:
+  sharp: true

@@ -1,0 +1,119 @@
+/* Trang Chuyển tiền, Người thụ hưởng, Lệnh chuyển, hộp QR của tôi */
+.ux .tf-tabs{margin:18px 0 18px;overflow-x:auto;scrollbar-width:none}.ux .tf-tabs button{white-space:nowrap}
+.ux .tf-fw{display:inline-flex;transform:rotate(180deg)}
+.ux .tf-cnt{font-style:normal;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--warn);color:#fff;font-size:11px;font-weight:700}
+.ux .tf-g{align-items:start}
+.ux .tf-main{min-height:560px}
+.ux .tf-mu{color:var(--mu);font-size:13px;font-weight:500}
+.ux .tf-bm{display:grid;place-items:center;border-radius:10px;color:#fff;font-style:normal;font-weight:800;letter-spacing:.02em;flex:none}
+/* các bước */
+.ux .tf-steps{list-style:none;margin:0 0 22px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ux .tf-steps li{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mu);padding-bottom:10px;border-bottom:3px solid var(--bd)}
+.ux .tf-steps li i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--pl);color:var(--pr);font-style:normal;font-size:12px;flex:none}
+.ux .tf-steps li.on{color:var(--tx);border-color:var(--pr)}.ux .tf-steps li.on i{background:var(--pr);color:#fff}
+.ux .tf-steps li.ok{border-color:var(--ok)}.ux .tf-steps li.ok i{background:var(--okl);color:var(--ok)}
+/* bước 1 */
+.ux .tf-form{display:grid;gap:16px}
+.ux .tf-bsel{width:100%;min-width:0;overflow:hidden;cursor:pointer;text-align:left;font:inherit;color:var(--tx);gap:10px}
+.ux .tf-bsel b{font-size:15px}.ux .tf-bsel small{color:var(--mu);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.ux .tf-bsel em{flex:1;font-style:normal;color:var(--mu)}
+.ux .tf-bsel>svg:last-child{color:var(--mu)}
+.ux .tf-bq{margin-bottom:12px}
+.ux .tf-blist{display:grid;gap:4px;max-height:min(420px,60vh);overflow:auto;margin:0 -6px;padding:0 6px}
+.ux .tf-blist button{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;border:0;background:none;color:var(--tx);cursor:pointer;text-align:left;font:inherit}
+.ux .tf-blist button:hover,.ux .tf-blist button.on{background:var(--pl)}
+.ux .tf-blist span{display:grid;min-width:0}.ux .tf-blist small{color:var(--mu);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ux .tf-holder{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border-radius:12px;background:var(--bg);border:1px dashed var(--bd);flex-wrap:wrap}
+.ux .tf-holder.on{background:var(--okl);border:1px solid transparent}
+.ux .tf-holder div{display:grid;flex:1;min-width:140px}.ux .tf-holder small{color:var(--mu);font-size:12px}.ux .tf-holder b{font-size:16px;letter-spacing:.02em}
+.ux .tf-ph{color:var(--mu);font-size:14px}
+.ux .tf-money input{font-size:20px;font-weight:700}.ux .tf-money em{font-style:normal;color:var(--mu);font-weight:600}
+.ux .tf-bad{color:var(--bad)!important}
+.ux .tf-cnt2{font-style:normal;color:var(--mu);font-size:12px;flex:none}
+.ux .tf-form>.b{margin-top:4px}
+/* cột phải */
+.ux .tf-side{display:grid;gap:20px;align-content:start}
+.ux .tf-src{background:linear-gradient(135deg,#0B2A6B,#1450A8);color:#fff;border:0}
+.ux .tf-src>small{opacity:.75;font-size:12px}.ux .tf-src>b{display:block;font-size:20px;letter-spacing:.06em;margin:2px 0 12px}
+.ux .tf-bal{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.18)}
+.ux .tf-bal span{opacity:.8;font-size:13px}.ux .tf-bal em{font-style:normal;font-weight:700;font-size:20px}
+.ux .tf-lim{display:grid;gap:8px;padding-top:12px;font-size:13px}
+.ux .tf-lim>div{display:flex;justify-content:space-between;gap:10px}.ux .tf-lim span{opacity:.8}.ux .tf-lim b.ok{color:#8EF0BD}
+.ux .tf-lim .tf-limbar{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+.ux .tf-limbar i{display:block;height:100%;background:#8EF0BD;border-radius:99px}
+.ux .tf-quick{display:grid;gap:6px}.ux .tf-quick h3{margin-bottom:6px}
+.ux .tf-qi{display:flex;gap:12px;align-items:center;padding:8px;border-radius:12px;border:0;background:none;color:var(--tx);cursor:pointer;text-align:left;font:inherit}
+.ux .tf-qi:hover:not(:disabled){background:var(--pl)}.ux .tf-qi:disabled{opacity:.55;cursor:default}
+.ux .tf-qi span{display:grid;min-width:0}.ux .tf-qi b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ux .tf-qi small{color:var(--mu);font-size:12px}
+/* bước 2 */
+.ux .tf-verify,.ux .tf-rc{display:grid;gap:16px}
+.ux .tf-sum{border:1px solid var(--bd);border-radius:14px;padding:6px 16px}
+.ux .tf-amt{text-align:center;padding:12px 0 14px;border-bottom:1px solid var(--bd)}
+.ux .tf-amt small{color:var(--mu);font-size:12px}.ux .tf-amt b{display:block;font-size:28px;color:var(--pr)}
+.ux .tf-line{display:flex;justify-content:space-between;gap:16px;padding:10px 0;font-size:14px;border-bottom:1px solid var(--bd)}
+.ux .tf-line:last-child{border-bottom:0}.ux .tf-line span{color:var(--mu)}.ux .tf-line b{text-align:right;word-break:break-word}
+.ux .tf-bk{display:inline-flex;align-items:center;gap:8px}.ux .tf-bk .tf-bm{border-radius:6px;font-size:7px!important}
+.ux .tf-auth{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.ux .tf-auth li{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:99px;background:var(--bg);font-size:13px;font-weight:600;color:var(--mu)}
+.ux .tf-auth li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-style:normal;font-size:12px}
+.ux .tf-auth li.on{background:var(--pl);color:var(--pr)}.ux .tf-auth li.on i{background:var(--pr);color:#fff}
+.ux .tf-auth li.ok{background:var(--okl);color:var(--ok)}.ux .tf-auth li.ok i{background:var(--ok);color:#fff}
+.ux .tf-box{display:grid;gap:10px;text-align:center;padding:18px;border-radius:14px;background:var(--bg);min-height:250px;align-content:center}
+.ux .tf-box h4{font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}.ux .tf-box>p{color:var(--mu);font-size:13px;margin:0}
+.ux .tf-box .st-pinf{justify-items:center}.ux .tf-box .st-pinf>span{color:var(--mu);font-size:13px;font-weight:500}
+.ux .tf-face .qr{margin:6px auto}
+.ux .tf-wait{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--mu)}
+.ux .tf-dot{width:8px;height:8px;border-radius:50%;background:var(--pr);animation:tfp 1.2s infinite}
+@keyframes tfp{50%{opacity:.25}}
+.ux .tf-face .b.s{justify-self:center}
+.ux .tf-cancel{height:40px}
+.ux .b.o.d{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1.5px var(--bad)}
+/* bước 3 */
+.ux .tf-rc{text-align:center}
+.ux .tf-rc-ic{width:68px;height:68px;border-radius:50%;background:var(--okl);color:var(--ok);display:grid;place-items:center;margin:4px auto 0}
+.ux .tf-rc-ic.w{background:var(--warnl);color:var(--warn)}
+.ux .tf-rc h2{font-size:20px;margin:0}.ux .tf-rc-amt{font-size:30px;font-weight:800;color:var(--pr);margin-top:-8px}
+.ux .tf-rc .tf-sum{text-align:left}
+/* người thụ hưởng, lệnh chuyển */
+.ux .tf-ben,.ux .tf-ord{min-height:420px}
+.ux .tf-bentop{display:flex;gap:12px;margin-bottom:14px}.ux .tf-bentop .inp{flex:1}
+.ux .tf-blist2{display:grid;gap:10px}
+.ux .tf-bi{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--bd);border-radius:14px}
+.ux .tf-bi-t{display:grid;gap:2px;flex:1;min-width:0}.ux .tf-bi-t b{font-size:15px}.ux .tf-bi-t small{color:var(--mu);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux .tf-bi-a{display:flex;gap:8px;align-items:center;flex:none}
+.ux .tf-del:hover{color:var(--bad);border-color:var(--bad)}
+/* QR của tôi */
+.ux .tf-myqr{display:grid;gap:14px}
+.ux .tf-qrcard{display:grid;justify-items:center;gap:2px;padding:16px;border-radius:16px;background:var(--bg);text-align:center}
+.ux .tf-qrcard b{font-size:16px;margin-top:8px}.ux .tf-qrcard small{color:var(--mu);font-size:13px}.ux .tf-qrcard em{font-style:normal;font-weight:700;color:var(--pr)}
+.ux .tf-qrf{display:grid;gap:12px}
+@media (max-width:900px){.ux .tf-main{min-height:0}}
+@media (max-width:640px){
+  .ux .tf-steps span{display:none}.ux .tf-steps{grid-template-columns:repeat(3,auto);justify-content:space-between}
+  .ux .tf-bentop{flex-direction:column}
+  .ux .tf-bsel small{display:none}.ux .tf-bsel b{flex:1}
+  .ux .tf-bi{flex-wrap:wrap}.ux .tf-bi-a{width:100%;justify-content:flex-end}
+  .ux .tf-box{padding:14px 10px}
+}
+/* Logo ngân hàng thật, chọn ngân hàng gần đây, chuyển tới số thẻ, số tiền nhanh, biên lai */
+.ux .tf-bm.img{background:#fff;border:1px solid var(--bd);overflow:hidden;padding:3px}
+.ux .tf-bm.img img{width:100%;height:100%;object-fit:contain;display:block}
+.ux .tf-bh{font-size:12px;color:var(--mu);font-weight:600;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.ux .tf-brec{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ux .tf-brec button{display:grid;justify-items:center;gap:6px;padding:8px 4px;border-radius:12px;border:1px solid var(--bd);background:var(--card);cursor:pointer;font:inherit;color:var(--tx)}
+.ux .tf-brec button.on,.ux .tf-brec button:hover{border-color:var(--pr);background:var(--pl)}
+.ux .tf-brec small{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux .tf-mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--bg)}
+.ux .tf-mode button{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;border:0;border-radius:9px;background:none;color:var(--mu);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.ux .tf-mode button.on{background:var(--card);color:var(--pr);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.ux .tf-cb{display:grid;place-items:center}
+.ux .tf-qa{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ux .tf-qa button{height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.ux .tf-qa button:hover{border-color:var(--pr);color:var(--pr)}
+.ux .tf-rc-acts{display:flex;gap:8px;justify-content:center;margin:12px 0}.ux .tf-rc-acts .b{width:auto}
+@media (max-width:640px){.ux .tf-brec{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Hộp hỏi "Có phải bạn thực hiện giao dịch này?" của lệnh tạm giữ (đợt 30/11) */
+.ux .tf-ask { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--warnl); display: grid; gap: 8px; }
+.ux .tf-ask > b { font-size: 14px; }
+.ux .tf-ask .st-btns { justify-content: flex-start; margin: 0; }

@@ -1,0 +1,34 @@
+name: daivi_banking
+description: Ứng dụng di động Ngân hàng số DAIVI (Flutter).
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.2               # quản lý trạng thái (đăng nhập, ngôn ngữ)
+  http: ^1.2.2                   # gọi API backend Go
+  flutter_dotenv: ^5.2.1         # đọc cấu hình từ file .env
+  flutter_secure_storage: ^9.2.4 # lưu refresh token, mã thiết bị an toàn
+  shared_preferences: ^2.3.3     # lưu tên đăng nhập, ngôn ngữ
+  device_info_plus: ^11.1.1      # tên điện thoại (ví dụ "Samsung SM-A556E")
+  camera: ^0.11.0+2              # chụp CCCD, quét khuôn mặt
+  mobile_scanner: ^6.0.2         # quét QR trên web
+  nfc_manager: ^3.5.0            # đọc chip CCCD
+  url_launcher: ^6.3.1           # mở VNeID (giả lập), gọi hotline
+  intl: ^0.19.0                  # định dạng số tiền, ngày giờ
+  local_auth: ^2.3.0             # vân tay / Face ID (U-11)
+  cryptography: ^2.7.0           # khóa Ed25519 ký thử thách đăng nhập sinh trắc học
+  flutter_svg: ^2.0.10           # ảnh mã xác thực (captcha) dạng SVG
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - .env
+    - assets/images/

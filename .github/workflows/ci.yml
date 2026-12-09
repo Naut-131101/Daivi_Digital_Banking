@@ -1,0 +1,98 @@
+# Kiểm tra tự động: mỗi lần push hoặc mở pull request, GitHub chạy 3 việc dưới đây.
+# Tất cả đạt thì commit có dấu ✓ xanh, có lỗi thì dấu ✗ đỏ (bấm vào xem lỗi ở bước nào).
+name: Kiểm tra DAIVI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # cho phép bấm chạy tay trong tab Actions
+
+jobs:
+  backend:
+    name: Backend - build Go
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - name: Kiểm tra lỗi code (go vet)
+        run: go vet -mod=vendor ./...
+      - name: Build backend
+        run: go build -mod=vendor -o daivi .
+
+  web:
+    name: Web - build Next.js
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/web/pnpm-lock.yaml
+      - name: Cài thư viện
+        run: pnpm install --frozen-lockfile
+      - name: Build web
+        run: pnpm build
+
+  api-test:
+    name: API - chạy bộ test Postman
+    runs-on: ubuntu-latest
+    needs: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: daivi
+          POSTGRES_PASSWORD: daivi
+          POSTGRES_DB: daivi
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U daivi -d daivi"
+          --health-interval 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://daivi:daivi@localhost:5432/daivi?sslmode=disable
+      APP_ENV: dev
+      PORT: "8080"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build và chạy backend
+        working-directory: backend
+        run: |
+          go build -mod=vendor -o daivi .
+          nohup ./daivi > backend.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/health && exit 0
+            sleep 2
+          done
+          cat backend.log
+          exit 1
+      - name: Cài newman (chạy bộ test Postman bằng dòng lệnh)
+        run: npm install -g newman
+      - name: Test đăng nhập và nhân viên
+        run: newman run backend/postman/DAIVI_Auth_Staff.postman_collection.json -e backend/postman/DAIVI_Local.postman_environment.json
+      - name: Test khách hàng và mở tài khoản
+        run: newman run backend/postman/DAIVI_Customer_Onboarding.postman_collection.json -e backend/postman/DAIVI_Local.postman_environment.json
+      - name: In log backend khi có lỗi
+        if: failure()
+        run: tail -n 200 backend/backend.log

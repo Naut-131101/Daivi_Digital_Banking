@@ -1,0 +1,7091 @@
+{
+	"info": {
+		"_postman_id": "b8af831a-e0ee-55fc-adc1-1b7d7474a60e",
+		"name": "DAIVI - Xác thực & phân quyền nhân viên",
+		"description": "Test tự động cho GD-01, GD-02, KS-01, KS-02, AD-01, AD-04, AD-06, AD-08, lãi suất và tỷ giá niêm yết.\nChạy cả collection theo thứ tự bằng Collection Runner hoặc newman. Server phải chạy với APP_ENV=dev để nhận OTP trong response.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "0. Kiểm tra hệ thống",
+			"description": "Kiểm tra server đã chạy.",
+			"item": [
+				{
+					"name": "Health check",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"health"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "1. AD-01 Admin đăng nhập (OTP 2 bước)",
+			"description": "Admin đăng nhập bằng mật khẩu, sau đó nhập OTP. Ở chế độ dev, OTP trả trong trường dev_otp.",
+			"item": [
+				{
+					"name": "Sai mật khẩu → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = INVALID_CREDENTIALS\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_CREDENTIALS\"));",
+									"pm.test(\"Còn 4 lần thử\", () => pm.expect(pm.response.json().error.details.remaining_attempts).to.eql(4));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"SaiMatKhau@1\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đúng mật khẩu → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.test(\"Không có access_token trước khi nhập OTP\", () => pm.expect(d.access_token).to.be.undefined);",
+									"pm.collectionVariables.set(\"admin_mfa_token\", d.mfa_token);",
+									"pm.collectionVariables.set(\"admin_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Sai OTP → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const code = pm.response.json().error && pm.response.json().error.code;",
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = OTP_INVALID\", () => pm.expect(code).to.eql(\"OTP_INVALID\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{admin_mfa_token}}\",\n  \"otp\": \"000000\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đúng OTP → nhận token",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"Có access_token và refresh_token\", () => { pm.expect(d.access_token).to.be.a(\"string\"); pm.expect(d.refresh_token).to.be.a(\"string\"); });",
+									"pm.test(\"Vai trò ADMIN\", () => pm.expect(d.staff.role).to.eql(\"ADMIN\"));",
+									"pm.test(\"Phiên Admin ngắn (≤ 10 phút)\", () => pm.expect(d.expires_in).to.be.at.most(600));",
+									"pm.collectionVariables.set(\"admin_token\", d.access_token);",
+									"pm.collectionVariables.set(\"admin_id\", d.staff.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{admin_mfa_token}}\",\n  \"otp\": \"{{admin_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Dùng lại OTP đã dùng → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = MFA_EXPIRED\", () => pm.expect(pm.response.json().error.code).to.eql(\"MFA_EXPIRED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{admin_mfa_token}}\",\n  \"otp\": \"{{admin_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Xem thông tin của tôi",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"Có quyền staff.create\", () => pm.expect(d.permissions).to.include(\"staff.create\"));",
+									"pm.test(\"Không có quyền customer.data.view\", () => pm.expect(d.permissions).to.not.include(\"customer.data.view\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"me"
+							]
+						}
+					}
+				},
+				{
+					"name": "Không có token → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = UNAUTHENTICATED\", () => pm.expect(pm.response.json().error.code).to.eql(\"UNAUTHENTICATED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						}
+					}
+				},
+				{
+					"name": "Token giả → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = TOKEN_INVALID\", () => pm.expect(pm.response.json().error.code).to.eql(\"TOKEN_INVALID\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{fake_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "2. AD-04 Tạo tài khoản nhân viên",
+			"description": "Admin tạo Giao dịch viên và Kiểm soát viên. Hệ thống sinh tên đăng nhập + mật khẩu tạm, trạng thái PENDING_ACTIVATE.",
+			"item": [
+				{
+					"name": "Tạo Giao dịch viên → 201",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = Math.floor(Math.random() * 1e8).toString().padStart(8, \"0\");",
+									"pm.collectionVariables.set(\"teller_email\", \"gdv\" + r + \"@daivi.vn\");",
+									"pm.collectionVariables.set(\"teller_phone\", \"09\" + r);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"Tên đăng nhập dạng gdv0001\", () => pm.expect(d.staff.username).to.match(/^gdv\\d{4}$/));",
+									"pm.test(\"Trạng thái PENDING_ACTIVATE\", () => pm.expect(d.staff.status).to.eql(\"PENDING_ACTIVATE\"));",
+									"pm.test(\"Có mật khẩu tạm (dev)\", () => pm.expect(d.dev_temp_password).to.be.a(\"string\"));",
+									"pm.collectionVariables.set(\"teller_id\", d.staff.id);",
+									"pm.collectionVariables.set(\"teller_username\", d.staff.username);",
+									"pm.collectionVariables.set(\"teller_temp\", d.dev_temp_password);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"Phạm Minh Giao\",\n  \"email\": \"{{teller_email}}\",\n  \"phone\": \"{{teller_phone}}\",\n  \"role\": \"TELLER\",\n  \"gender\": \"Nam\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Tạo Kiểm soát viên → 201",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = Math.floor(Math.random() * 1e8).toString().padStart(8, \"0\");",
+									"pm.collectionVariables.set(\"sup_email\", \"ksv\" + r + \"@daivi.vn\");",
+									"pm.collectionVariables.set(\"sup_phone\", \"08\" + r);"
+								]
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"Tên đăng nhập dạng ksv0001\", () => pm.expect(d.staff.username).to.match(/^ksv\\d{4}$/));",
+									"pm.collectionVariables.set(\"sup_id\", d.staff.id);",
+									"pm.collectionVariables.set(\"sup_username\", d.staff.username);",
+									"pm.collectionVariables.set(\"sup_temp\", d.dev_temp_password);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"Võ Thị Soát\",\n  \"email\": \"{{sup_email}}\",\n  \"phone\": \"{{sup_phone}}\",\n  \"role\": \"SUPERVISOR\",\n  \"gender\": \"Nữ\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Trùng email → 409",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"error.code = DUPLICATE_STAFF\", () => pm.expect(pm.response.json().error.code).to.eql(\"DUPLICATE_STAFF\"));",
+									"pm.test(\"Báo trường email\", () => pm.expect(pm.response.json().error.details.field).to.eql(\"email\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"Người Trùng Email\",\n  \"email\": \"{{teller_email}}\",\n  \"phone\": \"0399999999\",\n  \"role\": \"TELLER\",\n  \"gender\": \"Nam\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Tạo vai trò ADMIN → 422",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+									"pm.test(\"error.code = ROLE_NOT_ALLOWED\", () => pm.expect(pm.response.json().error.code).to.eql(\"ROLE_NOT_ALLOWED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"Admin Thứ Hai\",\n  \"email\": \"admin2@daivi.vn\",\n  \"phone\": \"0377777777\",\n  \"role\": \"ADMIN\",\n  \"gender\": \"Nam\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Dữ liệu sai định dạng → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"error.code = VALIDATION_ERROR\", () => pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));",
+									"",
+									"const det = pm.response.json().error.details;",
+									"pm.test(\"Báo lỗi đủ 3 trường\", () => pm.expect(det).to.have.all.keys(\"full_name\", \"email\", \"phone\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"A\",\n  \"email\": \"khong-phai-email\",\n  \"phone\": \"12345\",\n  \"role\": \"TELLER\",\n  \"gender\": \"Nam\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Danh sách Giao dịch viên",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const items = pm.response.json().data.items;",
+									"pm.test(\"Có nhân viên vừa tạo\", () => pm.expect(items.map(x => x.id)).to.include(pm.collectionVariables.get(\"teller_id\")));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff?role=TELLER",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							],
+							"query": [
+								{
+									"key": "role",
+									"value": "TELLER"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "3. GD-01 + GD-02 Giao dịch viên đăng nhập lần đầu và kích hoạt",
+			"description": "Giao dịch viên đăng nhập không cần OTP. Lần đầu chỉ nhận token kích hoạt, bắt buộc đổi mật khẩu tạm và tạo PIN 6 số.",
+			"item": [
+				{
+					"name": "Đăng nhập bằng mật khẩu tạm → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true (GDV luôn nhập OTP)\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"teller_mfa_token\", d.mfa_token); pm.collectionVariables.set(\"teller_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{teller_username}}\",\n  \"password\": \"{{teller_temp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP (GD-01: GDV đăng nhập luôn cần OTP) → Đăng nhập bằng mật khẩu tạm → token kích hoạt",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"scope = activation\", () => pm.expect(d.scope).to.eql(\"activation\"));",
+									"pm.test(\"must_activate = true\", () => pm.expect(d.must_activate).to.be.true);",
+									"pm.test(\"Không cấp refresh_token\", () => pm.expect(d.refresh_token).to.be.undefined);",
+									"pm.collectionVariables.set(\"teller_act_token\", d.access_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{teller_mfa_token}}\",\n  \"otp\": \"{{teller_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Token kích hoạt gọi nghiệp vụ → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = ACTIVATION_REQUIRED\", () => pm.expect(pm.response.json().error.code).to.eql(\"ACTIVATION_REQUIRED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_act_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers"
+							]
+						}
+					}
+				},
+				{
+					"name": "Kích hoạt: mật khẩu yếu → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"error.code = WEAK_PASSWORD\", () => pm.expect(pm.response.json().error.code).to.eql(\"WEAK_PASSWORD\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_act_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"activate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"current_password\": \"{{teller_temp}}\",\n  \"new_password\": \"123456\",\n  \"confirm_password\": \"123456\",\n  \"pin\": \"482916\",\n  \"confirm_pin\": \"482916\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Kích hoạt: PIN dễ đoán 123456 → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"error.code = WEAK_PIN\", () => pm.expect(pm.response.json().error.code).to.eql(\"WEAK_PIN\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_act_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"activate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"current_password\": \"{{teller_temp}}\",\n  \"new_password\": \"{{teller_password}}\",\n  \"confirm_password\": \"{{teller_password}}\",\n  \"pin\": \"123456\",\n  \"confirm_pin\": \"123456\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Kích hoạt: PIN 5 số → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"error.code = WEAK_PIN\", () => pm.expect(pm.response.json().error.code).to.eql(\"WEAK_PIN\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_act_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"activate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"current_password\": \"{{teller_temp}}\",\n  \"new_password\": \"{{teller_password}}\",\n  \"confirm_password\": \"{{teller_password}}\",\n  \"pin\": \"48291\",\n  \"confirm_pin\": \"48291\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Kích hoạt: dùng lại mật khẩu tạm → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"error.code = PASSWORD_REUSED\", () => pm.expect(pm.response.json().error.code).to.eql(\"PASSWORD_REUSED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_act_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"activate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"current_password\": \"{{teller_temp}}\",\n  \"new_password\": \"{{teller_temp}}\",\n  \"confirm_password\": \"{{teller_temp}}\",\n  \"pin\": \"482916\",\n  \"confirm_pin\": \"482916\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Kích hoạt: sai mật khẩu tạm → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"error.code = CURRENT_PASSWORD_INCORRECT\", () => pm.expect(pm.response.json().error.code).to.eql(\"CURRENT_PASSWORD_INCORRECT\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_act_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"activate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"current_password\": \"SaiMatKhau@1\",\n  \"new_password\": \"{{teller_password}}\",\n  \"confirm_password\": \"{{teller_password}}\",\n  \"pin\": \"482916\",\n  \"confirm_pin\": \"482916\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Kích hoạt thành công → ACTIVE",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"status = ACTIVE\", () => pm.expect(pm.response.json().data.status).to.eql(\"ACTIVE\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_act_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"activate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"current_password\": \"{{teller_temp}}\",\n  \"new_password\": \"{{teller_password}}\",\n  \"confirm_password\": \"{{teller_password}}\",\n  \"pin\": \"482916\",\n  \"confirm_pin\": \"482916\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Token kích hoạt cũ → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = SESSION_REVOKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"SESSION_REVOKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_act_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"me"
+							]
+						}
+					}
+				},
+				{
+					"name": "Mật khẩu tạm không còn dùng được → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = INVALID_CREDENTIALS\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_CREDENTIALS\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{teller_username}}\",\n  \"password\": \"{{teller_temp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GD-01 Đăng nhập bằng mật khẩu mới → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true (GDV luôn nhập OTP)\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"teller_mfa_token\", d.mfa_token); pm.collectionVariables.set(\"teller_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{teller_username}}\",\n  \"password\": \"{{teller_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP (GD-01: GDV đăng nhập luôn cần OTP) → GD-01 Đăng nhập bằng mật khẩu mới",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"scope = full\", () => pm.expect(d.scope).to.eql(\"full\"));",
+									"pm.test(\"Vai trò TELLER\", () => pm.expect(d.staff.role).to.eql(\"TELLER\"));",
+									"pm.test(\"Có quyền customer.search\", () => pm.expect(d.permissions).to.include(\"customer.search\"));",
+									"pm.collectionVariables.set(\"teller_token\", d.access_token);",
+									"pm.collectionVariables.set(\"teller_refresh\", d.refresh_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{teller_mfa_token}}\",\n  \"otp\": \"{{teller_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV tra cứu khách → 200, dữ liệu bị che",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const it = pm.response.json().data.items[0];",
+									"pm.test(\"Tìm không dấu ra khách có dấu\", () => pm.expect(it.full_name).to.match(/NGUYỄN/));",
+									"pm.test(\"Số tài khoản bị che\", () => pm.expect(it.account_no).to.match(/^\\*+\\d{4}$/));",
+									"pm.test(\"SĐT bị che\", () => pm.expect(it.phone).to.include(\"****\"));",
+									"pm.test(\"CCCD bị che\", () => pm.expect(it.id_number).to.include(\"*\"));",
+									"pm.test(\"Không trả số dư\", () => pm.expect(it.balance).to.be.undefined);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers?q=nguyen",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "nguyen"
+								}
+							]
+						}
+					}
+				},
+				{
+					"name": "GDV xem hàng chờ duyệt → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/approvals",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"approvals"
+							]
+						}
+					}
+				},
+				{
+					"name": "GDV tạo nhân viên → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"Thử Vượt Quyền\",\n  \"email\": \"hack@daivi.vn\",\n  \"phone\": \"0355555555\",\n  \"role\": \"TELLER\",\n  \"gender\": \"Nam\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "4. KS-01 + KS-02 Kiểm soát viên đăng nhập (OTP) và kích hoạt",
+			"description": "Kiểm soát viên phải nhập OTP bước hai, kể cả lần đăng nhập đầu tiên.",
+			"item": [
+				{
+					"name": "Đăng nhập mật khẩu tạm → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"sup_mfa_token\", d.mfa_token); pm.collectionVariables.set(\"sup_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{sup_username}}\",\n  \"password\": \"{{sup_temp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP → token kích hoạt",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"scope = activation\", () => pm.expect(d.scope).to.eql(\"activation\"));",
+									"pm.collectionVariables.set(\"sup_act_token\", d.access_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{sup_mfa_token}}\",\n  \"otp\": \"{{sup_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Kích hoạt KSV → ACTIVE",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{sup_act_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/activate",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"activate"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"current_password\": \"{{sup_temp}}\",\n  \"new_password\": \"{{sup_password}}\",\n  \"confirm_password\": \"{{sup_password}}\",\n  \"pin\": \"730284\",\n  \"confirm_pin\": \"730284\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "KS-01 Đăng nhập → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"sup_mfa_token\", d.mfa_token); pm.collectionVariables.set(\"sup_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{sup_username}}\",\n  \"password\": \"{{sup_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "KS-01 Nhập OTP → token đầy đủ",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"scope = full, vai trò SUPERVISOR\", () => { pm.expect(d.scope).to.eql(\"full\"); pm.expect(d.staff.role).to.eql(\"SUPERVISOR\"); });",
+									"pm.collectionVariables.set(\"sup_token\", d.access_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{sup_mfa_token}}\",\n  \"otp\": \"{{sup_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Chuẩn bị: gdv.demo đăng nhập",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"gdv.demo\",\n  \"password\": \"Gdv@123456\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"GDV phải nhập OTP\", () => pm.expect(r.data.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"gdv_prep_mfa\", r.data.mfa_token); pm.collectionVariables.set(\"gdv_prep_otp\", r.data.dev_otp);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Chuẩn bị: gdv.demo nhập OTP (GD-01)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{gdv_prep_mfa}}\",\n  \"otp\": \"{{gdv_prep_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"gdv_prep\", r.data.access_token);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Chuẩn bị: GDV đề xuất điều chỉnh 10.000 ₫ để hàng chờ có việc",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/adjustments",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"adjustments"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"account_no\": \"9001482107\",\n  \"direction\": \"CREDIT\",\n  \"amount\": 10000,\n  \"contra_gl\": \"8822\",\n  \"reason\": \"Postman tạo việc chờ duyệt để kiểm tra hàng chờ KSV\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{gdv_prep}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+									"pm.collectionVariables.set(\"adj_prep\", r.data.id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "KSV xem hàng chờ duyệt → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Có yêu cầu chờ duyệt\", () => pm.expect(pm.response.json().data.total).to.be.above(0));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{sup_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/approvals",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"approvals"
+							]
+						}
+					}
+				},
+				{
+					"name": "Dọn dẹp: GDV rút đề xuất vừa tạo",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/adjustments/{{adj_prep}}/cancel",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"adjustments",
+								"{{adj_prep}}",
+								"cancel"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{gdv_prep}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"CANCELLED\", () => pm.expect(r.data.status === \"CANCELLED\").to.be.true);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "KSV vào trang quản trị nhân viên → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{sup_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "5. Phụ trợ: làm mới token và đăng xuất",
+			"description": "Refresh token xoay vòng; dùng lại refresh token cũ thì cả phiên bị thu hồi. Đăng xuất làm token chết ngay.",
+			"item": [
+				{
+					"name": "Làm mới token → cặp token mới",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"Refresh token mới khác token cũ\", () => pm.expect(d.refresh_token).to.not.eql(pm.collectionVariables.get(\"teller_refresh\")));",
+									"pm.collectionVariables.set(\"teller_refresh_old\", pm.collectionVariables.get(\"teller_refresh\"));",
+									"pm.collectionVariables.set(\"teller_refresh\", d.refresh_token); pm.collectionVariables.set(\"teller_token\", d.access_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/refresh",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"refresh"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh_token\": \"{{teller_refresh}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Token mới dùng được",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"me"
+							]
+						}
+					}
+				},
+				{
+					"name": "Dùng lại refresh token cũ → 401, thu hồi phiên",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = REFRESH_TOKEN_REUSED\", () => pm.expect(pm.response.json().error.code).to.eql(\"REFRESH_TOKEN_REUSED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/refresh",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"refresh"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh_token\": \"{{teller_refresh_old}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Access token của phiên bị thu hồi → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = SESSION_REVOKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"SESSION_REVOKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"me"
+							]
+						}
+					}
+				},
+				{
+					"name": "Refresh token mới cũng hết hiệu lực → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = SESSION_REVOKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"SESSION_REVOKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/refresh",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"refresh"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh_token\": \"{{teller_refresh}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Refresh token rác → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = REFRESH_TOKEN_INVALID\", () => pm.expect(pm.response.json().error.code).to.eql(\"REFRESH_TOKEN_INVALID\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/refresh",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"refresh"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh_token\": \"abc\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đăng nhập lại GDV → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true (GDV luôn nhập OTP)\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"teller_mfa_token\", d.mfa_token); pm.collectionVariables.set(\"teller_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{teller_username}}\",\n  \"password\": \"{{teller_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP (GD-01: GDV đăng nhập luôn cần OTP) → Đăng nhập lại GDV",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.collectionVariables.set(\"teller_token\", d.access_token); pm.collectionVariables.set(\"teller_refresh\", d.refresh_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{teller_mfa_token}}\",\n  \"otp\": \"{{teller_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đăng xuất → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/logout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"logout"
+							]
+						}
+					}
+				},
+				{
+					"name": "Token sau đăng xuất → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = SESSION_REVOKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"SESSION_REVOKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"me"
+							]
+						}
+					}
+				},
+				{
+					"name": "Đăng nhập lại GDV (cho các bước sau) → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true (GDV luôn nhập OTP)\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"teller_mfa_token\", d.mfa_token); pm.collectionVariables.set(\"teller_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{teller_username}}\",\n  \"password\": \"{{teller_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP (GD-01: GDV đăng nhập luôn cần OTP) → Đăng nhập lại GDV (cho các bước sau)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.collectionVariables.set(\"teller_token\", d.access_token); pm.collectionVariables.set(\"teller_refresh\", d.refresh_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{teller_mfa_token}}\",\n  \"otp\": \"{{teller_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "6. AD-08 Vai trò và phân quyền",
+			"description": "Admin bật/tắt quyền của GDV, KSV, xác nhận bằng OTP. Thay đổi áp dụng từ phiên đăng nhập kế tiếp. Quyền xem dữ liệu khách của Admin luôn tắt.",
+			"item": [
+				{
+					"name": "Xem vai trò và quyền",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const roles = pm.response.json().data;",
+									"const admin = roles.find(r => r.code === \"ADMIN\");",
+									"const p = admin.permissions.find(x => x.code === \"customer.data.view\");",
+									"pm.test(\"Admin: customer.data.view tắt và bị khóa\", () => { pm.expect(p.enabled).to.be.false; pm.expect(p.locked).to.be.true; });",
+									"pm.test(\"Có 3 vai trò\", () => pm.expect(roles.length).to.eql(3));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/roles",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"roles"
+							]
+						}
+					}
+				},
+				{
+					"name": "Admin xem dữ liệu khách → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/customers/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"customers",
+								"1"
+							]
+						}
+					}
+				},
+				{
+					"name": "GDV xem vai trò → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/roles",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"roles"
+							]
+						}
+					}
+				},
+				{
+					"name": "Đổi quyền thiếu OTP → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = OTP_REQUIRED\", () => pm.expect(pm.response.json().error.code).to.eql(\"OTP_REQUIRED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/roles/TELLER/permissions",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"roles",
+								"TELLER",
+								"permissions"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"permissions\": [\n    {\n      \"code\": \"customer.search\",\n      \"enabled\": false\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Bật quyền cho vai trò ADMIN → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = ROLE_NOT_EDITABLE\", () => pm.expect(pm.response.json().error.code).to.eql(\"ROLE_NOT_EDITABLE\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/roles/ADMIN/permissions",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"roles",
+								"ADMIN",
+								"permissions"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"permissions\": [\n    {\n      \"code\": \"customer.data.view\",\n      \"enabled\": true\n    }\n  ],\n  \"otp\": \"000000\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Gán quyền không thuộc vai trò → 422",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+									"pm.test(\"error.code = PERMISSION_NOT_APPLICABLE\", () => pm.expect(pm.response.json().error.code).to.eql(\"PERMISSION_NOT_APPLICABLE\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/roles/TELLER/permissions",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"roles",
+								"TELLER",
+								"permissions"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"permissions\": [\n    {\n      \"code\": \"approval.decide\",\n      \"enabled\": true\n    }\n  ],\n  \"otp\": \"000000\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Yêu cầu OTP xác nhận (RBAC_UPDATE)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"rbac_otp\", pm.response.json().data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"RBAC_UPDATE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Sai OTP → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = OTP_INVALID\", () => pm.expect(pm.response.json().error.code).to.eql(\"OTP_INVALID\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/roles/TELLER/permissions",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"roles",
+								"TELLER",
+								"permissions"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"permissions\": [\n    {\n      \"code\": \"customer.search\",\n      \"enabled\": false\n    }\n  ],\n  \"otp\": \"000000\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Tắt quyền tra cứu khách của GDV → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Đổi 1 quyền\", () => pm.expect(pm.response.json().data.changed).to.eql(1));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/roles/TELLER/permissions",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"roles",
+								"TELLER",
+								"permissions"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"permissions\": [\n    {\n      \"code\": \"customer.search\",\n      \"enabled\": false\n    }\n  ],\n  \"otp\": \"{{rbac_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "AD-08 (chốt 28/11): phiên GDV đang mở bị đăng xuất → 401 SESSION_ROLE_CHANGED",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = SESSION_ROLE_CHANGED\", () => pm.expect(pm.response.json().error.code).to.eql(\"SESSION_ROLE_CHANGED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers"
+							]
+						}
+					}
+				},
+				{
+					"name": "GDV đăng nhập phiên mới → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true (GDV luôn nhập OTP)\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"teller_mfa_token\", d.mfa_token); pm.collectionVariables.set(\"teller_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{teller_username}}\",\n  \"password\": \"{{teller_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP (GD-01: GDV đăng nhập luôn cần OTP) → GDV đăng nhập phiên mới",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.collectionVariables.set(\"teller_token\", d.access_token); pm.collectionVariables.set(\"teller_refresh\", d.refresh_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{teller_mfa_token}}\",\n  \"otp\": \"{{teller_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Phiên mới: GDV tra cứu khách → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));",
+									"pm.test(\"Báo quyền còn thiếu\", () => pm.expect(pm.response.json().error.details.required_permission).to.eql(\"customer.search\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers"
+							]
+						}
+					}
+				},
+				{
+					"name": "Yêu cầu OTP xác nhận lần 2",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"rbac_otp\", pm.response.json().data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"RBAC_UPDATE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Bật lại quyền → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/roles/TELLER/permissions",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"roles",
+								"TELLER",
+								"permissions"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"permissions\": [\n    {\n      \"code\": \"customer.search\",\n      \"enabled\": true\n    }\n  ],\n  \"otp\": \"{{rbac_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "OTP chỉ dùng một lần → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = OTP_REQUIRED\", () => pm.expect(pm.response.json().error.code).to.eql(\"OTP_REQUIRED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/roles/TELLER/permissions",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"roles",
+								"TELLER",
+								"permissions"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"permissions\": [\n    {\n      \"code\": \"customer.search\",\n      \"enabled\": true\n    }\n  ],\n  \"otp\": \"{{rbac_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV đăng nhập lại → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true (GDV luôn nhập OTP)\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"teller_mfa_token\", d.mfa_token); pm.collectionVariables.set(\"teller_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{teller_username}}\",\n  \"password\": \"{{teller_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP (GD-01: GDV đăng nhập luôn cần OTP) → GDV đăng nhập lại",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.collectionVariables.set(\"teller_token\", d.access_token); pm.collectionVariables.set(\"teller_refresh\", d.refresh_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{teller_mfa_token}}\",\n  \"otp\": \"{{teller_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV tra cứu khách lại được → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const it = pm.response.json().data.items[0];",
+									"pm.test(\"Tìm không dấu ra khách có dấu\", () => pm.expect(it.full_name).to.match(/NGUYỄN/));",
+									"pm.test(\"Số tài khoản bị che\", () => pm.expect(it.account_no).to.match(/^\\*+\\d{4}$/));",
+									"pm.test(\"SĐT bị che\", () => pm.expect(it.phone).to.include(\"****\"));",
+									"pm.test(\"CCCD bị che\", () => pm.expect(it.id_number).to.include(\"*\"));",
+									"pm.test(\"Không trả số dư\", () => pm.expect(it.balance).to.be.undefined);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers?q=nguyen",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers"
+							],
+							"query": [
+								{
+									"key": "q",
+									"value": "nguyen"
+								}
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "7. AD-06 Khóa / mở khóa nhân viên",
+			"description": "Admin khóa nhân viên (xác nhận OTP) thì mọi phiên của nhân viên đó bị thu hồi ngay.",
+			"item": [
+				{
+					"name": "Thiếu lý do → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"error.code = VALIDATION_ERROR\", () => pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}/lock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}",
+								"lock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Tự khóa chính mình → 422",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+									"pm.test(\"error.code = CANNOT_LOCK_SELF\", () => pm.expect(pm.response.json().error.code).to.eql(\"CANNOT_LOCK_SELF\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{admin_id}}/lock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{admin_id}}",
+								"lock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Thử tự khóa\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhân viên không tồn tại → 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+									"pm.test(\"error.code = STAFF_NOT_FOUND\", () => pm.expect(pm.response.json().error.code).to.eql(\"STAFF_NOT_FOUND\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/00000000-0000-0000-0000-000000000000/lock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"00000000-0000-0000-0000-000000000000",
+								"lock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Không tồn tại\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Khóa thiếu OTP → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = OTP_REQUIRED\", () => pm.expect(pm.response.json().error.code).to.eql(\"OTP_REQUIRED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}/lock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}",
+								"lock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Nghi lộ mật khẩu\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "KSV khóa nhân viên → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = FORBIDDEN\", () => pm.expect(pm.response.json().error.code).to.eql(\"FORBIDDEN\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{sup_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}/lock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}",
+								"lock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Vượt quyền\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Yêu cầu OTP (STAFF_LOCK)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"lock_otp\", pm.response.json().data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"STAFF_LOCK\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Khóa GDV → 200, thu hồi phiên",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"status = LOCKED\", () => pm.expect(d.status).to.eql(\"LOCKED\"));",
+									"pm.test(\"Có phiên bị thu hồi\", () => pm.expect(d.revoked_sessions).to.be.above(0));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}/lock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}",
+								"lock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Nghi lộ mật khẩu\",\n  \"otp\": \"{{lock_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Token GDV → 401 ngay lập tức",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = ACCOUNT_LOCKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"ACCOUNT_LOCKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{teller_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"me"
+							]
+						}
+					}
+				},
+				{
+					"name": "Refresh token GDV → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/refresh",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"refresh"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"refresh_token\": \"{{teller_refresh}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV đăng nhập → 423",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 423\", () => pm.response.to.have.status(423));",
+									"pm.test(\"error.code = ACCOUNT_LOCKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"ACCOUNT_LOCKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{teller_username}}\",\n  \"password\": \"{{teller_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Khóa lần nữa → 409",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"error.code = ALREADY_LOCKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"ALREADY_LOCKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}/lock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}",
+								"lock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Khóa lại lần nữa\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Yêu cầu OTP (STAFF_UNLOCK)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"unlock_otp\", pm.response.json().data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"STAFF_UNLOCK\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Mở khóa GDV → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"status = ACTIVE\", () => pm.expect(pm.response.json().data.status).to.eql(\"ACTIVE\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}/unlock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}",
+								"unlock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Đã xác minh, đổi mật khẩu\",\n  \"otp\": \"{{unlock_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Mở khóa khi không bị khóa → 409",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"error.code = NOT_LOCKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"NOT_LOCKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}/unlock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}",
+								"unlock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Mở khóa lần nữa\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV đăng nhập lại được → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.test(\"mfa_required = true (GDV luôn nhập OTP)\", () => pm.expect(d.mfa_required).to.be.true);",
+									"pm.collectionVariables.set(\"teller_mfa_token\", d.mfa_token); pm.collectionVariables.set(\"teller_otp\", d.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{teller_username}}\",\n  \"password\": \"{{teller_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP (GD-01: GDV đăng nhập luôn cần OTP) → GDV đăng nhập lại được",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const d = pm.response.json().data;",
+									"pm.collectionVariables.set(\"teller_token\", d.access_token); pm.collectionVariables.set(\"teller_refresh\", d.refresh_token);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{teller_mfa_token}}\",\n  \"otp\": \"{{teller_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "8. Khóa tạm khi sai mật khẩu 5 lần (GD-01, KS-01, AD-01)",
+			"description": "Sai 5 lần liên tiếp thì khóa tạm 30 phút. Admin có thể mở khóa sớm bằng AD-06.",
+			"item": [
+				{
+					"name": "Sai mật khẩu lần 1 → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = INVALID_CREDENTIALS\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_CREDENTIALS\"));",
+									"pm.test(\"Còn 4 lần\", () => pm.expect(pm.response.json().error.details.remaining_attempts).to.eql(4));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{sup_username}}\",\n  \"password\": \"SaiMatKhau@1\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Sai mật khẩu lần 2 → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = INVALID_CREDENTIALS\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_CREDENTIALS\"));",
+									"pm.test(\"Còn 3 lần\", () => pm.expect(pm.response.json().error.details.remaining_attempts).to.eql(3));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{sup_username}}\",\n  \"password\": \"SaiMatKhau@1\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Sai mật khẩu lần 3 → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = INVALID_CREDENTIALS\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_CREDENTIALS\"));",
+									"pm.test(\"Còn 2 lần\", () => pm.expect(pm.response.json().error.details.remaining_attempts).to.eql(2));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{sup_username}}\",\n  \"password\": \"SaiMatKhau@1\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Sai mật khẩu lần 4 → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = INVALID_CREDENTIALS\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_CREDENTIALS\"));",
+									"pm.test(\"Còn 1 lần\", () => pm.expect(pm.response.json().error.details.remaining_attempts).to.eql(1));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{sup_username}}\",\n  \"password\": \"SaiMatKhau@1\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Sai lần 5 → 423 khóa tạm",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 423\", () => pm.response.to.have.status(423));",
+									"pm.test(\"error.code = ACCOUNT_TEMP_LOCKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"ACCOUNT_TEMP_LOCKED\"));",
+									"pm.test(\"Có thời điểm mở khóa\", () => pm.expect(pm.response.json().error.details.locked_until).to.be.a(\"string\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{sup_username}}\",\n  \"password\": \"SaiMatKhau@1\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đúng mật khẩu vẫn bị chặn → 423",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 423\", () => pm.response.to.have.status(423));",
+									"pm.test(\"error.code = ACCOUNT_TEMP_LOCKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"ACCOUNT_TEMP_LOCKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{sup_username}}\",\n  \"password\": \"{{sup_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Yêu cầu OTP (STAFF_UNLOCK)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"unlock_otp\", pm.response.json().data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"STAFF_UNLOCK\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Admin mở khóa tạm → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{sup_id}}/unlock",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{sup_id}}",
+								"unlock"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Nhân viên quên mật khẩu, đã xác minh\",\n  \"otp\": \"{{unlock_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "KSV đăng nhập lại → yêu cầu OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"mfa_required\", () => pm.expect(pm.response.json().data.mfa_required).to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"{{sup_username}}\",\n  \"password\": \"{{sup_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "8b. Lãi suất tiền gửi và tỷ giá niêm yết",
+			"description": "Admin nhập tỷ giá trung tâm mỗi sáng, đặt chênh lệch mua/bán và lãi suất. Mọi thay đổi cần OTP RATES_UPDATE. Trang chủ đọc /public/rates.",
+			"item": [
+				{
+					"name": "Trang chủ xem lãi suất, tỷ giá (không cần đăng nhập) → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const d = pm.response.json().data;",
+									"pm.test(\"Có lãi suất và tỷ giá\", () => { pm.expect(d.deposits.length).to.be.above(0); pm.expect(d.fx.length).to.be.above(0); });",
+									"pm.test(\"Giá mua thấp hơn giá bán\", () => d.fx.forEach(q => pm.expect(q.buy).to.be.below(q.sell)));",
+									"pm.test(\"Không lộ người cập nhật\", () => pm.expect(JSON.stringify(d)).to.not.include(\"updated_by\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/public/rates",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"public",
+								"rates"
+							]
+						}
+					}
+				},
+				{
+					"name": "KSV xem bảng quản trị lãi suất → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{sup_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates"
+							]
+						}
+					}
+				},
+				{
+					"name": "Admin xem bảng quản trị lãi suất → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Trần kỳ hạn ngắn 4,75%\", () => pm.expect(pm.response.json().data.deposit_cap_short).to.eql(4.75));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates"
+							]
+						}
+					}
+				},
+				{
+					"name": "Đổi lãi suất thiếu OTP → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"Mã lỗi OTP_REQUIRED\", () => pm.expect(pm.response.json().error.code).to.eql(\"OTP_REQUIRED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/deposits",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"deposits"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rates\": [\n    {\n      \"term_months\": 12,\n      \"rate\": 5.4\n    }\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Yêu cầu OTP (RATES_UPDATE)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"rates_otp\", pm.response.json().data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"RATES_UPDATE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Kỳ hạn 3 tháng vượt trần 4,75% → 422",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+									"pm.test(\"Mã lỗi DEPOSIT_RATE_OVER_CAP\", () => pm.expect(pm.response.json().error.code).to.eql(\"DEPOSIT_RATE_OVER_CAP\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/deposits",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"deposits"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rates\": [\n    {\n      \"term_months\": 3,\n      \"rate\": 4.9\n    }\n  ],\n  \"otp\": \"{{rates_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đổi lãi suất 12 tháng → 200, có lịch sử",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json().data.deposits.find(x => x.term_months === 12);",
+									"pm.test(\"Lãi suất mới 5,4%\", () => pm.expect(r.rate).to.eql(5.4));",
+									"pm.test(\"Ghi người sửa\", () => pm.expect(r.updated_by).to.eql(pm.collectionVariables.get(\"admin_username\")));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/deposits",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"deposits"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rates\": [\n    {\n      \"term_months\": 12,\n      \"rate\": 5.4\n    }\n  ],\n  \"otp\": \"{{rates_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Dùng lại OTP đã dùng → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"Mã lỗi OTP_REQUIRED\", () => pm.expect(pm.response.json().error.code).to.eql(\"OTP_REQUIRED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/deposits",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"deposits"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rates\": [\n    {\n      \"term_months\": 12,\n      \"rate\": 5.5\n    }\n  ],\n  \"otp\": \"{{rates_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Yêu cầu OTP (RATES_UPDATE) lần 2",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"rates_otp\", pm.response.json().data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"RATES_UPDATE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Tỷ giá trung tâm lệch hơn 10% (gõ nhầm) → 422",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+									"pm.test(\"Mã lỗi CENTRAL_RATE_SUSPICIOUS\", () => pm.expect(pm.response.json().error.code).to.eql(\"CENTRAL_RATE_SUSPICIOUS\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/fx/central",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"fx",
+								"central"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rates\": [\n    {\n      \"currency\": \"USD\",\n      \"central\": 35000\n    }\n  ],\n  \"otp\": \"{{rates_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Ngoại tệ chưa niêm yết → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/fx/central",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"fx",
+								"central"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rates\": [\n    {\n      \"currency\": \"XYZ\",\n      \"central\": 1000\n    }\n  ],\n  \"otp\": \"{{rates_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập tỷ giá trung tâm USD hôm nay → 200, tự tính giá mua/bán",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const q = pm.response.json().data.fx.find(x => x.currency === \"USD\");",
+									"pm.test(\"Giá mua = trung tâm × (1 + buy_pct%)\", () => pm.expect(q.buy).to.eql(Math.round(q.central * (1 + q.buy_pct / 100))));",
+									"pm.test(\"Giá bán trong biên độ ±5%\", () => pm.expect(q.sell).to.be.at.most(q.central * 1.05));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/fx/central",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"fx",
+								"central"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"rates\": [\n    {\n      \"currency\": \"USD\",\n      \"central\": 25637\n    }\n  ],\n  \"otp\": \"{{rates_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Yêu cầu OTP (RATES_UPDATE) lần 3",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"rates_otp\", pm.response.json().data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"RATES_UPDATE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Chênh lệch vượt biên độ ±5% → 422",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+									"pm.test(\"Mã lỗi FX_OUT_OF_BAND\", () => pm.expect(pm.response.json().error.code).to.eql(\"FX_OUT_OF_BAND\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/fx/spreads",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"fx",
+								"spreads"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"spreads\": [\n    {\n      \"currency\": \"USD\",\n      \"buy_pct\": 0.5,\n      \"sell_pct\": 6\n    }\n  ],\n  \"otp\": \"{{rates_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Giá mua không thấp hơn giá bán → 422",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+									"pm.test(\"Mã lỗi FX_BUY_NOT_BELOW_SELL\", () => pm.expect(pm.response.json().error.code).to.eql(\"FX_BUY_NOT_BELOW_SELL\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/fx/spreads",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"fx",
+								"spreads"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"spreads\": [\n    {\n      \"currency\": \"USD\",\n      \"buy_pct\": 2,\n      \"sell_pct\": 1\n    }\n  ],\n  \"otp\": \"{{rates_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đổi chênh lệch USD → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const q = pm.response.json().data.fx.find(x => x.currency === \"USD\");",
+									"pm.test(\"Chênh lệch mới\", () => { pm.expect(q.buy_pct).to.eql(0.4); pm.expect(q.sell_pct).to.eql(2); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/rates/fx/spreads",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"rates",
+								"fx",
+								"spreads"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"spreads\": [\n    {\n      \"currency\": \"USD\",\n      \"buy_pct\": 0.4,\n      \"sell_pct\": 2.0\n    }\n  ],\n  \"otp\": \"{{rates_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Trang chủ thấy số mới ngay → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const d = pm.response.json().data;",
+									"pm.test(\"Lãi suất 12 tháng đã đổi\", () => pm.expect(d.deposits.find(x => x.term_months === 12).rate).to.eql(5.4));",
+									"pm.test(\"USD theo chênh lệch mới\", () => pm.expect(d.fx.find(x => x.currency === \"USD\").buy_pct).to.eql(0.4));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/public/rates",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"public",
+								"rates"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "8c. AD-05 Cập nhật thông tin nhân viên, hồ sơ tự sửa (email, SĐT, ảnh, họ tên Admin)",
+			"item": [
+				{
+					"name": "Admin xem cài đặt: có mã NV, chức danh, phòng ban",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.test(\"Có mã nhân viên\", () => pm.expect(/^NV\\d{5}$/.test(r.data.profile.employee_code)).to.be.true);",
+									"pm.test(\"Có chức danh, phòng ban\", () => pm.expect(!!r.data.profile.title && !!r.data.profile.department).to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings"
+							]
+						}
+					}
+				},
+				{
+					"name": "Admin đổi họ tên, sai mật khẩu → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"const r = pm.response.json();",
+									"pm.test(\"CURRENT_PASSWORD_INCORRECT\", () => pm.expect(r.error.code === \"CURRENT_PASSWORD_INCORRECT\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/name",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"name"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"Quản trị hệ thống\",\n  \"password\": \"SaiMatKhau@1\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Admin đổi họ tên có số → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"const r = pm.response.json();",
+									"pm.test(\"Báo lỗi họ tên\", () => pm.expect(!!r.error.details.full_name).to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/name",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"name"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"Admin 123\",\n  \"password\": \"{{admin_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Admin đổi họ tên → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.test(\"Đúng tên\", () => pm.expect(r.data.full_name === \"Quản trị hệ thống\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/name",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"name"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"Quản trị hệ thống\",\n  \"password\": \"{{admin_password}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đổi SĐT trùng số đang dùng → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"const r = pm.response.json();",
+									"pm.test(\"SAME_VALUE\", () => pm.expect(r.error.code === \"SAME_VALUE\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/contact/start",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"contact",
+								"start"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"field\": \"phone\",\n  \"value\": \"0900000000\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đổi email sai định dạng → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/contact/start",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"contact",
+								"start"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"field\": \"email\",\n  \"value\": \"abc@\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đổi email trùng nhân viên khác → 409",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+									"const r = pm.response.json();",
+									"pm.test(\"DUPLICATE_STAFF\", () => pm.expect(r.error.code === \"DUPLICATE_STAFF\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/contact/start",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"contact",
+								"start"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"field\": \"email\",\n  \"value\": \"{{teller_email}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đổi email: gửi OTP tới số đang dùng",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.test(\"Số bị che\", () => pm.expect(r.data.sent_to.includes(\"*\")).to.be.true);",
+									"pm.collectionVariables.set(\"ct_otp\", r.data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/contact/start",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"contact",
+								"start"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"field\": \"email\",\n  \"value\": \"admin.postman@daivi.vn\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP sai → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"const r = pm.response.json();",
+									"pm.test(\"OTP_INVALID\", () => pm.expect(r.error.code === \"OTP_INVALID\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/contact/verify",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"contact",
+								"verify"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"otp\": \"000000\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Nhập OTP đúng → đã đổi email",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.test(\"field = email\", () => pm.expect(r.data.field === \"email\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/contact/verify",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"contact",
+								"verify"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"otp\": \"{{ct_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Email mới đã lưu",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.test(\"Email mới\", () => pm.expect(r.data.profile.email === \"admin.postman@daivi.vn\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings"
+							]
+						}
+					}
+				},
+				{
+					"name": "Đổi lại email cũ: gửi OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.collectionVariables.set(\"ct_otp\", r.data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/contact/start",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"contact",
+								"start"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"field\": \"email\",\n  \"value\": \"admin@daivi.vn\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đổi lại email cũ: nhập OTP",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/contact/verify",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"contact",
+								"verify"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"otp\": \"{{ct_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Ảnh đại diện không phải JPG/PNG → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"const r = pm.response.json();",
+									"pm.test(\"IMAGE_INVALID\", () => pm.expect(r.error.code === \"IMAGE_INVALID\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/avatar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"avatar"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"image\": \"data:image/gif;base64,R0lGOD\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Đổi ảnh đại diện",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/avatar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"avatar"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"image\": \"data:image/png;base64,iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Xem ảnh đại diện",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.test(\"Có ảnh\", () => pm.expect(r.data.image.startsWith(\"data:image/png\")).to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/avatar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"avatar"
+							]
+						}
+					}
+				},
+				{
+					"name": "Xóa ảnh đại diện (dùng logo mặc định)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.test(\"image = null\", () => pm.expect(r.data.image === null).to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/avatar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"avatar"
+							]
+						}
+					}
+				},
+				{
+					"name": "AD-05: xem nhân viên cần sửa",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.collectionVariables.set(\"teller_name\", r.data.full_name);",
+									"pm.collectionVariables.set(\"teller_gender\", r.data.gender || \"Nam\");",
+									"pm.collectionVariables.set(\"teller_email2\", r.data.email);",
+									"pm.collectionVariables.set(\"teller_phone2\", r.data.phone);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "AD-05: SĐT sai → 400 (kiểm tra trước khi hỏi OTP)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"const r = pm.response.json();",
+									"pm.test(\"Báo lỗi phone\", () => pm.expect(!!r.error.details.phone).to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"{{teller_name}}\",\n  \"email\": \"{{teller_email2}}\",\n  \"phone\": \"123\",\n  \"gender\": \"{{teller_gender}}\",\n  \"title\": \"Giao dịch viên\",\n  \"department\": \"DVKH\",\n  \"branch\": \"CN_HCM\",\n  \"dob\": \"\",\n  \"otp\": \"\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "AD-05: dữ liệu đúng nhưng chưa có OTP → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"const r = pm.response.json();",
+									"pm.test(\"OTP_REQUIRED\", () => pm.expect(r.error.code === \"OTP_REQUIRED\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"{{teller_name}}\",\n  \"email\": \"{{teller_email2}}\",\n  \"phone\": \"{{teller_phone2}}\",\n  \"gender\": \"{{teller_gender}}\",\n  \"title\": \"Giao dịch viên chính\",\n  \"department\": \"DVKH\",\n  \"branch\": \"CN_HCM\",\n  \"dob\": \"1999-05-20\",\n  \"otp\": \"\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "AD-05: lấy OTP xác nhận",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.collectionVariables.set(\"upd_otp\", r.data.dev_otp);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"action\": \"STAFF_UPDATE\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "AD-05: cập nhật chức danh, ngày sinh → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const r = pm.response.json();",
+									"pm.test(\"Chức danh mới\", () => pm.expect(r.data.staff.title === \"Giao dịch viên chính\").to.be.true);",
+									"pm.test(\"Ngày sinh\", () => pm.expect(r.data.staff.dob === \"1999-05-20\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{teller_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{teller_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"{{teller_name}}\",\n  \"email\": \"{{teller_email2}}\",\n  \"phone\": \"{{teller_phone2}}\",\n  \"gender\": \"{{teller_gender}}\",\n  \"title\": \"Giao dịch viên chính\",\n  \"department\": \"DVKH\",\n  \"branch\": \"CN_HCM\",\n  \"dob\": \"1999-05-20\",\n  \"otp\": \"{{upd_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "AD-05: không sửa tài khoản Admin ở đây → 403",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"const r = pm.response.json();",
+									"pm.test(\"ADMIN_SELF_PROFILE\", () => pm.expect(r.error.code === \"ADMIN_SELF_PROFILE\").to.be.true);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff/{{admin_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff",
+								"{{admin_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"X Y\",\n  \"email\": \"a@b.vn\",\n  \"phone\": \"0911111111\",\n  \"gender\": \"Nam\",\n  \"otp\": \"\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV demo đăng nhập",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"if (r.data.access_token) pm.collectionVariables.set(\"gdv_demo_token\", r.data.access_token);",
+									"else { pm.collectionVariables.set(\"gdv_demo_mfa\", r.data.mfa_token); pm.collectionVariables.set(\"gdv_demo_otp\", r.data.dev_otp); }"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.unset(\"gdv_demo_token\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"username\": \"gdv.demo\",\n  \"password\": \"Gdv@123456\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV demo nhập OTP (nếu đã bật xác thực 2 bước)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.set(\"gdv_demo_token\", r.data.access_token);"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.collectionVariables.get(\"gdv_demo_token\")) pm.execution.skipRequest();"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/login/verify-otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"login",
+								"verify-otp"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"mfa_token\": \"{{gdv_demo_mfa}}\",\n  \"otp\": \"{{gdv_demo_otp}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV tự đổi họ tên → 403 (nhờ Admin sửa)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"const r = pm.response.json();",
+									"pm.test(\"NAME_BY_ADMIN\", () => pm.expect(r.error.code === \"NAME_BY_ADMIN\").to.be.true);"
+								]
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.collectionVariables.unset(\"gdv_demo_mfa\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gdv_demo_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/name",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"name"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"full_name\": \"Trần Quốc Bảo\",\n  \"password\": \"Gdv@123456\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV đổi ảnh đại diện → 200",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gdv_demo_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/avatar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"avatar"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"image\": \"data:image/png;base64,iVBORw0KGgoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "GDV xóa ảnh đại diện",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gdv_demo_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/settings/avatar",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"settings",
+								"avatar"
+							]
+						}
+					}
+				},
+				{
+					"name": "GDV đăng xuất",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.collectionVariables.unset(\"gdv_demo_token\");"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{gdv_demo_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/logout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"logout"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "9. Kết thúc",
+			"description": "Admin đăng xuất.",
+			"item": [
+				{
+					"name": "Admin đăng xuất",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/logout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"logout"
+							]
+						}
+					}
+				},
+				{
+					"name": "Token Admin sau đăng xuất → 401",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+									"pm.test(\"error.code = SESSION_REVOKED\", () => pm.expect(pm.response.json().error.code).to.eql(\"SESSION_REVOKED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{admin_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/admin/staff",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"admin",
+								"staff"
+							]
+						}
+					}
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "admin_username",
+			"value": "admin"
+		},
+		{
+			"key": "admin_password",
+			"value": "Admin@123456"
+		},
+		{
+			"key": "teller_password",
+			"value": "Daivi@2026Gdv"
+		},
+		{
+			"key": "sup_password",
+			"value": "Daivi@2026Ksv"
+		},
+		{
+			"key": "fake_token",
+			"value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.invalid"
+		},
+		{
+			"key": "rates_otp",
+			"value": ""
+		},
+		{
+			"key": "teller_mfa_token",
+			"value": ""
+		},
+		{
+			"key": "teller_otp",
+			"value": ""
+		}
+	]
+}

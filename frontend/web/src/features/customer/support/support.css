@@ -1,0 +1,47 @@
+/* Phiếu khiếu nại / tra soát: dùng chung trang Hỗ trợ của khách (U-31) và trang GDV (GD-09) */
+.ux .dw-note{color:var(--mu);font-size:12px;margin:10px 0 0}
+.ux .tk-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-left:6px;vertical-align:middle}
+.ux .tk-thread{display:grid;gap:10px;max-height:46vh;overflow:auto;padding:12px;margin:12px 0;border-radius:14px;background:var(--bg)}
+.ux .tk-m{max-width:78%;justify-self:start;background:var(--card);border:1px solid var(--bd);border-radius:14px 14px 14px 4px;padding:10px 12px}
+.ux .tk-m.me{justify-self:end;background:rgba(20,80,168,.08);border-color:rgba(20,80,168,.25);border-radius:14px 14px 4px 14px}
+.ux .tk-m small{display:block;color:var(--mu);font-size:11px;margin-bottom:4px}
+.ux .tk-m p{margin:0;font-size:14px;white-space:pre-wrap;word-break:break-word;color:var(--tx);text-align:left}
+.ux .tk-m img{display:block;margin-top:8px;max-width:220px;max-height:180px;border-radius:10px;object-fit:cover}
+.ux .tk-sys{justify-self:center;text-align:center;font-size:12px;color:var(--mu);max-width:90%}
+.ux .tk-sys span{display:block}.ux .tk-sys small{font-size:11px;opacity:.8}
+.ux .tk-tx{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;margin-top:4px;text-align:left}
+.ux .tk-tx span{font-size:12px;color:var(--mu)}.ux .tk-tx b{font-size:18px}.ux .tk-tx b.up{color:var(--ok)}.ux .tk-tx small{font-size:12px;color:var(--mu)}
+.ux .tk-comp{display:grid;gap:8px}
+.ux .tk-comp textarea{min-height:76px}
+.ux .tk-cb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ux .tk-cb .b{width:auto}
+.ux .tk-att{position:relative;width:120px}.ux .tk-att img{width:120px;height:90px;object-fit:cover;border-radius:10px;display:block}
+.ux .tk-att .ib{position:absolute;top:4px;right:4px;width:24px;height:24px;background:rgba(0,0,0,.55);color:#fff}
+.ux .tk-box{display:grid;gap:12px;padding:14px;border:1px solid var(--bd);border-radius:14px;margin-top:10px;text-align:left}
+.ux .tk-box p{margin:0;color:var(--tx)}
+.ux .mdl>div.tk-modal{max-width:none;width:min(760px,100%);border-radius:20px;padding:26px}
+/* Trang Hỗ trợ của khách */
+.ux .sp-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;min-height:200px}
+.ux .sp-i{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--bd);border-radius:14px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:var(--tx);width:100%}
+.ux .sp-i:hover{border-color:var(--pr)}
+.ux .sp-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--pl);color:var(--pr);flex:none}
+.ux .sp-t{flex:1;min-width:0}.ux .sp-t b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ux .sp-t small{color:var(--mu);font-size:12px}
+.ux .sp .empty{display:grid;gap:8px;place-items:center;color:var(--mu);padding:40px 0}
+.ux .sp-back{display:inline-flex;align-items:center;gap:4px;margin-bottom:8px}
+.ux .sp-dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ux .sp-dh h2{font-size:20px;margin:0 0 4px}.ux .sp-dh small{color:var(--mu)}
+.ux .sp-form{display:grid;gap:14px;text-align:left}
+.ux .sp-cats{display:flex;flex-wrap:wrap;gap:6px}
+.ux .sp-cats button{height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-size:13px;cursor:pointer}
+.ux .sp-cats button.on{background:var(--pr);border-color:var(--pr);color:#fff}
+.ux .sp-txs{display:grid;gap:6px;max-height:220px;overflow:auto;padding:2px}
+.ux .sp-txs.err{outline:1px solid var(--bad);border-radius:10px}
+.ux .sp-txs label{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;cursor:pointer;font-size:13px}
+.ux .sp-txs label.on{border-color:var(--pr);background:rgba(20,80,168,.06)}
+.ux .sp-txs label>div{flex:1;min-width:0}.ux .sp-txs b{display:block}.ux .sp-txs b.up{color:var(--ok)}
+.ux .sp-txs small{color:var(--mu);font-size:12px}.ux .sp-txs label>div small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux .sp-stars{display:flex;gap:4px;align-items:center;font-size:28px;margin:0}
+.ux .sp-stars button{background:none;border:0;font-size:30px;cursor:pointer;color:var(--bd);padding:0 2px;line-height:1}
+.ux .sp-stars span{color:var(--bd)}.ux .sp-stars .y{color:#F5B301}.ux .sp-stars small{font-size:13px;color:var(--mu);margin-left:8px}
+.ux .lnk{background:none;border:0;color:var(--pr);cursor:pointer;font:inherit;font-size:13px;padding:4px 0}
+@media (max-width:640px){.ux .tk-m{max-width:92%}.ux .sp-dh{flex-direction:column}.ux .sp>.hd{flex-direction:column;align-items:stretch}.ux .sp>.hd .b{width:100%}
+  .ux .sp-i{flex-wrap:wrap;row-gap:6px}.ux .sp-t{flex:1 1 calc(100% - 60px)}.ux .sp-i .tag{margin-left:52px}.ux .sp-t b{white-space:normal}}

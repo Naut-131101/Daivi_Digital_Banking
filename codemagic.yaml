@@ -1,0 +1,44 @@
+# Codemagic: build app iOS trên máy Mac của Codemagic (không cần Mac riêng), ký app rồi đẩy lên TestFlight.
+# Chuẩn bị trên codemagic.io (làm 1 lần):
+#   1. Kết nối repo GitHub chứa project
+#   2. Teams > Integrations > Developer Portal: thêm App Store Connect API key (thầy tạo), đặt tên "DAIVI ASC key"
+#   3. Tạo app trong App Store Connect với Bundle ID bên dưới, lấy "Apple ID" (dãy số) điền vào APP_STORE_APPLE_ID
+workflows:
+  ios-testflight:
+    name: DAIVI iOS - TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: frontend/mobile
+    integrations:
+      app_store_connect: DAIVI ASC key
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: vn.io.daivi.banking
+      vars:
+        APP_STORE_APPLE_ID: "0000000000"                  # Apple ID (dãy số) của app trong App Store Connect
+        API_URL: https://api.daivi.io.vn                   # địa chỉ backend
+        WEB_URL: https://daivi.io.vn                       # địa chỉ web
+    scripts:
+      - name: Ghi file .env cho bản phát cho người thử
+        script: |
+          printf 'API_URL=%s\nWEB_URL=%s\nDEV_TOOLS=false\nCHIP_SIM=true\n' "$API_URL" "$WEB_URL" > .env
+      - name: Lấy thư viện Flutter
+        script: flutter pub get
+      - name: Cài thư viện iOS (CocoaPods)
+        script: cd ios && pod install
+      - name: Gắn hồ sơ ký app vào project Xcode
+        script: xcode-project use-profiles
+      - name: Build file ipa
+        script: |
+          BUILD=$(($(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID") + 1))
+          flutter build ipa --release --build-number=$BUILD --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

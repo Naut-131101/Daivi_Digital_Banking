@@ -1,0 +1,3 @@
+# Không đưa file .env (mật khẩu, khóa bí mật) vào image: trên server đặt biến môi trường riêng
+.env
+*.log
