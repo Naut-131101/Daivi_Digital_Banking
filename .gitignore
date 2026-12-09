@@ -25,9 +25,11 @@ frontend/mobile/ios/Flutter/flutter_export_environment.sh
 backend/daivi
 backend/*.exe
 
+# File cấu hình riêng của IntelliJ / Android Studio
+*.iml
+
 # Máy tính
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
-*.iml

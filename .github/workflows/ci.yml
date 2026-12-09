@@ -33,9 +33,10 @@ jobs:
         working-directory: frontend/web
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 10.28.0
+          package_json_file: frontend/web/package.json
       - uses: actions/setup-node@v5
         with:
           node-version: 22

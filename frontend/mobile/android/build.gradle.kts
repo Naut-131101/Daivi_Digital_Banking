@@ -23,6 +23,9 @@ tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
 
+// Sửa lỗi build của 2 thư viện cũ khi dùng Gradle 9 / Android Gradle Plugin mới:
+// 1. camera_android_camerax 0.6.30 thiếu thư viện concurrent-futures (lỗi "CallbackToFutureAdapter not found")
+// 2. Thư viện nào còn compile với Android SDK cũ (nfc_manager để 31) thì nâng lên 36
 subprojects {
     if (name == "camera_android_camerax") {
         plugins.withId("com.android.library") {
