@@ -12,23 +12,43 @@ export default function FeatureScroll() {
   const f = t.features;
   const [sel, setSel] = useState(-1);
   // Hàm pick: bấm thẻ đang chọn thì bỏ chọn, bấm thẻ khác thì chọn thẻ đó
-  const pick = (i: number) => setSel(s => (s === i ? -1 : i));
+  const pick = (i: number) => setSel((s) => (s === i ? -1 : i));
   return (
     <section className="hs" id="features">
       <div className="hd">
         {/* Mỗi chữ là một span để GSAP làm sáng dần khi cuộn */}
-        <h2 className="lw">{f.title.split(" ").map((w, i) => <span key={i}><span className="w">{w}</span>{" "}</span>)}</h2>
+        <h2 className="lw">
+          {f.title.split(" ").map((w, i) => (
+            <span key={i}>
+              <span className="w">{w}</span>{" "}
+            </span>
+          ))}
+        </h2>
         <p>{f.sub}</p>
       </div>
       <div className="track">
         {f.items.map(([title, d], i) => (
-          <div key={i} className={"fc" + (sel === i ? " on" : "")} tabIndex={0} onClick={() => pick(i)} onKeyDown={onEnter(() => pick(i))}>
-            <div><span className="ic"><Icon n={FEATURE_ICONS[i]} /></span><h3>{title}</h3><p>{d}</p></div>
+          <div
+            key={i}
+            className={"fc" + (sel === i ? " on" : "")}
+            tabIndex={0}
+            onClick={() => pick(i)}
+            onKeyDown={onEnter(() => pick(i))}
+          >
+            <div>
+              <span className="ic">
+                <Icon n={FEATURE_ICONS[i]} />
+              </span>
+              <h3>{title}</h3>
+              <p>{d}</p>
+            </div>
             <span className="n">{String(i + 1).padStart(2, "0")}</span>
           </div>
         ))}
       </div>
-      <div className="pb"><i></i></div>
+      <div className="pb">
+        <i></i>
+      </div>
     </section>
   );
 }

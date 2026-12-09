@@ -6,19 +6,37 @@ import type { StaffView } from "@/shared/api/types";
 
 const KEY = "daivi-staff";
 // Kiểu StaffSession: phiên đăng nhập của nhân viên
-export type StaffSession = { access: string; refresh?: string; staff: StaffView; permissions: string[]; scope: string };
+export type StaffSession = {
+  access: string;
+  refresh?: string;
+  staff: StaffView;
+  permissions: string[];
+  scope: string;
+};
 
 // Hàm getStaff: đọc phiên nhân viên trong localStorage
 export function getStaff(): StaffSession | null {
-  try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; }
+  try {
+    return JSON.parse(localStorage.getItem(KEY) || "null");
+  } catch {
+    return null;
+  }
 }
 // Hàm setStaff: lưu phiên nhân viên (null là xóa)
 export function setStaff(s: StaffSession | null) {
-  try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch { /* bỏ qua */ }
+  try {
+    if (s) localStorage.setItem(KEY, JSON.stringify(s));
+    else localStorage.removeItem(KEY);
+  } catch {
+    /* bỏ qua */
+  }
 }
 
 /** Hàm staffCall: gọi API nhân viên, access token hết hạn thì dùng refresh token lấy token mới rồi gọi lại */
-export async function staffCall<T>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function staffCall<T>(
+  path: string,
+  opts: { method?: string; body?: unknown } = {},
+): Promise<T> {
   const s = getStaff();
   if (!s) throw new ApiError(401, "UNAUTHENTICATED", "Chưa đăng nhập");
   try {
@@ -30,11 +48,17 @@ export async function staffCall<T>(path: string, opts: { method?: string; body?:
         const cur = getStaff();
         if (!cur) throw new ApiError(401, "UNAUTHENTICATED", "Chưa đăng nhập");
         if (cur.access !== s.access) return cur.access;
-        const r = await api<{ access_token: string; refresh_token: string }>("/api/v1/auth/refresh", { method: "POST", body: { refresh_token: cur.refresh } });
+        const r = await api<{ access_token: string; refresh_token: string }>(
+          "/api/v1/auth/refresh",
+          { method: "POST", body: { refresh_token: cur.refresh } },
+        );
         setStaff({ ...cur, access: r.access_token, refresh: r.refresh_token });
         return r.access_token;
       };
-      const token = typeof navigator !== "undefined" && navigator.locks ? await navigator.locks.request("daivi-staff-refresh", renew) : await renew();
+      const token =
+        typeof navigator !== "undefined" && navigator.locks
+          ? await navigator.locks.request("daivi-staff-refresh", renew)
+          : await renew();
       return api<T>(path, { ...opts, token });
     }
     throw e;
@@ -47,17 +71,31 @@ export async function staffDownload(path: string, filename: string) {
   const get = async () => {
     const s = getStaff();
     if (!s) throw new ApiError(401, "UNAUTHENTICATED", "Chưa đăng nhập");
-    return fetch(path, { headers: { Authorization: "Bearer " + s.access }, cache: "no-store" });
+    return fetch(path, {
+      headers: { Authorization: "Bearer " + s.access },
+      cache: "no-store",
+    });
   };
   let res = await get();
-  if (res.status === 401) { await staffCall("/api/v1/auth/me"); res = await get(); }
+  if (res.status === 401) {
+    await staffCall("/api/v1/auth/me");
+    res = await get();
+  }
   if (!res.ok) {
     const d = await res.json().catch(() => null);
-    throw new ApiError(res.status, d?.error?.code ?? "NETWORK_ERROR", d?.error?.message ?? "Không tải được file", d?.error?.details);
+    throw new ApiError(
+      res.status,
+      d?.error?.code ?? "NETWORK_ERROR",
+      d?.error?.message ?? "Không tải được file",
+      d?.error?.details,
+    );
   }
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement("a");
-  a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

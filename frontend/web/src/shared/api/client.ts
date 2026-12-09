@@ -2,16 +2,29 @@
 // Backend trả { data } khi thành công, { error: { code, message, details } } khi lỗi.
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string, public details?: unknown) {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public details?: unknown,
+  ) {
     super(message);
   }
 }
 
 // Kiểu Opts: tùy chọn khi gọi API
-type Opts = { method?: string; body?: unknown; token?: string | null; timeoutMs?: number };
+type Opts = {
+  method?: string;
+  body?: unknown;
+  token?: string | null;
+  timeoutMs?: number;
+};
 
 /** Hàm api: gọi một API. Lỗi mạng hoặc quá thời gian chờ (mặc định 15 giây) đều thành ApiError NETWORK_ERROR. */
-export async function api<T>(path: string, { method = "GET", body, token, timeoutMs = 15000 }: Opts = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  { method = "GET", body, token, timeoutMs = 15000 }: Opts = {},
+): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -19,12 +32,21 @@ export async function api<T>(path: string, { method = "GET", body, token, timeou
   if (token) headers.Authorization = "Bearer " + token;
   try {
     const res = await fetch(path, {
-      method, headers, signal: ctrl.signal, cache: "no-store", credentials: "same-origin",
+      method,
+      headers,
+      signal: ctrl.signal,
+      cache: "no-store",
+      credentials: "same-origin",
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data || !("data" in data)) {
-      throw new ApiError(res.status, data?.error?.code ?? "NETWORK_ERROR", data?.error?.message ?? "Không kết nối được máy chủ", data?.error?.details);
+      throw new ApiError(
+        res.status,
+        data?.error?.code ?? "NETWORK_ERROR",
+        data?.error?.message ?? "Không kết nối được máy chủ",
+        data?.error?.details,
+      );
     }
     return data.data as T;
   } catch (e) {

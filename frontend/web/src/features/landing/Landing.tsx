@@ -40,7 +40,9 @@ function useSharedBehaviors(root: React.RefObject<HTMLDivElement | null>) {
     const onDown = (e: PointerEvent) => {
       const b = (e.target as Element).closest?.<HTMLElement>(".btn");
       if (!b) return;
-      const r = b.getBoundingClientRect(), z = Math.max(r.width, r.height) * 2, s = document.createElement("span");
+      const r = b.getBoundingClientRect(),
+        z = Math.max(r.width, r.height) * 2,
+        s = document.createElement("span");
       s.className = "rp";
       s.style.cssText = `width:${z}px;height:${z}px;left:${e.clientX - r.left - z / 2}px;top:${e.clientY - r.top - z / 2}px`;
       b.appendChild(s);
@@ -48,7 +50,10 @@ function useSharedBehaviors(root: React.RefObject<HTMLDivElement | null>) {
     };
     el.addEventListener("click", onClick);
     el.addEventListener("pointerdown", onDown);
-    return () => { el.removeEventListener("click", onClick); el.removeEventListener("pointerdown", onDown); };
+    return () => {
+      el.removeEventListener("click", onClick);
+      el.removeEventListener("pointerdown", onDown);
+    };
   }, [root]);
 }
 

@@ -11,10 +11,14 @@ const EMPTY: ToastItem[] = [];
 export default function Toaster() {
   const list = useSyncExternalStore(toast.subscribe, toast.get, () => EMPTY);
   const path = usePathname();
-  useEffect(() => { flushNext(); }, [path]);
+  useEffect(() => {
+    flushNext();
+  }, [path]);
   return (
     <div className="tst-wrap" aria-live="polite" role="status">
-      {list.map(t => <Toast key={t.id} t={t} />)}
+      {list.map((t) => (
+        <Toast key={t.id} t={t} />
+      ))}
     </div>
   );
 }
@@ -29,7 +33,10 @@ function Toast({ t }: { t: ToastItem }) {
     if (paused || out) return;
     start.current = Date.now();
     const h = setTimeout(() => setOut(true), left.current);
-    return () => { clearTimeout(h); left.current -= Date.now() - start.current; };
+    return () => {
+      clearTimeout(h);
+      left.current -= Date.now() - start.current;
+    };
   }, [paused, out]);
   useEffect(() => {
     if (!out) return;
@@ -37,14 +44,40 @@ function Toast({ t }: { t: ToastItem }) {
     return () => clearTimeout(h);
   }, [out, t.id]);
   return (
-    <div className={"tst " + t.kind + (out ? " out" : "")} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onClick={() => setOut(true)}>
+    <div
+      className={"tst " + t.kind + (out ? " out" : "")}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onClick={() => setOut(true)}
+    >
       <i className="tst-ic" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-          {t.kind === "ok" ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : t.kind === "info" ? <path d="M12 11v6M12 7.2v.1" /> : <path d="M12 6.5v7M12 17.3v.1" />}
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {t.kind === "ok" ? (
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          ) : t.kind === "info" ? (
+            <path d="M12 11v6M12 7.2v.1" />
+          ) : (
+            <path d="M12 6.5v7M12 17.3v.1" />
+          )}
         </svg>
       </i>
       <p>{t.text}</p>
-      <span className="tst-bar" style={{ animationDuration: t.ms + "ms", animationPlayState: paused ? "paused" : "running" }} />
+      <span
+        className="tst-bar"
+        style={{
+          animationDuration: t.ms + "ms",
+          animationPlayState: paused ? "paused" : "running",
+        }}
+      />
     </div>
   );
 }

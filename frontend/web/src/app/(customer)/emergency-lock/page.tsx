@@ -4,5 +4,9 @@ import EmergencyLock from "@/features/customer/security/EmergencyLock";
 
 // Hàm của trang: hiện component EmergencyLock (bọc Suspense vì component đọc ?t= trên đường dẫn)
 export default function Page() {
-  return <Suspense><EmergencyLock /></Suspense>;
+  return (
+    <Suspense>
+      <EmergencyLock />
+    </Suspense>
+  );
 }

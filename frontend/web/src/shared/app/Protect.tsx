@@ -11,7 +11,8 @@ import { useT } from "@/shared/i18n";
 
 // Hàm isEditable: kiểm tra chỗ đang thao tác có phải ô nhập liệu không (ô nhập liệu thì vẫn cho chọn chữ)
 const isEditable = (el: EventTarget | null) =>
-  el instanceof HTMLElement && (el.closest("input, textarea, select, [contenteditable='true']") !== null);
+  el instanceof HTMLElement &&
+  el.closest("input, textarea, select, [contenteditable='true']") !== null;
 
 // Component Protect: gắn các sự kiện chặn sao chép, phím tắt, Print Screen cho cả trang
 export default function Protect() {
@@ -20,19 +21,26 @@ export default function Protect() {
 
   useEffect(() => {
     // Hàm block: chặn hành động mặc định nếu không phải trong ô nhập liệu
-    const block = (e: Event) => { if (!isEditable(e.target)) e.preventDefault(); };
+    const block = (e: Event) => {
+      if (!isEditable(e.target)) e.preventDefault();
+    };
     // Hàm onKey: chặn các phím tắt sao chép, lưu, in, xem mã nguồn
     const onKey = (e: KeyboardEvent) => {
       // Chrome tự điền mật khẩu sẽ tạo sự kiện keydown không có e.key nên phải kiểm tra trước
       if (typeof e.key !== "string") return;
       const k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && ["c", "x", "a"].includes(k) && !isEditable(e.target)) e.preventDefault();
-      if ((e.ctrlKey || e.metaKey) && ["s", "p", "u"].includes(k)) e.preventDefault();
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        ["c", "x", "a"].includes(k) &&
+        !isEditable(e.target)
+      )
+        e.preventDefault();
+      if ((e.ctrlKey || e.metaKey) && ["s", "p", "u"].includes(k))
+        e.preventDefault();
     };
-    // Hàm onKeyUp: bấm Print Screen thì xóa bộ nhớ tạm và hiện thông báo
+    // Hàm onKeyUp: bấm Print Screen thì hiện thông báo chặn (không đụng bộ nhớ tạm để trình duyệt không hỏi quyền clipboard)
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.key === "PrintScreen") {
-        navigator.clipboard?.writeText("").catch(() => {});
         setWarn(true);
       }
     };
@@ -62,8 +70,14 @@ export default function Protect() {
 
   return (
     <>
-      {warn && <div className="dv-toast" role="alert">{t.common.noShot}</div>}
-      <div className="dv-print" aria-hidden="true">{t.common.noPrint}</div>
+      {warn && (
+        <div className="dv-toast" role="alert">
+          {t.common.noShot}
+        </div>
+      )}
+      <div className="dv-print" aria-hidden="true">
+        {t.common.noPrint}
+      </div>
     </>
   );
 }

@@ -37,9 +37,9 @@ func NewService(repo *Repository, accountRepo *account.Repository, cardRepo *car
 //
 // Chạy nhiều lần cũng không bị tạo trùng.
 func (sv *Service) SeedDemo() {
-	sv.seedStaff("gdv.demo", "Trần Quốc Bảo", "gdv.demo@daivi.vn", "0900000101", "TELLER", "Nam", "Gdv@123456")
-	sv.seedStaff("ksv.demo", "Lê Minh Hoa", "ksv.demo@daivi.vn", "0900000102", "SUPERVISOR", "Nữ", "Ksv@123456")
-	sv.seedStaff("ksv2.demo", "Đỗ Thanh Tâm", "ksv2.demo@daivi.vn", "0900000103", "SUPERVISOR", "Nam", "Ksv@123456") // thêm KSV thứ hai vì điều chỉnh sổ cái cần 2 KSV khác nhau duyệt
+	sv.seedStaff("gdv.demo", "Trần Quốc Bảo", "gdv.demo@example.com", "0900000101", "TELLER", "Nam", "Gdv@123456")
+	sv.seedStaff("ksv.demo", "Lê Minh Hoa", "ksv.demo@example.com", "0900000102", "SUPERVISOR", "Nữ", "Ksv@123456")
+	sv.seedStaff("ksv2.demo", "Đỗ Thanh Tâm", "ksv2.demo@example.com", "0900000103", "SUPERVISOR", "Nam", "Ksv@123456") // thêm KSV thứ hai vì điều chỉnh sổ cái cần 2 KSV khác nhau duyệt
 	sv.seedAnnouncements()
 	for _, dc := range demoCustomers {
 		sv.seedCustomer(dc)
@@ -138,7 +138,7 @@ var demoCustomers = []demoCustomer{
 		n: shared.NewCustomer{CIF: "20260001", Username: "khachdemo", AccountNo: "9001482107",
 			FullName: "NGUYỄN VĂN AN", IDNumber: "079098001234", DOB: "1998-05-12", Gender: "Nam", Nationality: "Việt Nam",
 			Hometown: "Hoàn Kiếm, Hà Nội", Address: "12 Lê Lợi, Hoàn Kiếm, Hà Nội", IssueDate: "2021-04-10", Expiry: "2038-05-12",
-			Phone: "0909000001", Email: "khachdemo@daivi.vn", Occupation: "Nhân viên văn phòng", Branch: "Chi nhánh Hà Nội"},
+			Phone: "0909000001", Email: "khachdemo@example.com", Occupation: "Nhân viên văn phòng", Branch: "Chi nhánh Hà Nội"},
 		refPrefix: "DV",
 		txs: []demoTx{
 			{30, 9, 5, "CREDIT", 54045000, "NGUYEN VAN AN", "", "", "Nộp tiền mặt tại quầy", "COUNTER"},
@@ -164,7 +164,7 @@ var demoCustomers = []demoCustomer{
 		n: shared.NewCustomer{CIF: "20260002", Username: "khachdemo2", AccountNo: "9001573920",
 			FullName: "TRẦN THỊ MAI", IDNumber: "001195004567", DOB: "1995-09-03", Gender: "Nữ", Nationality: "Việt Nam",
 			Hometown: "Nam Định", Address: "45 Đội Cấn, Ba Đình, Hà Nội", IssueDate: "2022-02-15", Expiry: "2035-09-03",
-			Phone: "0909000002", Email: "khachdemo2@daivi.vn", Occupation: "Giáo viên", Branch: "Chi nhánh Hà Nội"},
+			Phone: "0909000002", Email: "khachdemo2@example.com", Occupation: "Giáo viên", Branch: "Chi nhánh Hà Nội"},
 		refPrefix: "DM",
 		txs: []demoTx{
 			{29, 9, 0, "CREDIT", 18000000, "TRUONG THCS GIANG VO", "0451000887766", "Vietcombank", "Lương tháng 10", "TRANSFER"},
@@ -186,7 +186,7 @@ var demoCustomers = []demoCustomer{
 		n: shared.NewCustomer{CIF: "20260003", Username: "khachdemo3", AccountNo: "9001660318",
 			FullName: "LÊ HOÀNG NAM", IDNumber: "079090007788", DOB: "1990-12-20", Gender: "Nam", Nationality: "Việt Nam",
 			Hometown: "Quận 3, TP. Hồ Chí Minh", Address: "88 Võ Văn Tần, Quận 3, TP. Hồ Chí Minh", IssueDate: "2021-07-01", Expiry: "2030-12-20",
-			Phone: "0909000003", Email: "khachdemo3@daivi.vn", Occupation: "Kỹ sư phần mềm", Branch: "Chi nhánh TP.HCM"},
+			Phone: "0909000003", Email: "khachdemo3@example.com", Occupation: "Kỹ sư phần mềm", Branch: "Chi nhánh TP.HCM"},
 		refPrefix: "DN",
 		txs: []demoTx{
 			{30, 10, 0, "CREDIT", 120000000, "LE HOANG NAM", "", "", "Nộp tiền mặt tại quầy", "COUNTER"},
@@ -205,7 +205,7 @@ var demoCustomers = []demoCustomer{
 		n: shared.NewCustomer{CIF: "20260004", Username: "khachdemo4", AccountNo: "9001745162",
 			FullName: "PHẠM THU HÀ", IDNumber: "036201003344", DOB: "2001-04-18", Gender: "Nữ", Nationality: "Việt Nam",
 			Hometown: "Hải Châu, Đà Nẵng", Address: "21 Bạch Đằng, Hải Châu, Đà Nẵng", IssueDate: "2023-05-10", Expiry: "2041-04-18",
-			Phone: "0909000004", Email: "khachdemo4@daivi.vn", Occupation: "Sinh viên", Branch: "Chi nhánh Đà Nẵng"},
+			Phone: "0909000004", Email: "khachdemo4@example.com", Occupation: "Sinh viên", Branch: "Chi nhánh Đà Nẵng"},
 		refPrefix: "DH",
 		txs: []demoTx{
 			{2, 15, 20, "CREDIT", 2000000, "PHAM VAN HUNG", "0041000556677", "Vietcombank", "Bố gửi tiền tiêu vặt", "TRANSFER"},

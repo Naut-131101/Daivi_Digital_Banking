@@ -18,8 +18,17 @@ export default function Faq() {
       const el = box.current;
       if (!el) return;
       const items = Array.from(el.querySelectorAll<HTMLElement>(".fq-i"));
-      const closed = items.reduce((s, it) => s + (it.querySelector<HTMLElement>(".fq-q")?.offsetHeight ?? 0) + 14, 0);
-      const tallest = Math.max(0, ...items.map(it => it.querySelector<HTMLElement>(".fq-a p")?.scrollHeight ?? 0));
+      const closed = items.reduce(
+        (s, it) =>
+          s + (it.querySelector<HTMLElement>(".fq-q")?.offsetHeight ?? 0) + 14,
+        0,
+      );
+      const tallest = Math.max(
+        0,
+        ...items.map(
+          (it) => it.querySelector<HTMLElement>(".fq-a p")?.scrollHeight ?? 0,
+        ),
+      );
       setMinH(closed + tallest + 4);
     };
     measure();
@@ -29,12 +38,26 @@ export default function Faq() {
 
   return (
     <section className="sec" id="faq">
-      <h2 className="rv2" style={{ fontSize: "clamp(28px,3.4vw,46px)", letterSpacing: "-.02em" }}>{t.faq.title}</h2>
+      <h2
+        className="rv2"
+        style={{ fontSize: "clamp(28px,3.4vw,46px)", letterSpacing: "-.02em" }}
+      >
+        {t.faq.title}
+      </h2>
       <div className="fq" ref={box} style={{ minHeight: minH }}>
         {t.faq.items.map(([q, a], i) => (
           <div key={i} className={"fq-i" + (open === i ? " on" : "")}>
-            <button type="button" className="fq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>{q}</button>
-            <div className="fq-a" aria-hidden={open !== i}><p>{a}</p></div>
+            <button
+              type="button"
+              className="fq-q"
+              aria-expanded={open === i}
+              onClick={() => setOpen(open === i ? -1 : i)}
+            >
+              {q}
+            </button>
+            <div className="fq-a" aria-hidden={open !== i}>
+              <p>{a}</p>
+            </div>
           </div>
         ))}
       </div>

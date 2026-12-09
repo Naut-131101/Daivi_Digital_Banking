@@ -130,7 +130,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"phone\": \"{{phone}}\",\n  \"email\": \"thu.pham@gmail.com\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha\": \"XXXXX\",\n  \"agree_terms\": true\n}",
+							"raw": "{\n  \"phone\": \"{{phone}}\",\n  \"email\": \"thu.pham@example.com\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha\": \"XXXXX\",\n  \"agree_terms\": true\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -215,7 +215,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"phone\": \"{{phone}}\",\n  \"email\": \"thu.pham@gmail.com\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha\": \"{{captcha}}\",\n  \"agree_terms\": false\n}",
+							"raw": "{\n  \"phone\": \"{{phone}}\",\n  \"email\": \"thu.pham@example.com\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha\": \"{{captcha}}\",\n  \"agree_terms\": false\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -299,7 +299,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"phone\": \"{{phone}}\",\n  \"email\": \"thu.pham@gmail.com\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha\": \"{{captcha}}\",\n  \"agree_terms\": true\n}",
+							"raw": "{\n  \"phone\": \"{{phone}}\",\n  \"email\": \"thu.pham@example.com\",\n  \"captcha_id\": \"{{captcha_id}}\",\n  \"captcha\": \"{{captcha}}\",\n  \"agree_terms\": true\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2323,7 +2323,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"current_password\": \"{{temp_password}}\",\n  \"new_username\": \"{{new_username}}\",\n  \"new_password\": \"abc\",\n  \"confirm_password\": \"abc\",\n  \"email\": \"thu.pham@gmail.com\",\n  \"pin\": \"472951\",\n  \"confirm_pin\": \"472951\"\n}",
+							"raw": "{\n  \"current_password\": \"{{temp_password}}\",\n  \"new_username\": \"{{new_username}}\",\n  \"new_password\": \"abc\",\n  \"confirm_password\": \"abc\",\n  \"email\": \"thu.pham@example.com\",\n  \"pin\": \"472951\",\n  \"confirm_pin\": \"472951\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -2379,7 +2379,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"current_password\": \"{{temp_password}}\",\n  \"new_username\": \"{{new_username}}\",\n  \"new_password\": \"Thu@2026pass\",\n  \"confirm_password\": \"Thu@2026pass\",\n  \"email\": \"thu.pham@gmail.com\",\n  \"current_address\": \"Cầu Giấy, Hà Nội\",\n  \"pin\": \"472951\",\n  \"confirm_pin\": \"472951\"\n}",
+							"raw": "{\n  \"current_password\": \"{{temp_password}}\",\n  \"new_username\": \"{{new_username}}\",\n  \"new_password\": \"Thu@2026pass\",\n  \"confirm_password\": \"Thu@2026pass\",\n  \"email\": \"thu.pham@example.com\",\n  \"current_address\": \"Cầu Giấy, Hà Nội\",\n  \"pin\": \"472951\",\n  \"confirm_pin\": \"472951\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -4812,7 +4812,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"phone\": \"{{phone2}}\",\n  \"email\": \"tuan.hoang@gmail.com\",\n  \"agree_terms\": true,\n  \"channel\": \"APP\"\n}",
+							"raw": "{\n  \"phone\": \"{{phone2}}\",\n  \"email\": \"tuan.hoang@example.com\",\n  \"agree_terms\": true,\n  \"channel\": \"APP\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -6222,7 +6222,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"current_password\": \"{{temp_password2}}\",\n  \"new_password\": \"Tuan@2026xx\",\n  \"confirm_password\": \"Tuan@2026xx\",\n  \"email\": \"tuan.hoang@gmail.com\"\n}",
+							"raw": "{\n  \"current_password\": \"{{temp_password2}}\",\n  \"new_password\": \"Tuan@2026xx\",\n  \"confirm_password\": \"Tuan@2026xx\",\n  \"email\": \"tuan.hoang@example.com\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -6278,7 +6278,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"current_password\": \"{{temp_password2}}\",\n  \"new_password\": \"Tuan@2026xx\",\n  \"confirm_password\": \"Tuan@2026xx\",\n  \"email\": \"tuan.hoang@gmail.com\",\n  \"pin\": \"1990\",\n  \"confirm_pin\": \"1990\"\n}",
+							"raw": "{\n  \"current_password\": \"{{temp_password2}}\",\n  \"new_password\": \"Tuan@2026xx\",\n  \"confirm_password\": \"Tuan@2026xx\",\n  \"email\": \"tuan.hoang@example.com\",\n  \"pin\": \"1990\",\n  \"confirm_pin\": \"1990\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -6334,7 +6334,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"current_password\": \"{{temp_password2}}\",\n  \"new_password\": \"Tuan@2026xx\",\n  \"confirm_password\": \"Tuan@2026xx\",\n  \"email\": \"tuan.hoang@gmail.com\",\n  \"pin\": \"258036\",\n  \"confirm_pin\": \"258036\"\n}",
+							"raw": "{\n  \"current_password\": \"{{temp_password2}}\",\n  \"new_password\": \"Tuan@2026xx\",\n  \"confirm_password\": \"Tuan@2026xx\",\n  \"email\": \"tuan.hoang@example.com\",\n  \"pin\": \"258036\",\n  \"confirm_pin\": \"258036\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -6773,7 +6773,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"full_name\": \"Ngô Văn Tú\",\n  \"email\": \"tu.ngo@daivi.vn\",\n  \"phone\": \"0938000111\",\n  \"role\": \"TELLER\"\n}",
+							"raw": "{\n  \"full_name\": \"Ngô Văn Tú\",\n  \"email\": \"tu.ngo@example.com\",\n  \"phone\": \"0938000111\",\n  \"role\": \"TELLER\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -9552,7 +9552,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"thu.moi@gmail.com\"\n}",
+							"raw": "{\n  \"email\": \"thu.moi@example.com\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -9611,7 +9611,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"thu.moi@gmail.com\",\n  \"otp\": \"000000\"\n}",
+							"raw": "{\n  \"email\": \"thu.moi@example.com\",\n  \"otp\": \"000000\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -9669,7 +9669,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"email\": \"thu.moi@gmail.com\",\n  \"otp\": \"{{email_otp}}\"\n}",
+							"raw": "{\n  \"email\": \"thu.moi@example.com\",\n  \"otp\": \"{{email_otp}}\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -9695,7 +9695,7 @@
 								"exec": [
 									"const r = pm.response.json();",
 									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-									"pm.test(\"Email mới\", () => pm.expect(r.data.email === \"thu.moi@gmail.com\").to.be.true);"
+									"pm.test(\"Email mới\", () => pm.expect(r.data.email === \"thu.moi@example.com\").to.be.true);"
 								]
 							}
 						}
@@ -9925,7 +9925,7 @@
 									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
 									"pm.test(\"Nơi ở mới\", () => pm.expect(r.data.profile.current_address.startsWith(\"25 Nguyễn Huệ\")).to.be.true);",
 									"pm.test(\"Nghề nghiệp mới\", () => pm.expect(r.data.profile.occupation === \"Kế toán\").to.be.true);",
-									"pm.test(\"Email mới\", () => pm.expect(r.data.profile.email === \"thu.moi@gmail.com\").to.be.true);",
+									"pm.test(\"Email mới\", () => pm.expect(r.data.profile.email === \"thu.moi@example.com\").to.be.true);",
 									"pm.test(\"Đã dùng lượt đổi tên\", () => pm.expect(r.data.editable.username_changed === true).to.be.true);"
 								]
 							}
@@ -17417,7 +17417,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"full_name\": \"Postman Phong Ban\",\n  \"email\": \"pm.pb@daivi.vn\",\n  \"phone\": \"0391112233\",\n  \"gender\": \"Nam\",\n  \"role\": \"TELLER\",\n  \"department\": \"CNTT\",\n  \"branch\": \"HS\"\n}",
+							"raw": "{\n  \"full_name\": \"Postman Phong Ban\",\n  \"email\": \"pm.pb@example.com\",\n  \"phone\": \"0391112233\",\n  \"gender\": \"Nam\",\n  \"role\": \"TELLER\",\n  \"department\": \"CNTT\",\n  \"branch\": \"HS\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"

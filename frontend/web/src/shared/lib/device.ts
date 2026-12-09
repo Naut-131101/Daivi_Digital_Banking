@@ -9,7 +9,8 @@ export function deviceKey(): string {
     if (!k) {
       const b = new Uint8Array(16);
       crypto.getRandomValues(b);
-      k = "web-" + Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+      k =
+        "web-" + Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
       localStorage.setItem(KEY, k);
     }
     return k;
@@ -21,7 +22,27 @@ export function deviceKey(): string {
 /** Hàm deviceName: tên dễ đọc của trình duyệt, ví dụ "Chrome · Windows" */
 export function deviceName(): string {
   const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
-  const br = /Edg\//.test(ua) ? "Edge" : /OPR\//.test(ua) ? "Opera" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Trình duyệt";
-  const os = /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "macOS" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Linux/.test(ua) ? "Linux" : "";
+  const br = /Edg\//.test(ua)
+    ? "Edge"
+    : /OPR\//.test(ua)
+      ? "Opera"
+      : /Chrome\//.test(ua)
+        ? "Chrome"
+        : /Firefox\//.test(ua)
+          ? "Firefox"
+          : /Safari\//.test(ua)
+            ? "Safari"
+            : "Trình duyệt";
+  const os = /Windows/.test(ua)
+    ? "Windows"
+    : /Mac OS X/.test(ua)
+      ? "macOS"
+      : /Android/.test(ua)
+        ? "Android"
+        : /iPhone|iPad/.test(ua)
+          ? "iOS"
+          : /Linux/.test(ua)
+            ? "Linux"
+            : "";
   return os ? `${br} · ${os}` : br;
 }

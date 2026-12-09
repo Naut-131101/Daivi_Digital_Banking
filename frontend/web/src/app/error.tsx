@@ -4,7 +4,23 @@ import { useT } from "@/shared/i18n";
 import ErrorBox from "@/shared/app/ErrorBox";
 
 // Component Error: hiện khung báo lỗi (ErrorBox) có nút "Thử lại"
-export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function Error({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   const { t } = useT();
-  return <ErrorBox code="!" title={t.common.errTitle} sub={t.common.errSub} action={<button className="dv-btn" onClick={reset}>{t.common.retry}</button>} />;
+  return (
+    <ErrorBox
+      code="!"
+      title={t.common.errTitle}
+      sub={t.common.errSub}
+      action={
+        <button className="dv-btn" onClick={reset}>
+          {t.common.retry}
+        </button>
+      }
+    />
+  );
 }

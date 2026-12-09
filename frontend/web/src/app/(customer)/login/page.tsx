@@ -4,5 +4,9 @@ import CustomerLogin from "@/features/customer/auth/CustomerLogin";
 
 // Hàm của trang: hiện component CustomerLogin
 export default function LoginPage() {
-  return <Suspense><CustomerLogin /></Suspense>;
+  return (
+    <Suspense>
+      <CustomerLogin />
+    </Suspense>
+  );
 }

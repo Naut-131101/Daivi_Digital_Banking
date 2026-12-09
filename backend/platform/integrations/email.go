@@ -90,7 +90,9 @@ func mailFromSMS(phone, content string) {
 		subject = "DAIVI - Mã xác thực OTP"
 	}
 	go func() {
-		if err := SendEmail(to, subject, content); err != nil {
+		if IsTestEmail(to) {
+			log.Printf("[EMAIL] bỏ qua địa chỉ thử nghiệm %s", to)
+		} else if err := SendEmail(to, subject, content); err != nil {
 			log.Printf("[EMAIL] lỗi gửi tới %s: %v", to, err)
 		} else {
 			log.Printf("[EMAIL] đã gửi tới %s: %s", to, subject)
@@ -98,8 +100,39 @@ func mailFromSMS(phone, content string) {
 	}()
 }
 
-// Hàm SendEmail: gửi một email dạng HTML. Có Resend thì gửi qua Resend, lỗi thì thử lại bằng SMTP (nếu có)
+// Biến testDomains: tên miền dành cho thử nghiệm (không có hộp thư thật) và tên miền mẫu cũ daivi.vn (không thuộc dự án)
+var testDomains = []string{"example.com", "example.net", "example.org", "daivi.vn"}
+
+// Biến testSuffixes: đuôi tên miền dành riêng cho thử nghiệm theo chuẩn RFC 2606
+var testSuffixes = []string{".example", ".invalid", ".test", ".localhost"}
+
+// Hàm IsTestEmail: kiểm tra email thuộc tài khoản mẫu / thử nghiệm, không gửi thư thật để tránh thư bị trả về
+func IsTestEmail(to string) bool {
+	at := strings.LastIndex(to, "@")
+	if at < 0 {
+		return true
+	}
+	domain := strings.ToLower(strings.TrimSpace(to[at+1:]))
+	for _, d := range testDomains {
+		if domain == d || strings.HasSuffix(domain, "."+d) {
+			return true
+		}
+	}
+	for _, s := range testSuffixes {
+		if strings.HasSuffix(domain, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// Hàm SendEmail: gửi một email dạng HTML. Có Resend thì gửi qua Resend, lỗi thì thử lại bằng SMTP (nếu có).
+// Email của tài khoản mẫu / thử nghiệm thì bỏ qua, không gửi
 func SendEmail(to, subject, text string) error {
+	if IsTestEmail(to) {
+		log.Printf("[EMAIL] bỏ qua địa chỉ thử nghiệm %s", to)
+		return nil
+	}
 	page := mailPage(text)
 	if key, from, ok := resendCfg(); ok {
 		err := sendResend(key, from, to, subject, page)

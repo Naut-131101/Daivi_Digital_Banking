@@ -7,6 +7,11 @@ import { useT } from "@/shared/i18n";
 export default function Cta() {
   const { t } = useT();
   return (
-    <section className="cta" id="cta"><h2 className="rv2">{t.cta.title}</h2><a className="btn w" href="/open-account">{t.cta.btn}</a></section>
+    <section className="cta" id="cta">
+      <h2 className="rv2">{t.cta.title}</h2>
+      <a className="btn w" href="/open-account">
+        {t.cta.btn}
+      </a>
+    </section>
   );
 }

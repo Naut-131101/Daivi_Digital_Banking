@@ -423,7 +423,7 @@
 								"type": "text/javascript",
 								"exec": [
 									"const r = Math.floor(Math.random() * 1e8).toString().padStart(8, \"0\");",
-									"pm.collectionVariables.set(\"teller_email\", \"gdv\" + r + \"@daivi.vn\");",
+									"pm.collectionVariables.set(\"teller_email\", \"gdv\" + r + \"@example.com\");",
 									"pm.collectionVariables.set(\"teller_phone\", \"09\" + r);"
 								]
 							}
@@ -490,7 +490,7 @@
 								"type": "text/javascript",
 								"exec": [
 									"const r = Math.floor(Math.random() * 1e8).toString().padStart(8, \"0\");",
-									"pm.collectionVariables.set(\"sup_email\", \"ksv\" + r + \"@daivi.vn\");",
+									"pm.collectionVariables.set(\"sup_email\", \"ksv\" + r + \"@example.com\");",
 									"pm.collectionVariables.set(\"sup_phone\", \"08\" + r);"
 								]
 							}
@@ -636,7 +636,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"full_name\": \"Admin Thứ Hai\",\n  \"email\": \"admin2@daivi.vn\",\n  \"phone\": \"0377777777\",\n  \"role\": \"ADMIN\",\n  \"gender\": \"Nam\"\n}",
+							"raw": "{\n  \"full_name\": \"Admin Thứ Hai\",\n  \"email\": \"admin2@example.com\",\n  \"phone\": \"0377777777\",\n  \"role\": \"ADMIN\",\n  \"gender\": \"Nam\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -1501,7 +1501,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"full_name\": \"Thử Vượt Quyền\",\n  \"email\": \"hack@daivi.vn\",\n  \"phone\": \"0355555555\",\n  \"role\": \"TELLER\",\n  \"gender\": \"Nam\"\n}",
+							"raw": "{\n  \"full_name\": \"Thử Vượt Quyền\",\n  \"email\": \"hack@example.com\",\n  \"phone\": \"0355555555\",\n  \"role\": \"TELLER\",\n  \"gender\": \"Nam\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -5921,7 +5921,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"field\": \"email\",\n  \"value\": \"admin.postman@daivi.vn\"\n}",
+							"raw": "{\n  \"field\": \"email\",\n  \"value\": \"admin.postman@example.com\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -6044,7 +6044,7 @@
 								"exec": [
 									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
 									"const r = pm.response.json();",
-									"pm.test(\"Email mới\", () => pm.expect(r.data.profile.email === \"admin.postman@daivi.vn\").to.be.true);"
+									"pm.test(\"Email mới\", () => pm.expect(r.data.profile.email === \"admin.postman@example.com\").to.be.true);"
 								]
 							}
 						}
@@ -6118,7 +6118,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"field\": \"email\",\n  \"value\": \"admin@daivi.vn\"\n}",
+							"raw": "{\n  \"field\": \"email\",\n  \"value\": \"admin@example.com\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"
@@ -6652,7 +6652,7 @@
 						},
 						"body": {
 							"mode": "raw",
-							"raw": "{\n  \"full_name\": \"X Y\",\n  \"email\": \"a@b.vn\",\n  \"phone\": \"0911111111\",\n  \"gender\": \"Nam\",\n  \"otp\": \"\"\n}",
+							"raw": "{\n  \"full_name\": \"X Y\",\n  \"email\": \"a@b.example.com\",\n  \"phone\": \"0911111111\",\n  \"gender\": \"Nam\",\n  \"otp\": \"\"\n}",
 							"options": {
 								"raw": {
 									"language": "json"

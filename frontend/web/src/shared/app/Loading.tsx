@@ -8,9 +8,20 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 /** Component DrumSpinner: logo D của DAIVI, có vòng hoa văn trống đồng quay xung quanh */
-export function DrumSpinner({ size = 120, label }: { size?: number; label?: string }) {
+export function DrumSpinner({
+  size = 120,
+  label,
+}: {
+  size?: number;
+  label?: string;
+}) {
   return (
-    <div className="dv-spin" style={{ width: size, height: size }} role="status" aria-label={label}>
+    <div
+      className="dv-spin"
+      style={{ width: size, height: size }}
+      role="status"
+      aria-label={label}
+    >
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="56" className="t1" />
         <circle cx="60" cy="60" r="48" className="t2" />
@@ -22,8 +33,22 @@ export function DrumSpinner({ size = 120, label }: { size?: number; label?: stri
 }
 
 /** Component Skeleton: khối xám chờ dữ liệu. Ví dụ: <Skeleton w="60%" h={14} /> */
-export function Skeleton({ w = "100%", h = 14, r = 8 }: { w?: number | string; h?: number; r?: number }) {
-  return <span className="dv-sk" style={{ width: w, height: h, borderRadius: r }} aria-hidden="true" />;
+export function Skeleton({
+  w = "100%",
+  h = 14,
+  r = 8,
+}: {
+  w?: number | string;
+  h?: number;
+  r?: number;
+}) {
+  return (
+    <span
+      className="dv-sk"
+      style={{ width: w, height: h, borderRadius: r }}
+      aria-hidden="true"
+    />
+  );
 }
 
 // Màn chờ (chốt 07/12/2026 theo góp ý giảng viên):
@@ -54,12 +79,26 @@ export function Splash() {
     const first = w.__dvFirst !== false;
     const slow = html.classList.contains("dv-slow");
     // Không phải lần đầu, mạng không chậm: màn chờ đang bị CSS ẩn, gỡ luôn
-    if (!first && !slow) { html.classList.remove("dv-lock"); setGone(true); return; }
+    if (!first && !slow) {
+      html.classList.remove("dv-lock");
+      setGone(true);
+      return;
+    }
 
     // Đang hiện màn chờ thì khóa cuộn trang: chuột (wheel), vuốt trên điện thoại (touchmove) và phím cuộn
-    const keys = new Set([" ", "PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown"]);
+    const keys = new Set([
+      " ",
+      "PageUp",
+      "PageDown",
+      "Home",
+      "End",
+      "ArrowUp",
+      "ArrowDown",
+    ]);
     const stop = (e: Event) => e.preventDefault();
-    const stopKey = (e: KeyboardEvent) => { if (keys.has(e.key)) e.preventDefault(); };
+    const stopKey = (e: KeyboardEvent) => {
+      if (keys.has(e.key)) e.preventDefault();
+    };
     html.classList.add("dv-lock");
     addEventListener("wheel", stop, { passive: false });
     addEventListener("touchmove", stop, { passive: false });
@@ -76,17 +115,34 @@ export function Splash() {
     const finish = () => {
       if (done) return;
       done = true;
-      try { sessionStorage.setItem(SEEN_KEY, "1"); } catch { /* trình duyệt chặn lưu */ }
-      unlock(); setHide(true); setTimeout(() => setGone(true), 500);
+      try {
+        sessionStorage.setItem(SEEN_KEY, "1");
+      } catch {
+        /* trình duyệt chặn lưu */
+      }
+      unlock();
+      setHide(true);
+      setTimeout(() => setGone(true), 500);
     };
     // Lần đầu: đủ 2,5 giây tính từ lúc trang bắt đầu hiện (máy chủ trả HTML về); mạng chậm: chỉ chờ phông chữ xong
-    const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const nav = performance.getEntriesByType?.("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
     const shownAt = nav?.responseStart || 0;
-    const wait = first ? Math.max(0, SPLASH_FIRST_MS - (performance.now() - shownAt)) : 300;
-    const min = setTimeout(() => (document.fonts?.ready ?? Promise.resolve()).then(finish), wait);
+    const wait = first
+      ? Math.max(0, SPLASH_FIRST_MS - (performance.now() - shownAt))
+      : 300;
+    const min = setTimeout(
+      () => (document.fonts?.ready ?? Promise.resolve()).then(finish),
+      wait,
+    );
     // Chặn trường hợp phông chữ tải quá lâu: tối đa 4 giây là mở trang (khớp với CSS tự ẩn)
     const max = setTimeout(finish, Math.max(4000, wait + 500));
-    return () => { clearTimeout(min); clearTimeout(max); unlock(); };
+    return () => {
+      clearTimeout(min);
+      clearTimeout(max);
+      unlock();
+    };
   }, []);
   if (gone) return null;
   return (
@@ -106,7 +162,14 @@ export function TopLoader() {
   useEffect(() => {
     // Hàm onClick: kiểm tra chỗ vừa bấm có phải liên kết nội bộ sang trang khác không
     const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey
+      )
+        return;
       const a = (e.target as Element).closest?.("a");
       const href = a?.getAttribute("href");
       if (!a || !href || !href.startsWith("/") || a.target === "_blank") return;

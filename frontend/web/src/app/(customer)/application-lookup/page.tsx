@@ -4,5 +4,9 @@ import Lookup from "@/features/customer/onboarding/Lookup";
 
 // Hàm của trang: hiện component Lookup
 export default function LookupPage() {
-  return <Suspense><Lookup /></Suspense>;
+  return (
+    <Suspense>
+      <Lookup />
+    </Suspense>
+  );
 }

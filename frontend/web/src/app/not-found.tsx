@@ -7,5 +7,16 @@ import ErrorBox from "@/shared/app/ErrorBox";
 // Component NotFound: hiện khung báo lỗi 404 (ErrorBox) có nút về trang chủ
 export default function NotFound() {
   const { t } = useT();
-  return <ErrorBox code="404" title={t.common.nfTitle} sub={t.common.nfSub} action={<Link className="dv-btn" href="/">{t.common.home}</Link>} />;
+  return (
+    <ErrorBox
+      code="404"
+      title={t.common.nfTitle}
+      sub={t.common.nfSub}
+      action={
+        <Link className="dv-btn" href="/">
+          {t.common.home}
+        </Link>
+      }
+    />
+  );
 }

@@ -2,7 +2,14 @@
 // Song ngữ Việt / Anh cho web DAIVI.
 // - useT() trả về: t (bộ chữ đang dùng), lang ("vi" | "en"), setLang, fmt (định dạng số theo ngôn ngữ)
 // - Lựa chọn được nhớ trong trình duyệt (localStorage), lần sau vào trang vẫn đúng ngôn ngữ
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import vi, { type Dict } from "./vi";
 import en from "./en";
 
@@ -41,7 +48,9 @@ export function LangProvider({ children }: { children: ReactNode }) {
     try {
       const saved = localStorage.getItem(KEY);
       if (saved === "vi" || saved === "en") setLangState(saved);
-    } catch { /* trình duyệt chặn localStorage thì dùng tiếng Việt */ }
+    } catch {
+      /* trình duyệt chặn localStorage thì dùng tiếng Việt */
+    }
   }, []);
 
   useEffect(() => {
@@ -52,16 +61,38 @@ export function LangProvider({ children }: { children: ReactNode }) {
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
-    try { localStorage.setItem(KEY, l); } catch { /* bỏ qua */ }
+    try {
+      localStorage.setItem(KEY, l);
+    } catch {
+      /* bỏ qua */
+    }
   }, []);
 
   const locale = lang === "vi" ? "vi-VN" : "en-US";
-  const fmt = useCallback((n: number, digits = 0, unit = "") =>
-    n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }) + unit, [locale]);
-  const parse = useCallback((s: string) => {
-    const clean = lang === "vi" ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-    return parseFloat(clean) || 0;
-  }, [lang]);
+  const fmt = useCallback(
+    (n: number, digits = 0, unit = "") =>
+      n.toLocaleString(locale, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      }) + unit,
+    [locale],
+  );
+  const parse = useCallback(
+    (s: string) => {
+      const clean =
+        lang === "vi"
+          ? s.replace(/\./g, "").replace(",", ".")
+          : s.replace(/,/g, "");
+      return parseFloat(clean) || 0;
+    },
+    [lang],
+  );
 
-  return <LangCtx.Provider value={{ t: DICTS[lang], lang, locale, setLang, fmt, parse }}>{children}</LangCtx.Provider>;
+  return (
+    <LangCtx.Provider
+      value={{ t: DICTS[lang], lang, locale, setLang, fmt, parse }}
+    >
+      {children}
+    </LangCtx.Provider>
+  );
 }

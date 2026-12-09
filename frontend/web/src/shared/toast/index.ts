@@ -3,19 +3,24 @@
 // Kiểu ToastKind: loại thông báo
 export type ToastKind = "ok" | "err" | "warn" | "info";
 // Kiểu ToastItem: một thông báo đang hiện
-export type ToastItem = { id: number; kind: ToastKind; text: string; ms: number };
+export type ToastItem = {
+  id: number;
+  kind: ToastKind;
+  text: string;
+  ms: number;
+};
 
 let items: ToastItem[] = [];
 let seq = 0;
 const subs = new Set<() => void>();
 // Hàm emit: báo cho các nơi đang nghe là danh sách đã đổi
-const emit = () => subs.forEach(f => f());
+const emit = () => subs.forEach((f) => f());
 
 // Hàm push: thêm một thông báo
 function push(kind: ToastKind, text: string, ms = 4000) {
   if (!text) return;
   // Cùng nội dung đang hiện thì không chồng thêm hộp mới
-  items = items.filter(t => t.text !== text);
+  items = items.filter((t) => t.text !== text);
   items = [...items, { id: ++seq, kind, text, ms }].slice(-4);
   emit();
 }
@@ -26,8 +31,16 @@ export const toast = {
   err: (text: string, ms?: number) => push("err", text, ms ?? 5000),
   warn: (text: string, ms?: number) => push("warn", text, ms ?? 5000),
   info: (text: string, ms?: number) => push("info", text, ms),
-  close: (id: number) => { items = items.filter(t => t.id !== id); emit(); },
-  subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; },
+  close: (id: number) => {
+    items = items.filter((t) => t.id !== id);
+    emit();
+  },
+  subscribe: (f: () => void) => {
+    subs.add(f);
+    return () => {
+      subs.delete(f);
+    };
+  },
   get: () => items,
 };
 
@@ -35,7 +48,11 @@ export const toast = {
 const KEY = "daivi-toast-next";
 // Hàm toastNext: hẹn hiện thông báo ở trang sau (lưu tạm trong sessionStorage)
 export function toastNext(kind: ToastKind, text: string) {
-  try { sessionStorage.setItem(KEY, JSON.stringify({ kind, text })); } catch { push(kind, text); }
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify({ kind, text }));
+  } catch {
+    push(kind, text);
+  }
 }
 // Hàm flushNext: hiện thông báo đã hẹn (gọi khi vào trang mới)
 export function flushNext() {
@@ -45,5 +62,7 @@ export function flushNext() {
     sessionStorage.removeItem(KEY);
     const { kind, text } = JSON.parse(raw) as { kind: ToastKind; text: string };
     push(kind, text);
-  } catch { /* bỏ qua */ }
+  } catch {
+    /* bỏ qua */
+  }
 }

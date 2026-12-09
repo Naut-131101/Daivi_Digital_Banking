@@ -1812,3 +1812,13 @@ CREATE TABLE IF NOT EXISTS face_checks (
     used_at    TIMESTAMPTZ,            -- lúc đã dùng để lưu hạn mức (mỗi phiếu dùng 1 lần)
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ============================================================
+-- Đợt 09/12 - Đổi email của tài khoản mẫu từ @daivi.vn (tên miền không thuộc dự án) sang @example.com
+-- (tên miền dành cho thử nghiệm, backend không gửi thư tới). Chạy lại nhiều lần không sao: lần sau không còn dòng nào khớp.
+-- Email đã đổi sang địa chỉ thật (ví dụ admin) không bị ảnh hưởng.
+-- ============================================================
+UPDATE staff        SET email = regexp_replace(email, '@daivi\.vn$', '@example.com') WHERE email ILIKE '%@daivi.vn'
+    AND NOT EXISTS (SELECT 1 FROM staff s2 WHERE s2.email = regexp_replace(staff.email, '@daivi\.vn$', '@example.com'));
+UPDATE profiles     SET email = regexp_replace(email, '@daivi\.vn$', '@example.com') WHERE email ILIKE '%@daivi.vn';
+UPDATE applications SET email = regexp_replace(email, '@daivi\.vn$', '@example.com') WHERE email ILIKE '%@daivi.vn';

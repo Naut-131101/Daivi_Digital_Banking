@@ -127,7 +127,7 @@ func main() {
 
 	// Bước 5: chưa có tài khoản Admin thì tạo một tài khoản đầu tiên
 	hash, _ := utils.HashPassword("Admin@123456")
-	created, err := staffRepo.CreateAdminIfNotExists("admin", "admin@daivi.vn", "0900000000", hash)
+	created, err := staffRepo.CreateAdminIfNotExists("admin", "admin@example.com", "0900000000", hash)
 	if err != nil {
 		log.Fatal(err)
 	}

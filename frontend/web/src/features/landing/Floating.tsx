@@ -15,5 +15,14 @@ export function ScrollTop() {
     addEventListener("scroll", f, { passive: true });
     return () => removeEventListener("scroll", f);
   }, []);
-  return <a className={"top" + (show ? " s" : "")} id="top2" href="#top" aria-label={t.top}><Icon n="up" /></a>;
+  return (
+    <a
+      className={"top" + (show ? " s" : "")}
+      id="top2"
+      href="#top"
+      aria-label={t.top}
+    >
+      <Icon n="up" />
+    </a>
+  );
 }

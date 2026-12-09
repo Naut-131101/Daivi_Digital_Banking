@@ -10,7 +10,9 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
   // Mọi request /api/v1/... từ trình duyệt được chuyển sang backend Go (cùng tên miền với web, không vướng CORS)
   async rewrites() {
-    return [{ source: "/api/v1/:path*", destination: `${BACKEND_URL}/api/v1/:path*` }];
+    return [
+      { source: "/api/v1/:path*", destination: `${BACKEND_URL}/api/v1/:path*` },
+    ];
   },
 };
 

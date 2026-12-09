@@ -48,4 +48,9 @@ export function useTT() {
 
 /** Hàm shortName: tên ngắn để chào, ví dụ "NGUYỄN VĂN AN" → "Văn An" */
 export const shortName = (full: string) =>
-  full.split(" ").filter(Boolean).slice(-2).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  full
+    .split(" ")
+    .filter(Boolean)
+    .slice(-2)
+    .map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ");

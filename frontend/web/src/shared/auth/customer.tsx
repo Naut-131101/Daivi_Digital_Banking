@@ -7,7 +7,15 @@
 // - Nhiều tab cùng trình duyệt dùng chung 1 phiên (chung cookie refresh). Các tab báo cho nhau qua
 //   BroadcastChannel "daivi-customer": tab này đăng xuất thì tab kia cũng đăng xuất, tab này có
 //   thao tác thì tab kia cũng tính là có thao tác (để không bị tab bỏ quên tự đăng xuất cả phiên).
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/shared/api/client";
 import type { CustomerView } from "@/shared/api/types";
@@ -16,7 +24,10 @@ import type { CustomerView } from "@/shared/api/types";
 type Ctx = {
   customer: CustomerView | null;
   /** Gọi API cần đăng nhập; token hết hạn thì tự làm mới rồi gọi lại */
-  call: <T>(path: string, opts?: { method?: string; body?: unknown }) => Promise<T>;
+  call: <T>(
+    path: string,
+    opts?: { method?: string; body?: unknown },
+  ) => Promise<T>;
   logout: (reason?: "USER" | "IDLE") => Promise<void>;
   idleLeft: number | null; // số giây còn lại khi đang hiện hộp cảnh báo
   stayActive: () => void;
@@ -40,19 +51,27 @@ let refreshing: Promise<string> | null = null;
 // Hàm refreshToken: lấy access token mới bằng cookie refresh
 function refreshToken(): Promise<string> {
   if (!refreshing) {
-    const once = () => api<{ access_token: string }>("/api/v1/customer/auth/refresh", { method: "POST", body: {} });
+    const once = () =>
+      api<{ access_token: string }>("/api/v1/customer/auth/refresh", {
+        method: "POST",
+        body: {},
+      });
     refreshing = once()
       // U-12: tab khác vừa làm mới cùng lúc (máy chủ báo REFRESH_RACE) thì chờ 1 giây rồi thử lại 1 lần,
       // lúc đó cookie đã là refresh token mới
-      .catch(async e => {
+      .catch(async (e) => {
         if (e instanceof ApiError && e.code === "REFRESH_RACE") {
-          await new Promise(r => setTimeout(r, 1000));
+          await new Promise((r) => setTimeout(r, 1000));
           return once();
         }
         throw e;
       })
-      .then(r => r.access_token)
-      .finally(() => { setTimeout(() => { refreshing = null; }, 0); });
+      .then((r) => r.access_token)
+      .finally(() => {
+        setTimeout(() => {
+          refreshing = null;
+        }, 0);
+      });
   }
   return refreshing;
 }
@@ -60,11 +79,23 @@ function refreshToken(): Promise<string> {
 // Kênh nói chuyện giữa các tab. Trình duyệt cũ không có BroadcastChannel thì bỏ qua (mỗi tab tự lo)
 type TabMsg = { type: "out"; out: string } | { type: "act" };
 function openChannel(): BroadcastChannel | null {
-  try { return typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("daivi-customer"); } catch { return null; }
+  try {
+    return typeof BroadcastChannel === "undefined"
+      ? null
+      : new BroadcastChannel("daivi-customer");
+  } catch {
+    return null;
+  }
 }
 
 // Component CustomerSession: giữ phiên đăng nhập của khách, chưa đăng nhập thì hiện fallback
-export function CustomerSession({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
+export function CustomerSession({
+  children,
+  fallback,
+}: {
+  children: ReactNode;
+  fallback: ReactNode;
+}) {
   const router = useRouter();
   const token = useRef<string | null>(null);
   const [customer, setCustomer] = useState<CustomerView | null>(null);
@@ -81,13 +112,22 @@ export function CustomerSession({ children, fallback }: { children: ReactNode; f
 
   // Hàm goLogin: xoá phiên trên tab này rồi về trang đăng nhập.
   // fromOther = true nghĩa là tab khác báo sang, khi đó không báo lại nữa (tránh báo vòng vòng)
-  const goLogin = useCallback((out: string, fromOther = false) => {
-    if (ended.current) return;
-    ended.current = true;
-    token.current = null;
-    if (!fromOther) { try { chan.current?.postMessage({ type: "out", out } satisfies TabMsg); } catch { /* kênh đã đóng */ } }
-    router.replace("/login?out=" + out);
-  }, [router]);
+  const goLogin = useCallback(
+    (out: string, fromOther = false) => {
+      if (ended.current) return;
+      ended.current = true;
+      token.current = null;
+      if (!fromOther) {
+        try {
+          chan.current?.postMessage({ type: "out", out } satisfies TabMsg);
+        } catch {
+          /* kênh đã đóng */
+        }
+      }
+      router.replace("/login?out=" + out);
+    },
+    [router],
+  );
 
   // Mở kênh giữa các tab và nghe tab khác báo sang
   useEffect(() => {
@@ -98,50 +138,107 @@ export function CustomerSession({ children, fallback }: { children: ReactNode; f
       const m = ev.data;
       if (m?.type === "out") goLogin(m.out, true);
       // Tab khác có thao tác: coi như tab này cũng có thao tác, tắt hộp cảnh báo nếu đang hiện
-      if (m?.type === "act") { lastAct.current = Date.now(); lastPing.current = Date.now(); setIdleLeft(null); }
+      if (m?.type === "act") {
+        lastAct.current = Date.now();
+        lastPing.current = Date.now();
+        setIdleLeft(null);
+      }
     };
-    return () => { ch.close(); chan.current = null; };
+    return () => {
+      ch.close();
+      chan.current = null;
+    };
   }, [goLogin]);
 
-  const call = useCallback(async <T,>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> => {
-    try {
-      return await api<T>(path, { ...opts, token: token.current });
-    } catch (e) {
-      if (e instanceof ApiError && e.code === "TOKEN_EXPIRED") {
-        try {
-          token.current = await refreshToken();
-        } catch (re) {
-          goLogin(re instanceof ApiError && re.code === "SESSION_REPLACED" ? "replaced" : "expired");
-          throw e;
+  const call = useCallback(
+    async <T,>(
+      path: string,
+      opts: { method?: string; body?: unknown } = {},
+    ): Promise<T> => {
+      try {
+        return await api<T>(path, { ...opts, token: token.current });
+      } catch (e) {
+        if (e instanceof ApiError && e.code === "TOKEN_EXPIRED") {
+          try {
+            token.current = await refreshToken();
+          } catch (re) {
+            goLogin(
+              re instanceof ApiError && re.code === "SESSION_REPLACED"
+                ? "replaced"
+                : "expired",
+            );
+            throw e;
+          }
+          return api<T>(path, { ...opts, token: token.current });
         }
-        return api<T>(path, { ...opts, token: token.current });
+        if (
+          e instanceof ApiError &&
+          [
+            "SESSION_IDLE_TIMEOUT",
+            "SESSION_REVOKED",
+            "SESSION_REPLACED",
+            "TOKEN_INVALID",
+            "ACCOUNT_LOCKED",
+          ].includes(e.code)
+        ) {
+          goLogin(
+            e.code === "SESSION_IDLE_TIMEOUT"
+              ? "idle"
+              : e.code === "SESSION_REPLACED"
+                ? "replaced"
+                : "expired",
+          );
+        }
+        throw e;
       }
-      if (e instanceof ApiError && ["SESSION_IDLE_TIMEOUT", "SESSION_REVOKED", "SESSION_REPLACED", "TOKEN_INVALID", "ACCOUNT_LOCKED"].includes(e.code)) {
-        goLogin(e.code === "SESSION_IDLE_TIMEOUT" ? "idle" : e.code === "SESSION_REPLACED" ? "replaced" : "expired");
-      }
-      throw e;
-    }
-  }, [goLogin]);
+    },
+    [goLogin],
+  );
 
-  const logout = useCallback(async (reason: "USER" | "IDLE" = "USER") => {
-    try { await api("/api/v1/customer/auth/logout", { method: "POST", body: { reason }, token: token.current }); } catch { /* máy chủ đã đóng phiên */ }
-    goLogin(reason === "IDLE" ? "idle" : "user");
-  }, [goLogin]);
+  const logout = useCallback(
+    async (reason: "USER" | "IDLE" = "USER") => {
+      try {
+        await api("/api/v1/customer/auth/logout", {
+          method: "POST",
+          body: { reason },
+          token: token.current,
+        });
+      } catch {
+        /* máy chủ đã đóng phiên */
+      }
+      goLogin(reason === "IDLE" ? "idle" : "user");
+    },
+    [goLogin],
+  );
 
   // Lấy access token từ cookie refresh khi vào trang
   useEffect(() => {
     let alive = true;
     refreshToken()
-      .then(async t => {
+      .then(async (t) => {
         token.current = t;
-        const me = await api<{ customer: CustomerView; scope: string; idle_timeout?: number }>("/api/v1/customer/me", { token: t });
+        const me = await api<{
+          customer: CustomerView;
+          scope: string;
+          idle_timeout?: number;
+        }>("/api/v1/customer/me", { token: t });
         if (!alive) return;
         if (me.idle_timeout) setIdleSec(me.idle_timeout);
         if (me.scope !== "full") return goLogin("expired");
         setCustomer(me.customer);
       })
-      .catch(e => alive && goLogin(e instanceof ApiError && e.code === "SESSION_REPLACED" ? "replaced" : "expired"));
-    return () => { alive = false; };
+      .catch(
+        (e) =>
+          alive &&
+          goLogin(
+            e instanceof ApiError && e.code === "SESSION_REPLACED"
+              ? "replaced"
+              : "expired",
+          ),
+      );
+    return () => {
+      alive = false;
+    };
   }, [goLogin]);
 
   // Theo dõi thao tác của khách
@@ -154,35 +251,65 @@ export function CustomerSession({ children, fallback }: { children: ReactNode; f
       // Báo các tab khác, tối đa 1 lần / 15 giây cho đỡ tốn
       if (Date.now() - lastSent.current > 15000) {
         lastSent.current = Date.now();
-        try { chan.current?.postMessage({ type: "act" } satisfies TabMsg); } catch { /* bỏ qua */ }
+        try {
+          chan.current?.postMessage({ type: "act" } satisfies TabMsg);
+        } catch {
+          /* bỏ qua */
+        }
       }
     };
     const evs = ["pointerdown", "keydown", "wheel", "touchstart", "mousemove"];
-    evs.forEach(e => window.addEventListener(e, mark, { passive: true }));
+    evs.forEach((e) => window.addEventListener(e, mark, { passive: true }));
     const id = setInterval(() => {
       const idle = (Date.now() - lastAct.current) / 1000;
-      if (idle >= idleSec) { setIdleLeft(null); logout("IDLE"); return; }
-      if (idle >= idleSec - 30) { setIdleLeft(Math.ceil(idleSec - idle)); return; }
+      if (idle >= idleSec) {
+        setIdleLeft(null);
+        logout("IDLE");
+        return;
+      }
+      if (idle >= idleSec - 30) {
+        setIdleLeft(Math.ceil(idleSec - idle));
+        return;
+      }
       setIdleLeft(null);
       // Có thao tác trong phút vừa qua: báo máy chủ để giữ phiên
-      if (lastAct.current > lastPing.current && Date.now() - lastPing.current > 60000) {
+      if (
+        lastAct.current > lastPing.current &&
+        Date.now() - lastPing.current > 60000
+      ) {
         lastPing.current = Date.now();
         call("/api/v1/customer/me").catch(() => {});
       }
     }, 1000);
-    return () => { evs.forEach(e => window.removeEventListener(e, mark)); clearInterval(id); };
+    return () => {
+      evs.forEach((e) => window.removeEventListener(e, mark));
+      clearInterval(id);
+    };
   }, [customer, call, logout, idleSec]);
 
   const stayActive = useCallback(() => {
     lastAct.current = Date.now();
-    try { chan.current?.postMessage({ type: "act" } satisfies TabMsg); } catch { /* bỏ qua */ }
+    try {
+      chan.current?.postMessage({ type: "act" } satisfies TabMsg);
+    } catch {
+      /* bỏ qua */
+    }
     lastPing.current = Date.now();
     setIdleLeft(null);
     call("/api/v1/customer/me").catch(() => {});
   }, [call]);
 
   return (
-    <C.Provider value={{ customer, call, logout, idleLeft, stayActive, end: (out: string) => goLogin(out) }}>
+    <C.Provider
+      value={{
+        customer,
+        call,
+        logout,
+        idleLeft,
+        stayActive,
+        end: (out: string) => goLogin(out),
+      }}
+    >
       {customer ? children : fallback}
     </C.Provider>
   );

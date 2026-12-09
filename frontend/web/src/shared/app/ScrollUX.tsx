@@ -5,9 +5,9 @@
 // - Thanh cuộn bên phải của cả trang được ẩn bằng CSS (globals.css), khung cuộn nhỏ bên trong vẫn giữ thanh mảnh.
 import { useEffect } from "react";
 
-const TOP_ZONE = 80;   // px: trong khoảng này tính là đầu trang, navbar luôn hiện
-const MIN_STEP = 4;    // px: bỏ qua rung nhẹ của bàn di chuột / ngón tay
-const IDLE_MS = 600;   // dừng cuộn bao lâu thì hiện lại navbar
+const TOP_ZONE = 80; // px: trong khoảng này tính là đầu trang, navbar luôn hiện
+const MIN_STEP = 4; // px: bỏ qua rung nhẹ của bàn di chuột / ngón tay
+const IDLE_MS = 600; // dừng cuộn bao lâu thì hiện lại navbar
 
 // Component ScrollUX: không vẽ gì, chỉ gắn class dv-up lên <html> khi đang cuộn lên
 export default function ScrollUX() {
@@ -19,7 +19,8 @@ export default function ScrollUX() {
     const show = () => html.classList.remove("dv-up");
     // Hàm onScroll: so vị trí mới với vị trí cũ để biết đang cuộn lên hay xuống
     const onScroll = () => {
-      const y = scrollY, d = y - last;
+      const y = scrollY,
+        d = y - last;
       if (Math.abs(d) < MIN_STEP) return;
       last = y;
       clearTimeout(idle);
@@ -29,7 +30,11 @@ export default function ScrollUX() {
       } else show();
     };
     addEventListener("scroll", onScroll, { passive: true });
-    return () => { removeEventListener("scroll", onScroll); clearTimeout(idle); show(); };
+    return () => {
+      removeEventListener("scroll", onScroll);
+      clearTimeout(idle);
+      show();
+    };
   }, []);
   return null;
 }

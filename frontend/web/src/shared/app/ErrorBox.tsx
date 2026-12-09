@@ -3,7 +3,17 @@
 import type { ReactNode } from "react";
 
 // Component ErrorBox: hiện mã lỗi, tiêu đề, dòng mô tả và nút hành động
-export default function ErrorBox({ code, title, sub, action }: { code: string; title: string; sub: string; action: ReactNode }) {
+export default function ErrorBox({
+  code,
+  title,
+  sub,
+  action,
+}: {
+  code: string;
+  title: string;
+  sub: string;
+  action: ReactNode;
+}) {
   return (
     <main className="dv-err">
       <div>

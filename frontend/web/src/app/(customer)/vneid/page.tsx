@@ -4,5 +4,9 @@ import VneidSim from "@/features/customer/onboarding/VneidSim";
 
 // Hàm của trang: hiện component VneidSim
 export default function VneidPage() {
-  return <Suspense><VneidSim /></Suspense>;
+  return (
+    <Suspense>
+      <VneidSim />
+    </Suspense>
+  );
 }
