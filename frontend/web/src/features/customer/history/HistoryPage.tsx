@@ -8,17 +8,18 @@ import { useC3 } from "@/shared/i18n/cust3";
 import type { Txn } from "@/shared/api/types";
 import Icon from "@/shared/ui/Icon";
 import {
-  Alert,
   PageBar,
   PageBox,
   dmy,
   srvPg,
   useErr,
   useFmt,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { fieldErrors } from "@/shared/ui/settings-kit";
 import CustomerShell from "@/features/customer/layout/CustomerShell";
 import "./history.css";
+import Select from "@/shared/ui/Select";
 
 // Kiểu Acc: một tài khoản trong ô chọn tài khoản
 type Acc = { account_no: string; status: string; balance: number };
@@ -78,9 +79,10 @@ function Body() {
   const [min, setMin] = useState("");
   const [max, setMax] = useState("");
   const [page, setPage] = useState(1);
+  const [more, setMore] = useState(false);
   const [d, setD] = useState<Page | null>(null);
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [open, setOpen] = useState<Txn | null>(null);
   const [busy, setBusy] = useState("");
   useEffect(() => {
@@ -330,6 +332,20 @@ function Body() {
     }
   };
 
+  // Số bộ lọc trong "Lọc thêm" đang khác mặc định (hiện số nhỏ trên nút)
+  const extra =
+    (acc ? 1 : 0) +
+    (num(min) ? 1 : 0) +
+    (num(max) ? 1 : 0) +
+    (Object.keys(H.quick).some(
+      (n) => from === daysAgo(Number(n) - 1) && to === iso(new Date()),
+    )
+      ? 0
+      : 1);
+  // Có lỗi ở ô trong "Lọc thêm" thì tự mở ra cho khách thấy
+  useEffect(() => {
+    if (fe.from || fe.to || fe.min || fe.max) setMore(true);
+  }, [fe]);
   // Hàm bad: ô nào có lỗi thì thêm class err để tô đỏ
   const bad = (k: string) => (fe[k] ? " err" : "");
   return (
@@ -337,7 +353,6 @@ function Body() {
       <div className="hs-top">
         <div>
           <h1>{H.title}</h1>
-          <p>{H.sub}</p>
         </div>
         <div className="hs-dl">
           <button className="b o" onClick={csv} disabled={!!busy || !d?.total}>
@@ -350,77 +365,8 @@ function Body() {
           </button>
         </div>
       </div>
+      {/* Chốt 10/12: bộ lọc gọn 1 hàng; tài khoản, ngày cụ thể, khoảng số tiền nằm trong "Lọc thêm" */}
       <div className="pnl hs-flt">
-        <label className="fl">
-          <span>{H.acc}</span>
-          <select
-            className="inp"
-            value={acc}
-            onChange={(e) => {
-              setAcc(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">{H.all}</option>
-            {d?.accounts.map((a) => (
-              <option key={a.account_no} value={a.account_no}>
-                {a.account_no}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="fl">
-          <span>{H.from}</span>
-          <input
-            className={"inp" + bad("from")}
-            type="date"
-            value={from}
-            max={to}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <label className="fl">
-          <span>{H.to}</span>
-          <input
-            className={"inp" + bad("to")}
-            type="date"
-            value={to}
-            max={iso(new Date())}
-            onChange={(e) => {
-              setTo(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <label className="fl">
-          <span>{H.min}</span>
-          <input
-            className={"inp" + bad("min")}
-            inputMode="numeric"
-            value={num(min) ? f.num(num(min)) : ""}
-            placeholder="0"
-            onChange={(e) => {
-              setMin(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <label className="fl">
-          <span>{H.max}</span>
-          <input
-            className="inp"
-            inputMode="numeric"
-            value={num(max) ? f.num(num(max)) : ""}
-            placeholder="0"
-            onChange={(e) => {
-              setMax(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
         <div className="hs-row">
           <div className="flt">
             {Object.entries(H.dir).map(([k, v]) => (
@@ -460,12 +406,95 @@ function Body() {
               placeholder={H.q}
             />
           </label>
+          <button
+            className={"b o s hs-more-b" + (more ? " on" : "")}
+            style={{ width: "auto" }}
+            onClick={() => setMore(!more)}
+            aria-expanded={more}
+          >
+            <Icon n="sliders" s={16} />
+            {H.more}
+            {extra > 0 && <em className="hs-n">{extra}</em>}
+          </button>
           <button className="b o s" style={{ width: "auto" }} onClick={reset}>
             {H.reset}
           </button>
         </div>
+        {more && (
+          <div className="hs-more">
+            <label className="fl">
+              <span>{H.acc}</span>
+              <Select
+                className="inp"
+                value={acc}
+                onChange={(e) => {
+                  setAcc(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">{H.all}</option>
+                {d?.accounts.map((a) => (
+                  <option key={a.account_no} value={a.account_no}>
+                    {a.account_no}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className="fl">
+              <span>{H.from}</span>
+              <input
+                className={"inp" + bad("from")}
+                type="date"
+                value={from}
+                max={to}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label className="fl">
+              <span>{H.to}</span>
+              <input
+                className={"inp" + bad("to")}
+                type="date"
+                value={to}
+                max={iso(new Date())}
+                onChange={(e) => {
+                  setTo(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label className="fl">
+              <span>{H.min}</span>
+              <input
+                className={"inp" + bad("min")}
+                inputMode="numeric"
+                value={num(min) ? f.num(num(min)) : ""}
+                placeholder="0"
+                onChange={(e) => {
+                  setMin(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            <label className="fl">
+              <span>{H.max}</span>
+              <input
+                className="inp"
+                inputMode="numeric"
+                value={num(max) ? f.num(num(max)) : ""}
+                placeholder="0"
+                onChange={(e) => {
+                  setMax(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+          </div>
+        )}
       </div>
-      {err && <Alert>{err}</Alert>}
       <div className="hs-sum">
         <div>
           <span>{H.count(d?.total ?? 0)}</span>

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useR } from "@/shared/i18n/req";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, srvPg, useFmt } from "@/shared/ui/kit";
+import { PageBar, PageBox, srvPg, useFmt, useErrToast } from "@/shared/ui/kit";
 import { PinField } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import type { ChangeReq } from "@/features/staff/products/CounterServices";
@@ -40,13 +40,14 @@ function Body() {
   const A = R.ap;
   const f = useFmt();
   const { fail, reloadCounts } = useStaff();
-  const [status, setStatus] = useState("PENDING");
+  // Mặc định mở tab "Tất cả" (đứng đầu)
+  const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [d, setD] = useState<{ items: ChangeReq[]; total: number } | null>(
     null,
   );
   const [open, setOpen] = useState<number | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     staffCall<{ items: ChangeReq[]; total: number }>(
       `/api/v1/ops/change-requests?status=${status}&page=${page}&size=10`,
@@ -64,11 +65,6 @@ function Body() {
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl">
         <div className="flt" style={{ marginBottom: 14 }}>
           {Object.entries(A.tabs).map(([k, v]) => (
@@ -192,7 +188,7 @@ function Detail({
   const [act, setAct] = useState<boolean | null>(null);
   const [pin, setPin] = useState("");
   const [note, setNote] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const [zoom, setZoom] = useState(false);
   useEffect(() => {
@@ -234,9 +230,7 @@ function Detail({
           </button>
         </h3>
         {!r ? (
-          err ? (
-            <Alert>{err}</Alert>
-          ) : (
+          err ? null : (
             <span
               className="dv-sk"
               style={{ width: "100%", height: 260, borderRadius: 12 }}
@@ -343,7 +337,6 @@ function Detail({
                     value={pin}
                     onChange={setPin}
                   />
-                  <Alert>{err}</Alert>
                   <div
                     style={{
                       display: "grid",

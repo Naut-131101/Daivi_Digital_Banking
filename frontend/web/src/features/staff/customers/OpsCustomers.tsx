@@ -6,7 +6,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, useFmt, usePage } from "@/shared/ui/kit";
+import {
+  PageBar,
+  PageBox,
+  useFmt,
+  usePage,
+  useErrToast,
+} from "@/shared/ui/kit";
 import { fieldErrors, PinField } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { toast } from "@/shared/toast";
@@ -88,7 +94,7 @@ function Body() {
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<CustRow[] | null>(null);
   const [lockedOnly, setLockedOnly] = useState(true);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [open, setOpen] = useState<string | null>(null);
   const pg = usePage(rows, 10, rows);
   const search = useCallback(
@@ -136,15 +142,9 @@ function Body() {
           </label>
           <button className="b s">{O.btn}</button>
         </form>
-        {err && <Alert>{err}</Alert>}
         <h3 style={{ marginTop: 6 }}>
           {lockedOnly ? O.lockedTitle : O.results(rows?.length ?? 0)}
         </h3>
-        {lockedOnly && (
-          <p className="dw-note" style={{ margin: "0 0 10px" }}>
-            {O.lockedSub}
-          </p>
-        )}
         {!rows ? (
           <span
             className="dv-sk"
@@ -228,7 +228,7 @@ function CustomerModal({
   const f = useFmt();
   const { me, fail } = useStaff();
   const [d, setD] = useState<Detail | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const R = useR();
   const [mode, setMode] = useState<"" | "unlock" | "change" | "face">("");
   const [cp, setCp] = useState<CounterProfile | null>(null);
@@ -310,7 +310,6 @@ function CustomerModal({
             <Icon n="close" s={18} />
           </button>
         </h3>
-        {err && <Alert>{err}</Alert>}
         {!c ? (
           <span
             className="dv-sk"
@@ -444,9 +443,6 @@ function CustomerModal({
                     </div>
                   </>
                 )}
-                <p className="dw-note">
-                  <Icon n="shield" s={13} /> {O.logged}
-                </p>
               </>
             )}
           </>
@@ -475,7 +471,7 @@ function UnlockForm({
   const [ok, setOk] = useState(false);
   const [pin, setPin] = useState(""); // GD-10 chốt 28/11: xác nhận bằng PIN 6 số
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm send: gửi đề nghị mở khóa
   const send = async (e: FormEvent) => {
@@ -502,9 +498,6 @@ function UnlockForm({
       <h4 className="cu-h4">
         {O.reqTitle} · {name}
       </h4>
-      <p className="dw-note" style={{ margin: 0 }}>
-        {O.reqSub}
-      </p>
       <label className="fl">
         <span>{O.reason}</span>
         <textarea
@@ -539,7 +532,6 @@ function UnlockForm({
         onChange={setPin}
         autoFocus={false}
       />
-      <Alert>{err}</Alert>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <button type="button" className="b o" onClick={onCancel}>
           {o.cancel}
@@ -563,7 +555,7 @@ function Balances({ id }: { id: string }) {
     | { account_no: string; type: string; balance: number; status: string }[]
     | null
   >(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   // Hàm show: gọi API xem số dư
   const show = async () => {
     setErr("");
@@ -631,7 +623,6 @@ function Balances({ id }: { id: string }) {
           </button>
         </div>
       )}
-      {err && <Alert>{err}</Alert>}
     </>
   );
 }

@@ -6,10 +6,18 @@ import { staffCall } from "@/shared/auth/staff";
 import { useP } from "@/shared/i18n/prod";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, dmy, srvPg, useFmt } from "@/shared/ui/kit";
+import {
+  PageBar,
+  PageBox,
+  dmy,
+  srvPg,
+  useFmt,
+  useErrToast,
+} from "@/shared/ui/kit";
 import { fieldErrors } from "@/shared/ui/settings-kit";
 import ActionOtp from "@/features/staff/auth/ActionOtp";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Tabs from "@/features/staff/layout/Tabs";
 import { toast } from "@/shared/toast";
 
 // Kiểu Offer: một ưu đãi
@@ -46,10 +54,19 @@ type Cfg = { rules: Rule[]; items: Reward[]; expiry_months: number };
 // Component AdminRewards: trang ưu đãi và điểm thưởng của Admin
 export default function AdminRewards() {
   const R = useP().rw;
+  // 2 tab: chương trình ưu đãi / điểm thưởng, mỗi lần xem 1 phần cho gọn
+  const [tab, setTab] = useState<"offers" | "points">("offers");
   return (
     <StaffShell need={["rewards.manage"]} title={R.title} sub={R.sub}>
-      <Offers />
-      <Rewards />
+      <Tabs
+        items={[
+          ["offers", R.offers],
+          ["points", R.pointsTab],
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === "offers" ? <Offers /> : <Rewards />}
     </StaffShell>
   );
 }
@@ -75,7 +92,7 @@ function Offers() {
   const [page, setPage] = useState(1);
   const [d, setD] = useState<{ items: Offer[]; total: number } | null>(null);
   const [form, setForm] = useState<Offer | "new" | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     staffCall<{ items: Offer[]; total: number }>(
       `/api/v1/admin/offers?page=${page}&size=10`,
@@ -110,14 +127,13 @@ function Offers() {
   const tone = (s: string) =>
     s === "ACTIVE" ? "ok" : s === "UPCOMING" ? "warn" : "";
   return (
-    <div className="pnl" style={{ marginBottom: 16 }}>
+    <div className="pnl">
       <h3>
         {R.offers}
         <button onClick={() => setForm("new")}>
           <Icon n="plus" s={16} /> {R.newOffer}
         </button>
       </h3>
-      {err && <Alert>{err}</Alert>}
       {!d ? (
         <span
           className="dv-sk"
@@ -221,7 +237,7 @@ function OfferForm({
     status: o?.status ?? "ACTIVE",
   });
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm set: tạo hàm cập nhật ô k khi gõ
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) =>
@@ -323,7 +339,6 @@ function OfferForm({
               {bad("to_date")}
             </label>
           </div>
-          {err && !Object.keys(fe).length && <Alert>{err}</Alert>}
           <div
             style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
           >
@@ -350,16 +365,14 @@ function Rewards() {
   const [c, setC] = useState<Cfg | null>(null);
   const [otp, setOtp] = useState(false);
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   useEffect(() => {
     staffCall<Cfg>("/api/v1/admin/rewards")
       .then(setC)
       .catch((e) => setErr(fail(e)));
   }, [fail]);
   if (!c)
-    return err ? (
-      <Alert>{err}</Alert>
-    ) : (
+    return err ? null : (
       <span
         className="dv-sk"
         style={{ width: "100%", height: 240, borderRadius: 18 }}
@@ -548,11 +561,6 @@ function Rewards() {
             </tbody>
           </table>
         </div>
-        {err && (
-          <div style={{ marginTop: 10 }}>
-            <Alert>{err}</Alert>
-          </div>
-        )}
         <div className="savebar">
           <button
             className="b"
@@ -561,7 +569,6 @@ function Rewards() {
               setOtp(true);
             }}
           >
-            <Icon n="shield" s={18} />
             {R.saveRw}
           </button>
         </div>

@@ -54,3 +54,45 @@ func (rp *Repository) ApplyStaffContactChange(staffID, field, value string) erro
 	}
 	return tx.Commit(shared.Ctx)
 }
+
+// Struct CardLimitRow: một thẻ của khách kèm hạn mức đang dùng (trang Hạn mức > Hạn mức thẻ)
+type CardLimitRow struct {
+	ID          string `json:"id"`
+	Last4       string `json:"last4"`
+	Product     string `json:"product"`
+	Tier        string `json:"tier"`
+	Physical    bool   `json:"physical"`
+	Status      string `json:"status"`
+	DailyLimit  int64  `json:"daily_limit"`
+	ATMLimit    *int64 `json:"-"`
+	CreditLimit *int64 `json:"credit_limit"`
+}
+
+// Hàm ListCardLimits: lấy các thẻ còn dùng được của khách (bỏ thẻ đã hủy / đã thay)
+func (rp *Repository) ListCardLimits(userID string) ([]CardLimitRow, error) {
+	rows, err := rp.db.Query(shared.Ctx, `SELECT id::text, last4, product, tier, physical, status, daily_limit::bigint, atm_limit::bigint, credit_limit::bigint
+		FROM cards WHERE user_id::text = $1 AND status IN ('ACTIVE', 'LOCKED', 'INACTIVE')
+		ORDER BY physical DESC, product = 'CREDIT', created_at`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []CardLimitRow{}
+	for rows.Next() {
+		var c CardLimitRow
+		if err := rows.Scan(&c.ID, &c.Last4, &c.Product, &c.Tier, &c.Physical, &c.Status, &c.DailyLimit, &c.ATMLimit, &c.CreditLimit); err != nil {
+			return nil, err
+		}
+		list = append(list, c)
+	}
+	return list, rows.Err()
+}
+
+// Hàm SaveCardLimits: lưu hạn mức chi tiêu và rút tiền ATM mỗi ngày của một thẻ
+func (rp *Repository) SaveCardLimits(userID, cardID string, daily, atm int64) error {
+	tag, err := rp.db.Exec(shared.Ctx, `UPDATE cards SET daily_limit = $3, atm_limit = $4 WHERE id::text = $2 AND user_id::text = $1`, userID, cardID, daily, atm)
+	if err == nil && tag.RowsAffected() == 0 {
+		err = shared.ErrNotFound
+	}
+	return err
+}

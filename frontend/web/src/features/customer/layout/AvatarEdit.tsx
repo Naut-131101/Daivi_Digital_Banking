@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
 import Avatar from "@/shared/ui/Avatar";
-import { Alert, useErr } from "@/shared/ui/kit";
+import { useErr, useErrToast } from "@/shared/ui/kit";
 import { toast } from "@/shared/toast";
 import { useTT } from "@/shared/i18n/toast";
 
@@ -71,8 +71,10 @@ export default function TopAvatar({
   endpoint = "/api/v1/customer/avatar",
   nameClass = "cx-name",
   className = "who cx-who",
+  tag,
 }: {
   name: string;
+  tag?: string;
   gender?: string | null;
   logo?: boolean;
   call: Call;
@@ -84,7 +86,15 @@ export default function TopAvatar({
   return (
     <div className={className}>
       <Avatar gender={gender} image={img} logo={logo && !img} alt={name} />
-      <b className={nameClass}>{name}</b>
+      {tag ? (
+        // Có nhãn (vai trò nhân viên): tên ở trên, viên thuốc vai trò ở dưới
+        <div className="who-t">
+          <b className={nameClass}>{name}</b>
+          <span className="cx-pill who-tag">{tag}</span>
+        </div>
+      ) : (
+        <b className={nameClass}>{name}</b>
+      )}
     </div>
   );
 }
@@ -109,7 +119,7 @@ export function AvatarRow({
   const errText = useErr();
   const img = useAvatar(call, endpoint);
   const [open, setOpen] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   // Hàm set: báo cho các chỗ khác biết ảnh đã đổi
@@ -167,7 +177,6 @@ export function AvatarRow({
         />
         <div className="st-t">
           <b>{A.title}</b>
-          <small>{A.sub}</small>
         </div>
         <div className="st-a">
           <button
@@ -198,7 +207,6 @@ export function AvatarRow({
                 alt={name}
               />
               <h3>{A.title}</h3>
-              <p style={{ margin: 0 }}>{A.sub}</p>
             </div>
             <input
               ref={file}
@@ -208,7 +216,6 @@ export function AvatarRow({
               onChange={(e) => pick(e.target.files?.[0])}
             />
             <div style={{ display: "grid", gap: 10, marginTop: 18 }}>
-              <Alert>{err}</Alert>
               <button
                 className="b"
                 disabled={busy}

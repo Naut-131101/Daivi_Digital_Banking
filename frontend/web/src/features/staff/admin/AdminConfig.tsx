@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
-import Icon from "@/shared/ui/Icon";
-import { Alert, useFmt } from "@/shared/ui/kit";
+import { useFmt, useErrToast } from "@/shared/ui/kit";
 import { fieldErrors } from "@/shared/ui/settings-kit";
 import ActionOtp from "@/features/staff/auth/ActionOtp";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Tabs from "@/features/staff/layout/Tabs";
 import { toast } from "@/shared/toast";
 
 // Kiểu Item: một tham số cấu hình
@@ -75,10 +75,12 @@ function Body() {
   const f = useFmt();
   const { fail } = useStaff();
   const [items, setItems] = useState<Item[] | null>(null);
+  // Mỗi nhóm cấu hình một tab cho gọn (số đang sửa ở tab khác vẫn được giữ lại)
+  const [tab, setTab] = useState<string>(GROUPS[0].g);
   const [edit, setEdit] = useState<Record<string, string>>({});
   const [fe, setFe] = useState<Record<string, string>>({});
   const [otp, setOtp] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     staffCall<{ items: Item[] }>("/api/v1/admin/config")
       .then((r) => setItems(r.items))
@@ -127,69 +129,71 @@ function Body() {
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       {!items ? (
         <span
           className="dv-sk"
           style={{ width: "100%", height: 300, borderRadius: 18 }}
         />
       ) : (
-        <div className="cf-grid">
-          {GROUPS.map((g) => (
-            <div className="pnl" key={g.g}>
-              <h3>{O.groups[g.g]}</h3>
-              {g.keys
-                .filter((k) => byKey[k])
-                .map((k) => {
-                  const it = byKey[k];
-                  const v = edit[k] ?? String(it.value);
-                  const dirty = num(v) !== it.value;
-                  return (
-                    <div className={"cf-row" + (dirty ? " dirty" : "")} key={k}>
-                      <div className="cf-l">
-                        <b>{O.keys[k]?.[0] ?? k}</b>
-                        <small>
-                          {fe[k] ? (
-                            <span style={{ color: "var(--bad)" }}>{fe[k]}</span>
-                          ) : (
-                            O.range(f.num(it.min), f.num(it.max))
-                          )}
-                          {it.updated_by && it.updated_at && (
-                            <> · {O.by(it.updated_by, f.dt(it.updated_at))}</>
-                          )}
-                        </small>
+        <>
+          <Tabs
+            items={GROUPS.map((g) => [g.g, O.groups[g.g]] as [string, string])}
+            value={tab}
+            onChange={setTab}
+          />
+          <div className="stk">
+            {GROUPS.filter((g) => g.g === tab).map((g) => (
+              <div className="pnl" key={g.g}>
+                <h3>{O.groups[g.g]}</h3>
+                {g.keys
+                  .filter((k) => byKey[k])
+                  .map((k) => {
+                    const it = byKey[k];
+                    const v = edit[k] ?? String(it.value);
+                    const dirty = num(v) !== it.value;
+                    return (
+                      <div
+                        className={"cf-row" + (dirty ? " dirty" : "")}
+                        key={k}
+                      >
+                        <div className="cf-l">
+                          <b>{O.keys[k]?.[0] ?? k}</b>
+                          <small>
+                            {fe[k] ? (
+                              <span style={{ color: "var(--bad)" }}>
+                                {fe[k]}
+                              </span>
+                            ) : (
+                              O.range(f.num(it.min), f.num(it.max))
+                            )}
+                            {it.updated_by && it.updated_at && (
+                              <> · {O.by(it.updated_by, f.dt(it.updated_at))}</>
+                            )}
+                          </small>
+                        </div>
+                        <label className={"inp cf-in" + (fe[k] ? " err" : "")}>
+                          <input
+                            inputMode="numeric"
+                            value={money(k) ? (num(v) ? f.num(num(v)) : "") : v}
+                            onChange={(e) =>
+                              setEdit({
+                                ...edit,
+                                [k]: e.target.value
+                                  .replace(/\D/g, "")
+                                  .slice(0, 12),
+                              })
+                            }
+                            aria-label={O.keys[k]?.[0]}
+                          />
+                          <span>{O.keys[k]?.[1]}</span>
+                        </label>
                       </div>
-                      <label className={"inp cf-in" + (fe[k] ? " err" : "")}>
-                        <input
-                          inputMode="numeric"
-                          value={money(k) ? (num(v) ? f.num(num(v)) : "") : v}
-                          onChange={(e) =>
-                            setEdit({
-                              ...edit,
-                              [k]: e.target.value
-                                .replace(/\D/g, "")
-                                .slice(0, 12),
-                            })
-                          }
-                          aria-label={O.keys[k]?.[0]}
-                        />
-                        <span>{O.keys[k]?.[1]}</span>
-                      </label>
-                    </div>
-                  );
-                })}
-              {g.g === "sec" && (
-                <p className="dw-note">
-                  <Icon n="spark" s={13} /> {O.note}
-                </p>
-              )}
-            </div>
-          ))}
-        </div>
+                    );
+                  })}
+              </div>
+            ))}
+          </div>
+        </>
       )}
       {changed.length > 0 && (
         <div className="cf-bar">

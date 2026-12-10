@@ -33,3 +33,6 @@ backend/*.exe
 Thumbs.db
 .idea/
 .vscode/
+
+# Khóa thật khi chạy trên máy (Casso...), không đưa lên GitHub
+backend/.env.local

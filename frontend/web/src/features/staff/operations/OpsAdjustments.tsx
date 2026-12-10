@@ -16,13 +16,14 @@ import { getStaff, staffCall } from "@/shared/auth/staff";
 import { useL } from "@/shared/i18n/ledger";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, srvPg, useFmt } from "@/shared/ui/kit";
+import { PageBar, PageBox, srvPg, useFmt, useErrToast } from "@/shared/ui/kit";
 import { fieldErrors, PinField } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { shrinkImage } from "@/features/staff/products/CounterServices";
 import type { GL } from "@/features/staff/ledger/OpsLedger";
 import "@/shared/ui/settings.css";
 import { toast } from "@/shared/toast";
+import Select from "@/shared/ui/Select";
 
 // Kiểu Approval: một lượt duyệt
 type Approval = {
@@ -115,12 +116,13 @@ function Body({
   const A = X.ad;
   const f = useFmt();
   const { fail, reloadCounts } = useStaff();
-  const [status, setStatus] = useState("PENDING");
+  // Mặc định mở tab "Tất cả" (đứng đầu)
+  const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [d, setD] = useState<{ items: Adj[]; total: number } | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [pre, setPre] = useState<{ ticket?: number; acc?: string }>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     staffCall<{ items: Adj[]; total: number }>(
       `/api/v1/ops/adjustments?status=${status}&page=${page}&size=10`,
@@ -150,11 +152,6 @@ function Body({
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl">
         <div className="flt" style={{ marginBottom: 14 }}>
           {Object.entries(A.tabs).map(([k, v]) => (
@@ -316,7 +313,7 @@ function CreateModal({
   const [reason, setReason] = useState("");
   const [img, setImg] = useState("");
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const look = useCallback(
@@ -455,7 +452,7 @@ function CreateModal({
               <span>{A.contra}</span>
               <div className={"inp" + (fe.contra_gl ? " err" : "")}>
                 <Icon n="book" s={18} />
-                <select
+                <Select
                   value={contra}
                   onChange={(e) => setContra(e.target.value)}
                 >
@@ -467,7 +464,7 @@ function CreateModal({
                       </option>
                     ))}
                   {!who && <option value={contra}>{contra}</option>}
-                </select>
+                </Select>
               </div>
               {bad("contra_gl")}
             </label>
@@ -520,7 +517,6 @@ function CreateModal({
             )}
             {bad("doc_image")}
           </div>
-          {err && !Object.keys(fe).length && <Alert>{err}</Alert>}
           <div
             style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
           >
@@ -555,7 +551,7 @@ function Detail({
   const [act, setAct] = useState<boolean | null>(null);
   const [note, setNote] = useState("");
   const [pin, setPin] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     staffCall<{ adjustment: Adj }>(`/api/v1/ops/adjustments/${id}`)
@@ -604,9 +600,7 @@ function Detail({
           </button>
         </h3>
         {!a ? (
-          err ? (
-            <Alert>{err}</Alert>
-          ) : (
+          err ? null : (
             <span
               className="dv-sk"
               style={{ width: "100%", height: 260, borderRadius: 12 }}
@@ -737,7 +731,6 @@ function Detail({
                     value={pin}
                     onChange={setPin}
                   />
-                  <Alert>{err}</Alert>
                   <div
                     style={{
                       display: "grid",
@@ -776,7 +769,6 @@ function Detail({
                   {A.withdraw}
                 </button>
               )}
-            {err && act === null && <Alert>{err}</Alert>}
           </>
         )}
       </div>

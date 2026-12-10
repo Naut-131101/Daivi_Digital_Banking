@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useSet } from "@/shared/i18n/settings";
 import {
-  Alert,
   Field,
   OtpBoxes,
   PageBar,
@@ -14,6 +13,7 @@ import {
   dmy,
   useFmt,
   usePage,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { AvatarRow } from "@/features/customer/layout/AvatarEdit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
@@ -81,7 +81,7 @@ function Inner() {
   const S = useSet();
   const { fail } = useStaff();
   const [d, setD] = useState<Settings | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     staffCall<Settings>("/api/v1/auth/settings")
       .then(setD)
@@ -94,7 +94,6 @@ function Inner() {
     <SettingsPage bare title={S.title} sub={S.subStaff} tabs={TABS}>
       {(tab) => (
         <>
-          {err && <Alert>{err}</Alert>}
           {!d ? (
             <span
               className="dv-sk"
@@ -145,10 +144,9 @@ function Security({ d, reload }: { d: Settings; reload: () => void }) {
           icon="shield"
           title={S.pinStaff}
           sub={
-            S.pinStaffSub +
-            (sec.pin_changed_at
-              ? " · " + S.pwChanged(f.date(sec.pin_changed_at))
-              : "")
+            sec.pin_changed_at
+              ? S.pwChanged(f.date(sec.pin_changed_at))
+              : undefined
           }
           right={
             <button className="b o" onClick={() => setOpen("pin")}>
@@ -161,7 +159,7 @@ function Security({ d, reload }: { d: Settings; reload: () => void }) {
         icon="phone"
         tone={sec.mfa_enabled ? "ok" : undefined}
         title={S.mfa}
-        sub={sec.mfa_forced ? S.mfaSub + " · " + S.mfaForced : S.mfaSub}
+        sub={sec.mfa_forced ? S.mfaForced : undefined}
         right={
           <Toggle
             label={S.mfa}
@@ -225,7 +223,7 @@ function Sessions() {
   const f = useFmt();
   const { fail } = useStaff();
   const [items, setItems] = useState<Ses[] | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     staffCall<{ items: Ses[] }>("/api/v1/auth/settings/sessions")
       .then((r) => setItems(r.items))
@@ -248,8 +246,7 @@ function Sessions() {
     }
   };
   return (
-    <Card icon="globe" title={S.sesTitle} sub={S.sesSub}>
-      <Alert>{err}</Alert>
+    <Card icon="globe" title={S.sesTitle}>
       {!items ? (
         <span
           className="dv-sk"
@@ -307,7 +304,7 @@ function History() {
       .catch(() => setItems([]));
   }, []);
   return (
-    <Card icon="history" title={S.hisTitle} sub={S.hisSub}>
+    <Card icon="history" title={S.hisTitle}>
       <EventList items={items} />
     </Card>
   );
@@ -348,7 +345,7 @@ function Profile({ d, reload }: { d: Settings; reload: () => void }) {
   );
   return (
     <>
-      <Card icon="user" title={S.pfEditTitle} sub={S.stEditSub}>
+      <Card icon="user" title={S.pfEditTitle}>
         <AvatarRow
           name={p.full_name ?? ""}
           gender={p.gender}
@@ -389,11 +386,7 @@ function Profile({ d, reload }: { d: Settings; reload: () => void }) {
           right={edit("phone")}
         />
       </Card>
-      <Card
-        icon="id"
-        title={S.stInfo}
-        sub={admin ? S.stInfoAdmin : S.stInfoSub}
-      >
+      <Card icon="id" title={S.stInfo}>
         <div className="st-kv">
           {[
             "employee_code",
@@ -456,7 +449,7 @@ function NameModal({
   const S = useSet();
   const { fail } = useStaff();
   const [v, setV] = useState({ full_name: current, password: "" });
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [fe, setFe] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   // Hàm go: gửi họ tên mới
@@ -494,7 +487,6 @@ function NameModal({
           value={v.password}
           onChange={(e) => setV({ ...v, password: e.target.value })}
         />
-        {err && !fe.full_name && <Alert>{err}</Alert>}
         <div className="st-btns">
           <button type="button" className="b o" onClick={onClose}>
             {S.cancel}
@@ -531,7 +523,7 @@ function ContactModal({
     dev_otp?: string;
   } | null>(null);
   const [otp, setOtp] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const email = field === "email";
   const ok = email
@@ -602,7 +594,6 @@ function ContactModal({
               autoFocus
             />
           )}
-          {err && <Alert>{err}</Alert>}
           <div className="st-btns">
             <button type="button" className="b o" onClick={onClose}>
               {S.cancel}
@@ -627,7 +618,6 @@ function ContactModal({
               OTP: {sent.dev_otp}
             </small>
           )}
-          {err && <Alert>{err}</Alert>}
           <div className="st-btns">
             <button
               type="button"

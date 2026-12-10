@@ -15,11 +15,16 @@ import {
   useCountdown,
   useErr,
   useFmt,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { useC4 } from "@/shared/i18n/cust4";
 import { useTr } from "@/shared/i18n/transfer";
 import { AvatarRow } from "@/features/customer/layout/AvatarEdit";
 import CustomerShell from "@/features/customer/layout/CustomerShell";
+import Beneficiaries from "@/features/customer/transfer/Beneficiaries";
+import { rememberBanks, type Bank } from "@/features/customer/transfer/common";
+import { useRouter } from "next/navigation";
+import "@/features/customer/transfer/transfer.css";
 import {
   Card,
   ConfirmModal,
@@ -36,6 +41,7 @@ import {
   type Tab,
 } from "@/shared/ui/settings-kit";
 import { toast } from "@/shared/toast";
+import Icon from "@/shared/ui/Icon";
 import { useTT } from "@/shared/i18n/toast";
 import { useC3 } from "@/shared/i18n/cust3";
 
@@ -77,7 +83,6 @@ const TABS: Tab[] = [
   { k: "devices", icon: "phone" },
   { k: "history", icon: "history" },
   { k: "notify", icon: "bell" },
-  { k: "limits", icon: "sliders" },
   { k: "profile", icon: "user" },
   { k: "lock", icon: "alert", danger: true },
 ];
@@ -97,7 +102,7 @@ function Inner() {
   const { call } = useCustomer();
   const errText = useErr();
   const [data, setData] = useState<Settings | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     call<Settings>("/api/v1/customer/settings")
       .then(setData)
@@ -111,7 +116,6 @@ function Inner() {
     <SettingsPage title={S.title} sub={S.sub} tabs={TABS}>
       {(tab) => (
         <>
-          {err && <Alert>{err}</Alert>}
           {!data ? (
             <span
               className="dv-sk"
@@ -123,7 +127,6 @@ function Inner() {
               {tab === "devices" && <Devices />}
               {tab === "history" && <History />}
               {tab === "notify" && <Notify d={data} />}
-              {tab === "limits" && <Limits d={data} reload={load} />}
               {tab === "profile" && <Profile d={data} reload={load} />}
               {tab === "lock" && <EmergencyLock />}
             </>
@@ -167,7 +170,7 @@ function Security({ d, reload }: { d: Settings; reload: () => void }) {
       <Row
         icon="shield"
         title={S.pin}
-        sub={sec.has_pin ? S.pinSub : S.pinNone}
+        sub={sec.has_pin ? undefined : S.pinNone}
         right={
           <div className="st-btns" style={{ margin: 0 }}>
             {sec.has_pin && (
@@ -185,12 +188,7 @@ function Security({ d, reload }: { d: Settings; reload: () => void }) {
         icon="face"
         tone={sec.face_registered ? "ok" : undefined}
         title={S.face}
-        sub={
-          <>
-            {sec.face_registered ? S.faceOn(src) : S.faceOff}.{" "}
-            {S.faceRule(f.money(sec.face_required_from))}
-          </>
-        }
+        sub={<>{sec.face_registered ? S.faceOn(src) : S.faceOff}</>}
         right={
           <span className={"st-tag" + (sec.face_registered ? "" : " mu")}>
             {sec.face_registered ? S.faceOnTag : S.faceOff}
@@ -257,7 +255,7 @@ function ForgotPinModal({ onClose }: { onClose: () => void }) {
   const [otp, setOtp] = useState("");
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm run: chạy một việc gọi API, hiện đang xử lý và báo lỗi nếu có
   const run = async (fn: () => Promise<void>) => {
@@ -306,7 +304,6 @@ function ForgotPinModal({ onClose }: { onClose: () => void }) {
             onChange={(e) => setPw(e.target.value)}
             autoFocus
           />
-          {err && <Alert>{err}</Alert>}
           <div className="st-btns">
             <button type="button" className="b o" onClick={onClose}>
               {S.cancel}
@@ -343,7 +340,6 @@ function ForgotPinModal({ onClose }: { onClose: () => void }) {
             autoFocus={false}
             hint={P.rule}
           />
-          {err && <Alert>{err}</Alert>}
           <div className="st-btns">
             <button type="button" className="b o" onClick={onClose}>
               {S.cancel}
@@ -376,7 +372,7 @@ function Biometric() {
     last_used_at: string | null;
   };
   const [items, setItems] = useState<Bio[] | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     call<{ items: Bio[] }>("/api/v1/customer/settings/biometric")
       .then((r) => setItems(r.items))
@@ -403,11 +399,7 @@ function Biometric() {
         icon="face"
         tone={items?.length ? "ok" : undefined}
         title={B.title}
-        sub={
-          <>
-            {items?.length ? B.on(items.length) : B.none}. {B.sub}
-          </>
-        }
+        sub={<>{items?.length ? B.on(items.length) : B.none}</>}
         right={
           !items?.length ? (
             <span className="st-tag mu">{B.appOnly}</span>
@@ -427,7 +419,6 @@ function Biometric() {
           }
         />
       ))}
-      {err && <Alert>{err}</Alert>}
     </>
   );
 }
@@ -441,7 +432,7 @@ function Devices() {
   const errText = useErr();
   const [items, setItems] = useState<Device[] | null>(null);
   const [ask, setAsk] = useState<Device | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     call<{ items: Device[] }>("/api/v1/customer/settings/devices")
       .then((r) => setItems(r.items))
@@ -466,8 +457,7 @@ function Devices() {
     }
   };
   return (
-    <Card icon="phone" title={S.devTitle} sub={S.devSub}>
-      <Alert>{err}</Alert>
+    <Card icon="phone" title={S.devTitle}>
       {!items ? (
         <span
           className="dv-sk"
@@ -574,7 +564,7 @@ function History() {
       .catch(() => setItems([]));
   }, [call]);
   return (
-    <Card icon="history" title={S.hisTitle} sub={S.hisSub}>
+    <Card icon="history" title={S.hisTitle}>
       <EventList items={items} size={8} />
     </Card>
   );
@@ -586,7 +576,7 @@ function Notify({ d }: { d: Settings }) {
   const { call } = useCustomer();
   const errText = useErr();
   const [v, setV] = useState(d.notify);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   // Hàm save: lưu cài đặt thông báo ngay khi bấm
   const save = async (next: typeof v) => {
     const old = v;
@@ -609,7 +599,6 @@ function Notify({ d }: { d: Settings }) {
       <Row
         icon="coins"
         title={S.ntBalance}
-        sub={S.ntBalanceSub}
         right={
           <Toggle
             label={S.ntBalance}
@@ -621,13 +610,11 @@ function Notify({ d }: { d: Settings }) {
       <Row
         icon="shield"
         title={S.ntSec}
-        sub={S.ntSecSub}
         right={<Toggle label={S.ntSec} on disabled />}
       />
       <Row
         icon="spark"
         title={S.ntNews}
-        sub={S.ntNewsSub}
         right={
           <Toggle
             label={S.ntNews}
@@ -636,12 +623,12 @@ function Notify({ d }: { d: Settings }) {
           />
         }
       />
-      <Alert>{err}</Alert>
     </Card>
   );
 }
 
 // Component Limits: đặt hạn mức chuyển tiền mỗi lần và mỗi ngày
+// Phần "Chuyển tiền" của trang Hạn mức (/limits)
 function Limits({ d, reload }: { d: Settings; reload: () => void }) {
   const S = useSet();
   const C4 = useC4().lim;
@@ -688,7 +675,7 @@ function Limits({ d, reload }: { d: Settings; reload: () => void }) {
     else setAsk(true);
   };
   return (
-    <Card icon="sliders" title={S.limTitle} sub={S.limSub}>
+    <Card icon="send" title={S.limTransfer}>
       <div className="st-lim">
         <label className="fl">
           <span>{S.perTx}</span>
@@ -731,7 +718,6 @@ function Limits({ d, reload }: { d: Settings; reload: () => void }) {
           </small>
         </label>
       </div>
-      <p className="st-cs">{S.limNote}</p>
       {raise && <Alert kind="i">{C4.raiseNote}</Alert>}
       <div
         style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}
@@ -773,11 +759,14 @@ function Limits({ d, reload }: { d: Settings; reload: () => void }) {
 // Component LimitFace (U-36): hiện QR cho app DAIVI quét khuôn mặt, hỏi trạng thái mỗi 2 giây, khớp thì báo onOk
 function LimitFace({
   body,
+  url = "/api/v1/customer/settings/limits/face",
   onClose,
   onOk,
   onErr,
 }: {
-  body: { per_tx: number; per_day: number };
+  body: Record<string, number>;
+  url?: string; // U-36 hạn mức chuyển tiền (mặc định) hoặc U-23 hạn mức thẻ
+
   onClose: () => void;
   onOk: (id: number) => void;
   onErr: (fe: Record<string, string>) => void;
@@ -791,7 +780,7 @@ function LimitFace({
     exp: number;
     key: number;
   } | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const left = useCountdown(q?.exp ?? 0, q?.key ?? 0);
   // Hàm start: tạo phiếu khuôn mặt mới (lần đầu và khi bấm Tạo mã mới)
   const start = useCallback(async () => {
@@ -801,14 +790,14 @@ function LimitFace({
         check_id: number;
         qr: string;
         expires_in: number;
-      }>("/api/v1/customer/settings/limits/face", { method: "POST", body });
+      }>(url, { method: "POST", body });
       setQ({ id: r.check_id, qr: r.qr, exp: r.expires_in, key: Date.now() });
     } catch (e) {
       const m = fieldErrors(e);
       if (Object.keys(m).length) onErr(m);
       else setErr(errText(e));
     }
-  }, [call, body.per_tx, body.per_day]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [call, url, JSON.stringify(body)]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     start();
   }, [start]);
@@ -841,7 +830,6 @@ function LimitFace({
           )}
         </div>
       )}
-      {err && <Alert>{err}</Alert>}
     </Modal>
   );
 }
@@ -877,7 +865,7 @@ function Profile({ d, reload }: { d: Settings; reload: () => void }) {
   );
   return (
     <>
-      <Card icon="user" title={S.pfEditTitle} sub={S.pfEditSub}>
+      <Card icon="user" title={S.pfEditTitle}>
         <AvatarRow name={p.full_name || ""} gender={p.gender} call={call} />
         <Row
           icon="mail"
@@ -914,7 +902,7 @@ function Profile({ d, reload }: { d: Settings; reload: () => void }) {
           }
         />
       </Card>
-      <Card icon="id" title={S.pfTitle} sub={S.pfNote}>
+      <Card icon="id" title={S.pfTitle}>
         <div className="st-kv">
           {fixed
             .filter((k) => p[k])
@@ -971,7 +959,7 @@ function HomeModal({
     secret: "",
   });
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm go: gửi thông tin mới lên backend
   const go = async (e: FormEvent) => {
@@ -1035,7 +1023,6 @@ function HomeModal({
             onChange={(e) => setV({ ...v, secret: e.target.value })}
           />
         )}
-        {err && !Object.keys(fe).length && <Alert>{err}</Alert>}
         <div className="st-btns">
           <button type="button" className="b o" onClick={onClose}>
             {S.cancel}
@@ -1072,7 +1059,7 @@ function EmailModal({
     dev_otp?: string;
   } | null>(null);
   const [otp, setOtp] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm start: gửi email mới để nhận OTP
   const start = async (e?: FormEvent) => {
@@ -1125,7 +1112,6 @@ function EmailModal({
             onChange={(e) => setEmail(e.target.value)}
             autoFocus
           />
-          {err && <Alert>{err}</Alert>}
           <div className="st-btns">
             <button type="button" className="b o" onClick={onClose}>
               {S.cancel}
@@ -1150,7 +1136,6 @@ function EmailModal({
               OTP: {sent.dev_otp}
             </small>
           )}
-          {err && <Alert>{err}</Alert>}
           <div className="st-btns">
             <button
               type="button"
@@ -1184,7 +1169,7 @@ function UserModal({
   const { call } = useCustomer();
   const errText = useErr();
   const [v, setV] = useState({ username: "", password: "" });
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm go: gửi tên đăng nhập mới và mật khẩu
   const go = async (e: FormEvent) => {
@@ -1227,7 +1212,6 @@ function UserModal({
           value={v.password}
           onChange={(e) => setV({ ...v, password: e.target.value })}
         />
-        {err && <Alert>{err}</Alert>}
         <div className="st-btns">
           <button type="button" className="b o" onClick={onClose}>
             {S.cancel}
@@ -1252,8 +1236,9 @@ function EmergencyLock() {
   return (
     <section className="pnl st-card st-danger">
       <h3 style={{ color: "var(--bad)" }}>{S.lkTitle}</h3>
-      <p className="st-cs">{S.lkSub}</p>
-      <div className="st-steps">{S.lkHow}</div>
+      <p className="st-cs" style={{ marginBottom: 8 }}>
+        {S.lkSub} {S.lkHow}
+      </p>
       <button className="b d" onClick={() => setAsk(true)}>
         {S.lkBtn}
       </button>
@@ -1275,5 +1260,336 @@ function EmergencyLock() {
         />
       )}
     </section>
+  );
+}
+
+// Component BenTab: mục "Người thụ hưởng" trong Cài đặt (chốt 10/12: chuyển từ trang Chuyển tiền sang đây).
+// Thêm, đổi tên gợi nhớ, xóa; bấm "Chuyển" thì mở trang Chuyển tiền đã điền sẵn người nhận.
+function BenTab() {
+  const { call } = useCustomer();
+  const router = useRouter();
+  const [banks, setBanks] = useState<Bank[]>([]);
+  useEffect(() => {
+    call<{ items: Bank[] }>("/api/v1/customer/banks")
+      .then((r) => {
+        rememberBanks(r.items);
+        setBanks(r.items);
+      })
+      .catch(() => {});
+  }, [call]);
+  return (
+    <div className="tf">
+      <Beneficiaries
+        banks={banks}
+        onSend={(p) =>
+          router.push(
+            `/transfer?bank=${encodeURIComponent(p.bank_code)}&acc=${encodeURIComponent(p.account_no)}`,
+          )
+        }
+      />
+    </div>
+  );
+}
+
+// Component OnePage: trang riêng ngoài menu lớn (Người thụ hưởng, Hạn mức chuyển tiền), dùng lại khối trong Cài đặt
+function OnePage({
+  title,
+  children,
+}: {
+  title: string;
+  children: (d: Settings, reload: () => void) => React.ReactNode;
+}) {
+  const { call } = useCustomer();
+  const errText = useErr();
+  const [data, setData] = useState<Settings | null>(null);
+  const [, setErr] = useErrToast();
+  const load = useCallback(() => {
+    call<Settings>("/api/v1/customer/settings")
+      .then(setData)
+      .catch((e) => setErr(errText(e)));
+  }, [call, errText, setErr]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  return (
+    <div className="pg">
+      <div className="hd">
+        <div>
+          <h1>{title}</h1>
+        </div>
+      </div>
+      {!data ? (
+        <span
+          className="dv-sk"
+          style={{ width: "100%", height: 220, borderRadius: 18 }}
+        />
+      ) : (
+        children(data, load)
+      )}
+    </div>
+  );
+}
+
+// Trang /limits: Hạn mức chuyển tiền
+export function LimitsPage() {
+  return (
+    <CustomerShell>
+      <LimitsInner />
+    </CustomerShell>
+  );
+}
+function LimitsInner() {
+  const S = useSet();
+  return (
+    <OnePage title={S.limPage}>
+      {(d, reload) => (
+        <div className="stk">
+          <Limits d={d} reload={reload} />
+          <CardLimits hasPin={d.security.has_pin} />
+        </div>
+      )}
+    </OnePage>
+  );
+}
+
+// Trang /beneficiaries: Người thụ hưởng
+export function BeneficiariesPage() {
+  return (
+    <CustomerShell>
+      <BenInner />
+    </CustomerShell>
+  );
+}
+function BenInner() {
+  const S = useSet();
+  return <OnePage title={S.tabs.ben}>{() => <BenTab />}</OnePage>;
+}
+
+// ============================================================
+// Phần "Thẻ" của trang Hạn mức (U-23): hạn mức chi tiêu và rút ATM mỗi ngày của từng thẻ
+// ============================================================
+type CardLim = {
+  id: string;
+  last4: string;
+  product: string;
+  tier: string;
+  physical: boolean;
+  status: string;
+  daily_limit: number;
+  daily_max: number;
+  atm_limit: number;
+  atm_max: number;
+  credit_limit: number | null;
+};
+
+// Component CardLimits: danh sách thẻ, mỗi thẻ một dòng có 2 ô hạn mức
+function CardLimits({ hasPin }: { hasPin: boolean }) {
+  const S = useSet();
+  const { call } = useCustomer();
+  const errText = useErr();
+  const [items, setItems] = useState<CardLim[] | null>(null);
+  const [, setErr] = useErrToast();
+  useEffect(() => {
+    call<{ items: CardLim[] }>("/api/v1/customer/settings/card-limits")
+      .then((r) => setItems(r.items))
+      .catch((e) => setErr(errText(e)));
+  }, [call, errText, setErr]);
+  return (
+    <Card icon="card" title={S.limCards}>
+      {!items ? (
+        <span
+          className="dv-sk"
+          style={{ width: "100%", height: 140, borderRadius: 12 }}
+        />
+      ) : items.length === 0 ? (
+        <div className="empty">{S.cardNone}</div>
+      ) : (
+        <div className="cl-list">
+          {items.map((c) => (
+            <CardLimitRow
+              key={c.id}
+              c={c}
+              hasPin={hasPin}
+              onSaved={(n) =>
+                setItems((l) => l && l.map((x) => (x.id === n.id ? n : x)))
+              }
+            />
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// Component CardLimitRow: một thẻ (tên loại thẻ, •••• 4 số cuối, 2 ô hạn mức, nút Lưu)
+function CardLimitRow({
+  c,
+  hasPin,
+  onSaved,
+}: {
+  c: CardLim;
+  hasPin: boolean;
+  onSaved: (n: CardLim) => void;
+}) {
+  const S = useSet();
+  const f = useFmt();
+  const { call } = useCustomer();
+  const [spend, setSpend] = useState(String(c.daily_limit));
+  const [atm, setAtm] = useState(String(c.atm_limit));
+  const [fe, setFe] = useState<Record<string, string>>({});
+  const [ask, setAsk] = useState(false);
+  const [face, setFace] = useState(false); // đang mở hộp quét khuôn mặt
+  const [faceId, setFaceId] = useState(0); // phiếu khuôn mặt đã khớp
+  const num = (s: string) => Number(s.replace(/\D/g, "")) || 0;
+  const show = (s: string) => (s.replace(/\D/g, "") ? f.num(num(s)) : "");
+  const active = c.status === "ACTIVE";
+  const atmNew = c.atm_max > 0 ? num(atm) : 0;
+  // tăng thì quét khuôn mặt rồi mới nhập PIN, giảm thì chỉ cần PIN
+  const raise = num(spend) > c.daily_limit || atmNew > c.atm_limit;
+  const kind =
+    c.product === "CREDIT"
+      ? S.cardKind.credit
+      : !c.physical
+        ? S.cardKind.digital
+        : c.tier === "PLATINUM" || c.tier === "VISA_PLATINUM"
+          ? S.cardKind.platinum
+          : S.cardKind.debit;
+  // Nút Lưu chỉ sáng khi có thay đổi và số nằm trong mức cho phép
+  const changed =
+    num(spend) !== c.daily_limit || (c.atm_max > 0 && num(atm) !== c.atm_limit);
+  const valid =
+    num(spend) <= c.daily_max &&
+    num(spend) % 100000 === 0 &&
+    num(atm) <= c.atm_max &&
+    num(atm) % 100000 === 0;
+  // Hàm submit: lưu hạn mức thẻ, xác nhận bằng PIN (chưa có PIN thì mật khẩu)
+  const submit = async (secret: string) => {
+    setFe({});
+    try {
+      const n = await call<CardLim>(
+        "/api/v1/customer/settings/card-limits/" + c.id,
+        {
+          method: "PUT",
+          body: {
+            daily_limit: num(spend),
+            atm_limit: atmNew,
+            ...(raise ? { face_check_id: faceId } : {}),
+            ...(hasPin ? { pin: secret } : { password: secret }),
+          },
+        },
+      );
+      setFaceId(0);
+      onSaved({ ...c, ...n });
+      toast.ok(S.cardDone(c.last4));
+    } catch (e) {
+      setFe(fieldErrors(e));
+      throw e;
+    }
+  };
+  // Hàm field: một ô hạn mức kèm dòng "Tối đa: ..." (lỗi thì hiện lỗi)
+  const field = (
+    label: string,
+    key: string,
+    v: string,
+    set: (s: string) => void,
+    max: number,
+  ) => (
+    <label className="fl">
+      <span>{label}</span>
+      <div className={"inp" + (fe[key] ? " err" : "")}>
+        <input
+          inputMode="numeric"
+          value={show(v)}
+          disabled={!active}
+          onChange={(e) => {
+            set(e.target.value);
+            setFaceId(0);
+          }}
+        />
+        <b style={{ color: "var(--mu)" }}>₫</b>
+      </div>
+      <small
+        className="hint"
+        style={fe[key] ? { color: "var(--bad)" } : undefined}
+      >
+        {fe[key] ?? S.cardMax(f.money(max))}
+      </small>
+    </label>
+  );
+  return (
+    <div className="cl-row">
+      <div className="cl-card">
+        <span
+          className={
+            "cl-face " +
+            (c.product === "CREDIT" ? "cr" : c.physical ? "" : "dg")
+          }
+        >
+          <Icon n="card" s={18} />
+        </span>
+        <div>
+          <b>{kind}</b>
+          <small>
+            •••• {c.last4}
+            {c.credit_limit
+              ? " · " + S.cardCredit(f.money(c.credit_limit))
+              : ""}
+          </small>
+          {!active && (
+            <span className="st-tag mu">
+              {c.status === "LOCKED" ? S.cardLocked : S.cardInactive}
+            </span>
+          )}
+        </div>
+      </div>
+      {field(S.cardSpend, "daily_limit", spend, setSpend, c.daily_max)}
+      {c.atm_max > 0 ? (
+        field(S.cardAtm, "atm_limit", atm, setAtm, c.atm_max)
+      ) : (
+        <div className="fl cl-noatm">
+          <span>{S.cardAtm}</span>
+          <div className="cl-na">{S.cardNoAtm}</div>
+        </div>
+      )}
+      <button
+        className="b"
+        style={{ width: "auto" }}
+        disabled={!active || !changed || !valid}
+        onClick={() => {
+          setFe({});
+          if (raise && !faceId) setFace(true);
+          else setAsk(true);
+        }}
+      >
+        {S.limSave}
+      </button>
+      {face && (
+        <LimitFace
+          url={"/api/v1/customer/settings/card-limits/" + c.id + "/face"}
+          body={{ daily_limit: num(spend), atm_limit: atmNew }}
+          onClose={() => setFace(false)}
+          onOk={(id) => {
+            setFaceId(id);
+            setFace(false);
+            setAsk(true);
+          }}
+          onErr={(m) => {
+            setFace(false);
+            setFe(m);
+          }}
+        />
+      )}
+      {ask && (
+        <ConfirmModal
+          title={S.limSave}
+          text={hasPin ? S.cardAsk(c.last4) : S.cardAskPw(c.last4)}
+          kind={hasPin ? "pin" : "password"}
+          pinLen={6}
+          button={S.confirm}
+          onClose={() => setAsk(false)}
+          submit={submit}
+        />
+      )}
+    </div>
   );
 }

@@ -646,6 +646,19 @@ const en: Dict = {
     send: "Send",
     note: "Automatic answers to common questions. For more help, call 1900 xxxx.",
   },
+  getApp: {
+    title: "Get the DAIVI app",
+    sub: "Open an account, transfer money and manage your cards right on your phone.",
+    points: [
+      "Sign in with your face or fingerprint",
+      "Open an account with a chip ID card or VNeID",
+      "24/7 transfers and instant balance alerts",
+    ],
+    staffTitle: "DAIVI Internal",
+    staffSub: "Open on a computer to sign in.",
+    qr: "Scan to get the app",
+    home: "Back to home",
+  },
   ui: appEn,
 };
 

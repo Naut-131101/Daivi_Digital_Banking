@@ -18,6 +18,7 @@ import {
   srvPg,
   useErr,
   useFmt,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { fieldErrors, Modal } from "@/shared/ui/settings-kit";
 import CustomerShell from "@/features/customer/layout/CustomerShell";
@@ -56,7 +57,7 @@ function Inner() {
   const [d, setD] = useState<{ items: Ticket[]; total: number } | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [create, setCreate] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     call<{ items: Ticket[]; total: number }>(
       `/api/v1/customer/tickets?status=${tab}&page=${page}&size=10`,
@@ -89,7 +90,6 @@ function Inner() {
       <div className="hd">
         <div>
           <h1>{C.title}</h1>
-          <p className="st-sub">{C.sub}</p>
         </div>
         {!open && (
           <button className="b s" onClick={() => setCreate(true)}>
@@ -98,7 +98,6 @@ function Inner() {
           </button>
         )}
       </div>
-      {err && <Alert>{err}</Alert>}
       {open ? (
         <Detail
           id={open}
@@ -207,7 +206,7 @@ function CreateModal({
   const [img, setImg] = useState("");
   const [txs, setTxs] = useState<Tx[] | null>(null);
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -386,7 +385,6 @@ function CreateModal({
           )}
           {bad("image")}
         </div>
-        {err && !Object.keys(fe).length && <Alert>{err}</Alert>}
         <div className="st-btns">
           <button type="button" className="b o" onClick={onClose}>
             {R.cancel}
@@ -408,7 +406,7 @@ function Detail({ id, onBack }: { id: number; onBack: () => void }) {
   const { call } = useCustomer();
   const errText = useErr();
   const [v, setV] = useState<TicketView | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const [stars, setStars] = useState(0);
   const [note, setNote] = useState("");
@@ -464,9 +462,7 @@ function Detail({ id, onBack }: { id: number; onBack: () => void }) {
         {R.back}
       </button>
       {!v || !t ? (
-        err ? (
-          <Alert>{err}</Alert>
-        ) : (
+        err ? null : (
           <span
             className="dv-sk"
             style={{ width: "100%", height: 320, borderRadius: 12 }}
@@ -541,10 +537,8 @@ function Detail({ id, onBack }: { id: number; onBack: () => void }) {
                   </button>
                 </div>
               )}
-              <p className="dw-note">{C.closedNote}</p>
             </>
           )}
-          {err && <Alert>{err}</Alert>}
         </>
       )}
     </div>

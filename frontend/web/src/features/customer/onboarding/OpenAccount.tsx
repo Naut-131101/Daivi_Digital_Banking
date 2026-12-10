@@ -2,6 +2,7 @@
 // U-01 Mở tài khoản online trên web.
 //   giới thiệu → liên hệ (SĐT, email) → OTP → xác thực danh tính (QR sang app điện thoại để eKYC, hoặc VNeID) → kiểm tra và gửi → đã gửi
 // Tiến trình lưu trong sessionStorage để tải lại trang không bị mất (đóng tab thì mất).
+import { isCaptcha, isEmail, isPhone } from "@/shared/lib/valid";
 import {
   useCallback,
   useEffect,
@@ -28,7 +29,9 @@ import {
   useCaptcha,
   useCountdown,
   useErr,
+  useErrToast,
 } from "@/shared/ui/kit";
+import Select from "@/shared/ui/Select";
 
 export const ONB_KEY = "daivi-onb";
 // Kiểu Saved: mã hồ sơ và token lưu trong sessionStorage
@@ -211,9 +214,8 @@ function Intro({ onStart }: { onStart: () => void }) {
           </>
         }
       />
-      <main style={{ padding: "10px 5vw 60px" }}>
+      <main style={{ flex: 1, padding: "10px 5vw 60px" }}>
         <div className="ctr">
-          <span className="tag">{O.badge}</span>
           <h1>{O.title}</h1>
           <p>{O.sub}</p>
         </div>
@@ -264,7 +266,6 @@ function Intro({ onStart }: { onStart: () => void }) {
       </main>
       <footer className="foot">
         <span>© 2026 DAIVI Digital Banking System.</span>
-        <span>Hotline 1900 xxxx</span>
       </footer>
     </div>
   );
@@ -281,7 +282,7 @@ function Contact({ onSent }: { onSent: (a: Saved, o: OtpInfo) => void }) {
   const [email, setEmail] = useState("");
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   // Hàm submit: gửi SĐT, email, mã xác thực để nhận OTP
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -313,7 +314,6 @@ function Contact({ onSent }: { onSent: (a: Saved, o: OtpInfo) => void }) {
         back={() => history.back()}
         progress={25}
         title={O.contactTitle}
-        sub={O.contactSub}
       />
       <form onSubmit={submit}>
         <Field
@@ -334,14 +334,21 @@ function Contact({ onSent }: { onSent: (a: Saved, o: OtpInfo) => void }) {
           placeholder={t.ui.f.emailPh}
           type="email"
           autoComplete="email"
-          hint={O.emailNote}
         />
         <Captcha c={cap} />
         <Check checked={agree} onChange={setAgree}>
-          {t.ui.f.agreePrivacy} <a href="#">{t.ui.f.privacy}</a>.
+          {t.ui.f.agreePrivacy} <a href="#">{t.ui.f.privacy}</a>
         </Check>
-        <Alert>{err}</Alert>
-        <button className="b" disabled={busy}>
+        <button
+          className="b"
+          disabled={
+            busy ||
+            !isPhone(phone) ||
+            !isEmail(email) ||
+            !isCaptcha(cap.text) ||
+            !agree
+          }
+        >
           {O.sendOtp}
         </button>
       </form>
@@ -368,7 +375,7 @@ function Otp({
   const errText = useErr();
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [sent, setSent] = useState(0);
   // Hàm verify: kiểm tra OTP (tự gọi khi nhập đủ 6 số)
   const verify = async (code = otp) => {
@@ -427,7 +434,6 @@ function Otp({
           onResend={resend}
           devOtp={info.dev_otp}
         />
-        <Alert>{err}</Alert>
         <button className="b" disabled={busy || otp.length < 6}>
           {t.ui.f.confirm}
         </button>
@@ -481,7 +487,7 @@ function Ekyc({
   const [qr, setQr] = useState<{ qr: string; expires_in: number } | null>(null);
   const [n, setN] = useState(0);
   const [ek, setEk] = useState<Progress["ekyc"]>();
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const left = useCountdown(qr?.expires_in ?? 0, n);
   const make = useCallback(async () => {
     setErr("");
@@ -541,11 +547,10 @@ function Ekyc({
           O.qrExpired
         ) : (
           <>
-            {O.qrExp} <b>{mmss(left)}</b> · {O.qrNoShare}
+            {O.qrExp} <b>{mmss(left)}</b>
           </>
         )}
       </p>
-      <Alert>{err}</Alert>
       <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
         {expired && (
           <button className="b" onClick={make}>
@@ -585,7 +590,7 @@ function Vneid({
   } | null>(null);
   const [n, setN] = useState(0);
   const [status, setStatus] = useState("PENDING");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const completing = useRef(false);
   const left = useCountdown(tok?.expires_in ?? 0, n);
   const [origin, setOrigin] = useState("");
@@ -662,13 +667,12 @@ function Vneid({
           ""
         ) : (
           <>
-            {O.qrExp} <b>{mmss(left)}</b> · {O.qrNoShare}
+            {O.qrExp} <b>{mmss(left)}</b>
           </>
         )}
       </p>
       {!bad && <Alert kind="i">{O.vnWait}</Alert>}
       {bad && <Alert kind="w">{O.vnDenied}</Alert>}
-      <Alert>{err}</Alert>
       {url && (
         <p
           className="hint"
@@ -717,7 +721,7 @@ function Review({
   const [branch, setBranch] = useState(0);
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const lock = <Icon n="lock" s={13} />;
   const gender =
     lang === "en" ? (id.gender === "Nam" ? "Male" : "Female") : id.gender;
@@ -830,7 +834,7 @@ function Review({
           <span>{O.purpose}</span>
           <div className="inp">
             <Icon n="spark" s={18} />
-            <select
+            <Select
               value={purpose}
               onChange={(e) => setPurpose(+e.target.value)}
             >
@@ -839,28 +843,27 @@ function Review({
                   {p}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </label>
         <label className="fl">
           <span>{O.branch}</span>
           <div className="inp">
             <Icon n="pin" s={18} />
-            <select value={branch} onChange={(e) => setBranch(+e.target.value)}>
+            <Select value={branch} onChange={(e) => setBranch(+e.target.value)}>
               {O.branches.map((p, i) => (
                 <option key={p} value={i}>
                   {p}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <small className="hint">{O.cardNote}</small>
         </label>
         <Check checked={agree} onChange={setAgree}>
-          {O.agreeOpen} <a href="#">{O.termsOpen}</a>.
+          {O.agreeOpen} <a href="#">{O.termsOpen}</a>
         </Check>
-        <Alert>{err}</Alert>
-        <button className="b" disabled={busy}>
+        <button className="b" disabled={busy || !occupation.trim() || !agree}>
           {O.submit}
         </button>
       </form>
@@ -892,10 +895,6 @@ function Done({
         </div>
         <h2>{O.doneTitle}</h2>
         <p className="sub">{O.doneSub(d.code)}</p>
-        <div className="sms">
-          <Icon n="chat" s={18} />
-          <span>{O.smsNote}</span>
-        </div>
         <div className="kv" style={{ textAlign: "left" }}>
           <div>
             <span>{O.doneUser}</span>

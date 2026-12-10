@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { staffCall } from "@/shared/auth/staff";
 import { useR } from "@/shared/i18n/req";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, srvPg, useFmt } from "@/shared/ui/kit";
+import { PageBar, PageBox, srvPg, useFmt, useErrToast } from "@/shared/ui/kit";
 import { fieldErrors } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { shrinkImage } from "@/features/staff/products/CounterServices";
@@ -105,7 +105,7 @@ function Body() {
     counts: Record<string, number>;
   } | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   useEffect(() => {
     const t = setTimeout(() => {
       setKw(q.trim());
@@ -134,11 +134,6 @@ function Body() {
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl">
         <div className="flt" style={{ marginBottom: 12 }}>
           {Object.entries(G.tabs).map(([k, v]) => (
@@ -339,7 +334,7 @@ export function Composer({
   const R = useR();
   const [body, setBody] = useState("");
   const [img, setImg] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const file = useRef<HTMLInputElement>(null);
   // Hàm go: gửi tin (more = true thì gửi kèm thao tác khác)
   const go = async (more: boolean) => {
@@ -443,7 +438,7 @@ function TicketModal({
   const f = useFmt();
   const { me, fail } = useStaff();
   const [v, setV] = useState<TicketView | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"" | "forward" | "close">("");
   const [result, setResult] = useState("");
@@ -497,9 +492,7 @@ function TicketModal({
           </button>
         </h3>
         {!v || !t ? (
-          err ? (
-            <Alert>{err}</Alert>
-          ) : (
+          err ? null : (
             <span
               className="dv-sk"
               style={{ width: "100%", height: 300, borderRadius: 12 }}
@@ -679,7 +672,6 @@ function TicketModal({
                 }
               />
             )}
-            {err && !mode && <Alert>{err}</Alert>}
           </>
         )}
       </div>

@@ -4,8 +4,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, dmy, useFmt, usePage } from "@/shared/ui/kit";
+import {
+  PageBar,
+  PageBox,
+  dmy,
+  useFmt,
+  usePage,
+  useErrToast,
+} from "@/shared/ui/kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Tabs from "@/features/staff/layout/Tabs";
 
 // Kiểu Day: số liệu một ngày
 type Day = {
@@ -68,7 +76,9 @@ function Body() {
   );
   const [to, setTo] = useState(() => iso(today));
   const [r, setR] = useState<R | null>(null);
-  const [err, setErr] = useState("");
+  // 2 tab: biểu đồ / bảng chi tiết theo ngày (đỡ phải cuộn xuống)
+  const [tab, setTab] = useState<"chart" | "table">("chart");
+  const [err, setErr] = useErrToast();
   const [hover, setHover] = useState<number | null>(null);
   const load = useCallback(() => {
     setR(null);
@@ -193,7 +203,6 @@ function Body() {
           {O.csv}
         </button>
       </div>
-      {err && <Alert>{err}</Alert>}
       {!r ? (
         <span
           className="dv-sk"
@@ -265,119 +274,131 @@ function Body() {
               <b>{tot("holds")}</b>
             </div>
           </div>
-          <div className="g2 rp-g">
-            <div className="pnl">
-              <h3>
-                {O.chart}
-                <span className="rp-lg">
-                  {SERIES.map((s) => (
-                    <span key={s.k}>
-                      <i style={{ background: s.c }} />
-                      {O.series[s.n]}
-                    </span>
-                  ))}
-                </span>
-              </h3>
-              {tot("submitted") + tot("approved") + tot("rejected") === 0 ? (
-                <div className="empty">{O.empty}</div>
-              ) : (
-                <div className="rp-ch" onMouseLeave={() => setHover(null)}>
-                  {days.map((d, i) => (
-                    <div
-                      key={d.day}
-                      className={"rp-col" + (hover === i ? " on" : "")}
-                      onMouseEnter={() => setHover(i)}
-                    >
-                      <div className="rp-bars">
-                        {SERIES.map((s) => (
-                          <i
-                            key={s.k}
-                            style={{
-                              height: `${(Number(d[s.k]) / max) * 100}%`,
-                              background: s.c,
-                            }}
-                          />
-                        ))}
-                      </div>
-                      {(days.length <= 14 ||
-                        i % Math.ceil(days.length / 10) === 0) && (
-                        <small>{dmy(d.day).slice(0, 5)}</small>
-                      )}
-                      {hover === i && (
-                        <div className="rp-tip">
-                          <b>{dmy(d.day)}</b>
+          <Tabs
+            items={[
+              ["chart", O.chart],
+              ["table", O.table],
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+          {tab === "chart" && (
+            <div className="g2 rp-g">
+              <div className="pnl">
+                <h3>
+                  {O.chart}
+                  <span className="rp-lg">
+                    {SERIES.map((s) => (
+                      <span key={s.k}>
+                        <i style={{ background: s.c }} />
+                        {O.series[s.n]}
+                      </span>
+                    ))}
+                  </span>
+                </h3>
+                {tot("submitted") + tot("approved") + tot("rejected") === 0 ? (
+                  <div className="empty">{O.empty}</div>
+                ) : (
+                  <div className="rp-ch" onMouseLeave={() => setHover(null)}>
+                    {days.map((d, i) => (
+                      <div
+                        key={d.day}
+                        className={"rp-col" + (hover === i ? " on" : "")}
+                        onMouseEnter={() => setHover(i)}
+                      >
+                        <div className="rp-bars">
                           {SERIES.map((s) => (
-                            <span key={s.k}>
-                              <i style={{ background: s.c }} />
-                              {O.series[s.n]}: {Number(d[s.k])}
-                            </span>
+                            <i
+                              key={s.k}
+                              style={{
+                                height: `${(Number(d[s.k]) / max) * 100}%`,
+                                background: s.c,
+                              }}
+                            />
                           ))}
                         </div>
-                      )}
+                        {(days.length <= 14 ||
+                          i % Math.ceil(days.length / 10) === 0) && (
+                          <small>{dmy(d.day).slice(0, 5)}</small>
+                        )}
+                        {hover === i && (
+                          <div className="rp-tip">
+                            <b>{dmy(d.day)}</b>
+                            {SERIES.map((s) => (
+                              <span key={s.k}>
+                                <i style={{ background: s.c }} />
+                                {O.series[s.n]}: {Number(d[s.k])}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="pnl">
+                <h3>{O.method}</h3>
+                <div className="rp-m">
+                  {[
+                    [O.ekyc, ek, "var(--pr)"],
+                    [O.vneid, vn, "#D94A3D"],
+                  ].map(([n, v, c]) => (
+                    <div key={String(n)}>
+                      <span>{n}</span>
+                      <div className="rp-mb">
+                        <i
+                          style={{
+                            width: `${ek + vn ? (Number(v) / (ek + vn)) * 100 : 0}%`,
+                            background: String(c),
+                          }}
+                        />
+                      </div>
+                      <b>{String(v)}</b>
                     </div>
                   ))}
                 </div>
-              )}
+              </div>
             </div>
+          )}
+          {tab === "table" && (
             <div className="pnl">
-              <h3>{O.method}</h3>
-              <div className="rp-m">
-                {[
-                  [O.ekyc, ek, "var(--pr)"],
-                  [O.vneid, vn, "#D94A3D"],
-                ].map(([n, v, c]) => (
-                  <div key={String(n)}>
-                    <span>{n}</span>
-                    <div className="rp-mb">
-                      <i
-                        style={{
-                          width: `${ek + vn ? (Number(v) / (ek + vn)) * 100 : 0}%`,
-                          background: String(c),
-                        }}
-                      />
-                    </div>
-                    <b>{String(v)}</b>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="pnl" style={{ marginTop: 20 }}>
-            <h3>{O.table}</h3>
-            <PageBox multi={pg.pages > 1} resetKey={r}>
-              <div className="scroll">
-                <table className="tbl ro">
-                  <thead>
-                    <tr>
-                      {O.cols.map((c, i) => (
-                        <th key={i}>{c}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pg.rows!.map((d) => (
-                      <tr key={d.day}>
-                        <td>{dmy(d.day)}</td>
-                        <td>{d.submitted}</td>
-                        <td>{d.approved}</td>
-                        <td>{d.rejected}</td>
-                        <td>{d.needs_info}</td>
-                        <td>{d.ekyc}</td>
-                        <td>{d.vneid}</td>
-                        <td>{d.loans}</td>
-                        <td>{d.cards}</td>
-                        <td>{d.savings}</td>
-                        <td>{d.tickets}</td>
-                        <td>{d.tickets_overdue}</td>
-                        <td>{d.holds}</td>
+              <h3>{O.table}</h3>
+              <PageBox multi={pg.pages > 1} resetKey={r}>
+                <div className="scroll">
+                  <table className="tbl ro">
+                    <thead>
+                      <tr>
+                        {O.cols.map((c, i) => (
+                          <th key={i}>{c}</th>
+                        ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </PageBox>
-            <PageBar pg={pg} />
-          </div>
+                    </thead>
+                    <tbody>
+                      {pg.rows!.map((d) => (
+                        <tr key={d.day}>
+                          <td>{dmy(d.day)}</td>
+                          <td>{d.submitted}</td>
+                          <td>{d.approved}</td>
+                          <td>{d.rejected}</td>
+                          <td>{d.needs_info}</td>
+                          <td>{d.ekyc}</td>
+                          <td>{d.vneid}</td>
+                          <td>{d.loans}</td>
+                          <td>{d.cards}</td>
+                          <td>{d.savings}</td>
+                          <td>{d.tickets}</td>
+                          <td>{d.tickets_overdue}</td>
+                          <td>{d.holds}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </PageBox>
+              <PageBar pg={pg} />
+            </div>
+          )}
         </>
       )}
     </>

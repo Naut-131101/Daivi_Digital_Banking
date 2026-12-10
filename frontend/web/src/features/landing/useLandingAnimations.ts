@@ -1,7 +1,7 @@
 "use client";
 // Toàn bộ hiệu ứng cuộn trang của landing (GSAP + ScrollTrigger).
 // - Máy tính (≥ 900px): ghim và chạy ngang mục Tính năng, mục Chuyển tiền, chồng thẻ, 7 bước mở tài khoản
-// - Điện thoại: mục Tính năng và 7 bước vẫn chạy ngang; mục Chuyển tiền tự lặp
+// - Điện thoại: mục Tính năng và 7 bước vẫn chạy ngang; chồng thẻ trượt dọc; mục Chuyển tiền tự lặp
 // - Ai bật "giảm chuyển động" trong hệ điều hành thì tắt hết hiệu ứng
 // useGSAP tự dọn mọi hiệu ứng khi rời trang.
 import { useEffect, useRef, type RefObject } from "react";
@@ -201,6 +201,39 @@ export function useLandingAnimations(
         desktop ? 0.6 : 0.4,
       );
 
+      // Chồng thẻ: thẻ sau trượt lên che thẻ trước, chữ quyền lợi đổi theo (máy tính: chữ bên trái; điện thoại: chữ dưới thẻ)
+      // lift / shrink: thẻ cũ bị đẩy lên bao nhiêu px và thu nhỏ bao nhiêu mỗi lần có thẻ mới che lên
+      const cardStack = (lift: number, shrink: number) => {
+        const cards = $$(".bc"),
+          texts = $$(".sk .tx>div");
+        gsap.set(cards.slice(1), { y: () => innerHeight * 0.9, rotate: 8 });
+        gsap.set(texts.slice(1), { opacity: 0, y: 20 });
+        const tl = gsap.timeline({ defaults: { ease: "power2.inOut" } });
+        forward(
+          tl,
+          {
+            trigger: ".sk",
+            start: "top top",
+            end: "+=220%",
+            pin: true,
+            anticipatePin: desktop ? 0 : 1,
+          },
+          0.6,
+          unflip,
+        );
+        for (let i = 1; i < cards.length; i++) {
+          tl.to(cards[i], { y: 0, rotate: 0, duration: 1 }, "p" + i)
+            .to(
+              cards.slice(0, i),
+              { y: "-=" + lift, scale: "-=" + shrink, duration: 1 },
+              "p" + i,
+            )
+            .to(texts[i - 1], { opacity: 0, y: -20, duration: 0.5 }, "p" + i)
+            .to(texts[i], { opacity: 1, y: 0, duration: 0.5 }, "p" + i + "+=.5")
+            .to({}, { duration: 0.3 });
+        }
+      };
+
       if (desktop) {
         const tf = gsap.timeline({ defaults: { ease: "power2.inOut" } });
         buildTransfer(tf);
@@ -211,29 +244,7 @@ export function useLandingAnimations(
           pin: true,
         });
 
-        // Chồng thẻ: thẻ sau trượt lên che thẻ trước, chữ bên trái đổi theo
-        const cards = $$(".bc"),
-          texts = $$(".sk .tx>div");
-        gsap.set(cards.slice(1), { y: () => innerHeight * 0.9, rotate: 8 });
-        gsap.set(texts.slice(1), { opacity: 0, y: 20 });
-        const tl = gsap.timeline({ defaults: { ease: "power2.inOut" } });
-        forward(
-          tl,
-          { trigger: ".sk", start: "top top", end: "+=220%", pin: true },
-          0.6,
-          unflip,
-        );
-        for (let i = 1; i < cards.length; i++) {
-          tl.to(cards[i], { y: 0, rotate: 0, duration: 1 }, "p" + i)
-            .to(
-              cards.slice(0, i),
-              { y: "-=26", scale: "-=0.04", duration: 1 },
-              "p" + i,
-            )
-            .to(texts[i - 1], { opacity: 0, y: -20, duration: 0.5 }, "p" + i)
-            .to(texts[i], { opacity: 1, y: 0, duration: 0.5 }, "p" + i + "+=.5")
-            .to({}, { duration: 0.3 });
-        }
+        cardStack(26, 0.04);
 
         // 7 bước mở tài khoản: thanh ray chạy, từng bước sáng lên
         const steps = $$(".stp");
@@ -260,6 +271,9 @@ export function useLandingAnimations(
           ),
         );
       } else {
+        // Chồng thẻ trên điện thoại (thêm 10/12): thẻ cũ chỉ nhích lên ít vì màn hình thấp
+        cardStack(14, 0.035);
+
         buildTransfer(
           gsap.timeline({
             repeat: -1,
@@ -306,9 +320,7 @@ export function useLandingAnimations(
       }
 
       // Các khối hiện dần khi cuộn tới
-      const RV =
-        ".tc,.bd2,.otpc,.bgs,.cp,.cr,.tb,.dc,.al,.ap,.qz,.sv7" +
-        (desktop ? "" : ",.bc");
+      const RV = ".tc,.bd2,.otpc,.bgs,.cp,.cr,.tb,.dc,.al,.ap,.qz,.sv7";
       const reveal = $$(RV);
       gsap.set(reveal, { opacity: 0, y: 36 });
       ScrollTrigger.batch(reveal, {

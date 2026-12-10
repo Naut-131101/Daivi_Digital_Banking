@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/camera_capture.dart';
 import '../../core/widgets/common.dart';
 import 'activate_screen.dart';
+import 'pin_setup_screen.dart';
 import '../home/home_screen.dart';
 import 'forgot_screen.dart';
 import 'otp_screen.dart';
@@ -121,16 +122,22 @@ class _LoginScreenState extends State<LoginScreen> {
   // Hàm _finish: đăng nhập xong thì đóng các màn phía trên
   void _finish() {
     final auth = context.read<Auth>();
-    if (widget.popOnDone && !auth.mustActivate) {
+    if (widget.popOnDone &&
+        !auth.mustActivate &&
+        auth.customer?['has_pin'] != false) {
       Navigator.of(context).popUntil((r) =>
           r.settings.name ==
           LoginScreen.qrRoute); // đóng màn OTP / khuôn mặt phía trên
       Navigator.of(context).pop(true);
       return;
     }
+    // Chưa có PIN (vừa kích hoạt xong) thì bắt tạo PIN trước khi vào trang chủ
+    final noPin = auth.customer?['has_pin'] == false;
     final Widget next = auth.mustActivate
         ? ActivateScreen(tempPassword: _pw.text)
-        : const HomeScreen();
+        : noPin
+            ? PinSetupScreen(password: _pw.text)
+            : const HomeScreen();
     Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => next), (_) => false);
   }

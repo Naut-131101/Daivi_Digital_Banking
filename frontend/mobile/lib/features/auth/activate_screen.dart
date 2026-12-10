@@ -1,4 +1,5 @@
-// U-03 Kích hoạt lần đầu trên app: đổi mật khẩu tạm (và tên đăng nhập), bổ sung thông tin, tạo PIN 6 số.
+// U-03 Kích hoạt lần đầu trên app: đổi mật khẩu tạm (và tên đăng nhập), bổ sung thông tin.
+// Chốt 10/12: không tạo PIN ở đây nữa, PIN tạo ở màn PinSetupScreen ngay sau lần đăng nhập đầu.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,8 +24,6 @@ class _ActivateScreenState extends State<ActivateScreen> {
   final _pw2 = TextEditingController();
   final _email = TextEditingController();
   final _addr = TextEditingController();
-  final _pin = TextEditingController();
-  final _pin2 = TextEditingController();
   String _err = '';
   bool _busy = false;
 
@@ -38,7 +37,7 @@ class _ActivateScreenState extends State<ActivateScreen> {
 
   // Hàm _submit: kiểm tra các ô rồi gửi thông tin kích hoạt lên backend
   Future<void> _submit() async {
-    if ([_pw, _pw2, _pin, _pin2].any((c) => c.text.isEmpty))
+    if ([_pw, _pw2].any((c) => c.text.isEmpty))
       return setState(() => _err = trr(context, 'f.required'));
     setState(() {
       _busy = true;
@@ -52,8 +51,6 @@ class _ActivateScreenState extends State<ActivateScreen> {
         'confirm_password': _pw2.text,
         'email': _email.text.trim(),
         'current_address': _addr.text.trim(),
-        'pin': _pin.text,
-        'confirm_pin': _pin2.text,
       });
       (await SharedPreferences.getInstance())
           .setString('username', _user.text.trim().toLowerCase());
@@ -80,11 +77,6 @@ class _ActivateScreenState extends State<ActivateScreen> {
         Field(tr(context, 'f.email'), _email,
             icon: Icons.mail_outline, keyboard: TextInputType.emailAddress),
         Field(tr(context, 'act.addr'), _addr, icon: Icons.place_outlined),
-        PasswordField(tr(context, 'act.pin'), _pin,
-            keyboard: TextInputType.number, maxLength: 6),
-        PasswordField(tr(context, 'act.pin2'), _pin2,
-            keyboard: TextInputType.number, maxLength: 6),
-        Note(tr(context, 'act.pinRule'), kind: 'info'),
         Note(_err),
         Btn(tr(context, 'f.confirm'), busy: _busy, onTap: _submit),
       ],

@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -155,7 +156,10 @@ func (sv *Service) findRecipient(userID, bankCode, accountNo string) (*recipient
 	if !errors.Is(err, shared.ErrNotFound) {
 		return nil, err
 	}
-	// Không có trong danh sách mẫu thì tra tên thật qua Casso/VietQR (nếu đã cấu hình khóa trong .env)
+	// Không có trong danh sách mẫu thì tra tên thật qua Casso (có khóa mới tra), mỗi khách tối đa 20 lượt / ngày
+	if integrations.LookupEnabled() && !takeLookupQuota(userID) {
+		return nil, errLookupLimit
+	}
 	name, err = integrations.LookupAccountName(b.Bin, accountNo)
 	switch {
 	case err == nil:
@@ -501,14 +505,20 @@ type FaceCheckInput struct {
 func (sv *Service) FaceCheckOpen(in FaceCheckInput) (map[string]any, error) {
 	t, err := sv.loadFace(in.Token)
 	if err != nil {
-		// Không phải QR của lệnh chuyển tiền: thử phiếu khuôn mặt khác (U-36 tăng hạn mức)
+		// Không phải QR của lệnh chuyển tiền: thử phiếu khuôn mặt khác (U-36 tăng hạn mức chuyển tiền, U-23 tăng hạn mức thẻ)
 		if fc := sv.loadFaceTicket(in.Token); fc != nil {
 			c, e := sv.customerRepo.FindCustomerByID(fc.UserID)
 			if e != nil {
 				return nil, e
 			}
-			return map[string]any{"customer": shared.MaskName(c.FullName), "purpose": fc.Purpose,
-				"per_tx": fc.Payload["per_tx"], "per_day": fc.Payload["per_day"], "expires_at": fc.ExpiresAt}, nil
+			out := map[string]any{"customer": shared.MaskName(c.FullName), "purpose": fc.Purpose, "expires_at": fc.ExpiresAt}
+			for k, v := range fc.Payload {
+				out[k] = v // LIMIT_UP: per_tx, per_day; CARD_LIMIT_UP: daily_limit, atm_limit, last4
+			}
+			if fc.Purpose == "CARD_LIMIT_UP" {
+				out["last4"] = fmt.Sprintf("%04d", fc.Payload["last4"])
+			}
+			return out, nil
 		}
 		return nil, err
 	}
@@ -943,4 +953,29 @@ func (sv *Service) ParseQR(cur *models.CurrentCustomer, in ParseQRInput) (map[st
 		out["holder_name"] = r.name
 	}
 	return out, nil
+}
+
+// ---------- Phần giới hạn tra tên thật: 20 lượt / khách / ngày ----------
+
+var errLookupLimit = utils.NewError(429, "LOOKUP_LIMIT", "Hôm nay bạn đã tra quá nhiều tài khoản ngân hàng khác, vui lòng thử lại vào ngày mai")
+
+var lookupQuota = struct {
+	sync.Mutex
+	day  string
+	used map[string]int
+}{used: map[string]int{}}
+
+// Hàm takeLookupQuota: trừ 1 lượt tra của khách, hết lượt thì trả về false
+func takeLookupQuota(userID string) bool {
+	lookupQuota.Lock()
+	defer lookupQuota.Unlock()
+	today := time.Now().In(shared.VnZone).Format("2006-01-02")
+	if lookupQuota.day != today {
+		lookupQuota.day, lookupQuota.used = today, map[string]int{}
+	}
+	if lookupQuota.used[userID] >= 20 {
+		return false
+	}
+	lookupQuota.used[userID]++
+	return true
 }

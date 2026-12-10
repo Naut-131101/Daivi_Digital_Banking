@@ -17,6 +17,7 @@ import {
   PwMeter,
   Shell,
   useErr,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { toast, toastNext } from "@/shared/toast";
 import { shortName, useTT } from "@/shared/i18n/toast";
@@ -50,7 +51,7 @@ export default function StaffLogin() {
   const [np2, setNp2] = useState("");
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const SI = useS().idle;
   const TT = useTT();
@@ -164,7 +165,7 @@ export default function StaffLogin() {
         <div className="card">
           {act ? (
             <>
-              <CardHead icon="lock" title={S.actTitle} sub={S.actSub} />
+              <CardHead title={S.actTitle} sub={S.actSub} />
               <form onSubmit={activate}>
                 <PasswordField
                   label={t.ui.pw.newPw}
@@ -186,6 +187,7 @@ export default function StaffLogin() {
                     setPin(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
                   inputMode="numeric"
+                  placeholder="••••••"
                   autoComplete="off"
                 />
                 <PasswordField
@@ -195,10 +197,15 @@ export default function StaffLogin() {
                     setPin2(e.target.value.replace(/\D/g, "").slice(0, 6))
                   }
                   inputMode="numeric"
+                  placeholder="••••••"
                   autoComplete="off"
                 />
-                <Alert>{err}</Alert>
-                <button className="b" disabled={busy}>
+                <button
+                  className="b"
+                  disabled={
+                    busy || !np || np !== np2 || pin.length < 6 || pin !== pin2
+                  }
+                >
                   {t.ui.f.confirm}
                 </button>
               </form>
@@ -207,7 +214,6 @@ export default function StaffLogin() {
             <>
               <CardHead
                 back={() => setMfa(null)}
-                icon="shield"
                 title={S.otpTitle}
                 sub={S.otpSub}
               />
@@ -223,7 +229,6 @@ export default function StaffLogin() {
                     {t.ui.f.devOtp} <b>{mfa.dev_otp}</b>
                   </p>
                 )}
-                <Alert>{err}</Alert>
                 <button className="b" disabled={busy || otp.length < 6}>
                   {t.ui.f.confirm}
                 </button>
@@ -251,20 +256,16 @@ export default function StaffLogin() {
                   onChange={(e) => setU(e.target.value)}
                   autoComplete="username"
                   autoFocus
-                  placeholder="gdv.demo"
+                  placeholder="gdv.nguyenvanan"
                 />
                 <PasswordField
                   label={t.ui.f.password}
                   value={p}
                   onChange={(e) => setP(e.target.value)}
                 />
-                <Alert>{err}</Alert>
-                <button className="b" disabled={busy}>
+                <button className="b" disabled={busy || !u.trim() || !p}>
                   {S.submit}
                 </button>
-                <p className="hint" style={{ textAlign: "center" }}>
-                  {S.firstHint}
-                </p>
               </form>
             </>
           )}

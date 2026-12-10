@@ -44,8 +44,7 @@ const vi = {
     closedBy: (n: string, t: string) => `Đã chốt bởi ${n} lúc ${t}`,
     notClosed: "Chưa chốt",
     reconTitle: (n: number) => `Chờ đối soát (${n})`,
-    reconSub:
-      "Khoản lệch của các ngày đã chốt, treo ở TK 4599. Xử lý bằng đề xuất điều chỉnh (KS-05), duyệt xong nhập mã đề xuất để đóng khoản.",
+    reconSub: "Khoản lệch các ngày đã chốt, treo ở TK 4599.",
     reconCols: ["Ngày chốt", "Kiểm tra lệch", "Số tiền", "Giải trình", ""],
     reconResolve: "Đã xử lý",
     reconCode: "Mã đề xuất điều chỉnh đã duyệt",
@@ -101,8 +100,8 @@ const vi = {
     subV: "Đề xuất do Giao dịch viên lập. Đến 50 triệu 1 Kiểm soát viên duyệt bằng PIN, trên 50 triệu cần 2 người khác nhau; 1 người từ chối là đóng đề xuất.",
     create: "Đề xuất điều chỉnh",
     tabs: {
-      PENDING: "Chờ duyệt",
       "": "Tất cả",
+      PENDING: "Chờ duyệt",
       APPROVED: "Đã ghi sổ",
       REJECTED: "Từ chối",
     } as Record<string, string>,
@@ -189,8 +188,7 @@ const en: typeof vi = {
     closedBy: (n, t) => `Closed by ${n} at ${t}`,
     notClosed: "Not closed",
     reconTitle: (n: number) => `Pending reconciliation (${n})`,
-    reconSub:
-      "Differences from closed days, parked in GL 4599. Fix them with an adjustment (KS-05), then enter its code to close the item.",
+    reconSub: "Differences from closed days, parked in GL 4599.",
     reconCols: ["Closed day", "Failed check", "Amount", "Explanation", ""],
     reconResolve: "Resolved",
     reconCode: "Approved adjustment code",
@@ -245,8 +243,8 @@ const en: typeof vi = {
     subV: "Proposals filed by Tellers. Each needs two different Supervisors to approve with their PIN; one rejection closes it.",
     create: "New adjustment",
     tabs: {
-      PENDING: "Pending",
       "": "All",
+      PENDING: "Pending",
       APPROVED: "Posted",
       REJECTED: "Rejected",
     },

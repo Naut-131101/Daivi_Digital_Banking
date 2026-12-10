@@ -1573,7 +1573,8 @@ html.pin .lp .st4 {
   background: linear-gradient(90deg, #6aa8f0, #1450a8);
   transform-origin: 0 50%;
 }
-html.pin .lp .rail i {
+html.pin .lp .rail i,
+html.pinm .lp .rail i {
   transform: scaleX(0);
 }
 .lp .sp {
@@ -4254,6 +4255,104 @@ html.pin .lp .st4 {
   }
   html.pinm .lp .sp .stp .ic {
     margin-bottom: 4px;
+  }
+  /* chồng thẻ (thêm 10/12): ghim cả màn hình, thẻ xếp chồng một chỗ, chữ quyền lợi đổi dưới thẻ */
+  html.pinm .lp .sk {
+    height: 100vh;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 64px 20px 0;
+  }
+  html.pinm .lp .sk .in {
+    gap: 0;
+  }
+  html.pinm .lp .sk .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 300px);
+    padding-top: 40px;
+    margin-top: 6px;
+  }
+  html.pinm .lp .sk .stage .bc {
+    grid-area: 1 / 1;
+    height: 188px !important;
+    padding: 18px;
+  }
+  html.pinm .lp .sk .tx {
+    display: grid;
+    margin-top: 18px;
+  }
+  html.pinm .lp .sk .tx > div {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+  html.pinm .lp .sk .tx h3 {
+    font-size: 20px;
+  }
+  html.pinm .lp .sk .tx p {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  html.pinm .lp .sk .tx li {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  /* máy tính bảng dọc (iPad...): thẻ to hơn cho cân màn hình */
+  @media (min-width: 600px) {
+    html.pinm .lp .sk .stage {
+      grid-template-columns: minmax(0, 400px);
+    }
+    html.pinm .lp .sk .stage .bc {
+      height: 252px !important;
+      padding: 24px;
+    }
+  }
+  /* máy màn hình thấp (iPhone SE, Android nhỏ...): thu nhỏ thẻ và chữ để cả mục nằm gọn một màn hình */
+  @media (max-height: 680px) {
+    html.pinm .lp .sk h2 {
+      font-size: 22px;
+    }
+    /* thu cả chồng thẻ lại (zoom giữ nguyên tỉ lệ chữ trong thẻ, không bị cắt) */
+    html.pinm .lp .sk .stage {
+      zoom: 0.78;
+      padding-top: 34px;
+    }
+    html.pinm .lp .sk .tx {
+      margin-top: 12px;
+    }
+    html.pinm .lp .sk .tx h3 {
+      font-size: 17px;
+    }
+    html.pinm .lp .sk .tx p,
+    html.pinm .lp .sk .tx li {
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    html.pinm .lp .sk .tx p {
+      margin-top: 2px;
+    }
+    html.pinm .lp .sk .tx ul {
+      margin-top: 4px;
+    }
+    /* mục Tính năng và 7 bước: chừa chỗ cho thanh menu, thẻ thấp lại */
+    html.pinm .lp .hs,
+    html.pinm .lp .st4 {
+      padding-top: 60px !important;
+    }
+    html.pinm .lp .hs .hd h2 {
+      font-size: 24px;
+    }
+    html.pinm .lp .fc {
+      height: 250px !important;
+      padding: 18px !important;
+    }
+    html.pinm .lp .fc h3 {
+      font-size: 22px !important;
+    }
+    html.pinm .lp .fc .n {
+      font-size: 38px !important;
+    }
   }
 }
 @media (min-width: 901px) {

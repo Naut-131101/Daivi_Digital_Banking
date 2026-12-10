@@ -19,6 +19,9 @@ const MENU_ITEMS: { i: number; icon: IconName; g: number; href?: string }[] = [
   { i: 1, icon: "bank", g: 0 },
   { i: 2, icon: "card", g: 0 },
   { i: 3, icon: "send", g: 1, href: "/transfer" },
+  // Chốt 10/12: Người thụ hưởng và Hạn mức chuyển tiền đưa ra menu lớn (trước nằm trong Cài đặt)
+  { i: 10, icon: "users", g: 1, href: "/beneficiaries" },
+  { i: 11, icon: "sliders", g: 1, href: "/limits" },
   { i: 4, icon: "bill", g: 1 },
   { i: 5, icon: "save", g: 2 },
   { i: 6, icon: "loan", g: 2 },

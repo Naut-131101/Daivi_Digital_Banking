@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { staffCall, staffDownload } from "@/shared/auth/staff";
 import { useS } from "@/shared/i18n/staff";
 import Icon from "@/shared/ui/Icon";
-import { Alert, Pager, useFmt } from "@/shared/ui/kit";
+import { Pager, useFmt, useErrToast } from "@/shared/ui/kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 
 // Kiểu Row: một dòng nhật ký
@@ -66,7 +66,7 @@ function Body() {
   const [to, setTo] = useState("");
   const [busy, setBusy] = useState(false);
   const [data, setData] = useState<Page | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
 
   // Gõ tìm kiếm xong 0,4 giây mới gọi API
   useEffect(() => {
@@ -184,11 +184,6 @@ function Body() {
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl">
         <div className="tbar">
           <label className="inp">

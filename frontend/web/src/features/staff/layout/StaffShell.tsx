@@ -44,6 +44,17 @@ const StaffCtx = createContext<Ctx | null>(null);
 // Hook useStaff: lấy dữ liệu dùng chung của cổng nhân viên
 export const useStaff = () => useContext(StaffCtx)!;
 
+// Bộ nhớ tạm dùng chung giữa các trang nhân viên.
+// Mỗi trang tự bọc StaffShell nên khi chuyển trang khung bị dựng lại; giữ phiên, số đếm, tin ở đây
+// để trang mới hiện ngay (không hiện vòng quay toàn màn hình, số trên menu không nhấp nháy).
+// Lần đầu tải trang (chưa có gì trong bộ nhớ tạm) thì vẫn đọc như cũ để không lệch giữa máy chủ và trình duyệt.
+const memo: {
+  me: StaffSession | null;
+  counts: Record<string, number>;
+  news: unknown[];
+  unread: number;
+} = { me: null, counts: {}, news: [], unread: 0 };
+
 /** Hàm staffHome: trang chủ phù hợp với quyền của nhân viên (dùng sau khi đăng nhập) */
 export function staffHome(perms: string[]) {
   return perms.length ? "/staff/dashboard" : "/staff/login";
@@ -69,9 +80,16 @@ export default function StaffShell({
   const path = usePathname();
   const errText = useErr();
   const TT = useTT();
-  const [me, setMe] = useState<StaffSession | null>(null);
-  const [denied, setDenied] = useState(false);
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [me, setMe] = useState<StaffSession | null>(() => memo.me);
+  const [denied, setDenied] = useState(
+    () =>
+      !!memo.me &&
+      !!need &&
+      !need.some((p) => memo.me!.permissions.includes(p)),
+  );
+  const [counts, setCounts] = useState<Record<string, number>>(
+    () => memo.counts,
+  );
   const [navOpen, setNavOpen] = useState(false);
   const [pop, setPop] = useState<"" | "bell">("");
   const fmt = useFmt();
@@ -106,6 +124,10 @@ export default function StaffShell({
   const out = useCallback(
     (why?: string) => {
       setStaff(null);
+      memo.me = null;
+      memo.counts = {};
+      memo.news = [];
+      memo.unread = 0;
       router.replace("/staff/login" + (why ? "?out=" + why : ""));
     },
     [router],
@@ -141,7 +163,11 @@ export default function StaffShell({
 
   useEffect(() => {
     const s = getStaff();
-    if (!s) return out();
+    if (!s) {
+      memo.me = null;
+      return out();
+    }
+    memo.me = s;
     setMe(s);
     setDenied(!!need && !need.some((p) => s.permissions.includes(p)));
     // Tab khác đăng xuất (xóa phiên trong localStorage) thì tab này cũng về trang đăng nhập
@@ -199,8 +225,16 @@ export default function StaffShell({
     read: boolean;
     pinned: boolean;
   };
-  const [news, setNews] = useState<BellNews[]>([]);
-  const [unreadNews, setUnreadNews] = useState(0);
+  const [news, setNews] = useState<BellNews[]>(() => memo.news as BellNews[]);
+  const [unreadNews, setUnreadNews] = useState(() => memo.unread);
+  // Ghi lại vào bộ nhớ tạm để trang sau dùng ngay
+  useEffect(() => {
+    memo.counts = counts;
+  }, [counts]);
+  useEffect(() => {
+    memo.news = news;
+    memo.unread = unreadNews;
+  }, [news, unreadNews]);
   const reloadNews = useCallback(() => {
     if (!me || me.staff.role === "ADMIN") return;
     staffCall<{ items: BellNews[]; unread: number }>(
@@ -653,7 +687,6 @@ export default function StaffShell({
                           </i>
                           <div>
                             <b>{n.text}</b>
-                            <span>{B.taskSub}</span>
                             <small>{B.taskTag}</small>
                           </div>
                         </button>
@@ -685,6 +718,7 @@ export default function StaffShell({
               className="who"
               nameClass="sx-name"
               name={me.staff.role === "ADMIN" ? "Admin" : me.staff.full_name}
+              tag={t.ui.staff.roles[me.staff.role] ?? me.staff.role}
               gender={me.staff.gender}
               logo={me.staff.role === "ADMIN"}
               call={staffCall}
@@ -693,15 +727,14 @@ export default function StaffShell({
           </header>
           {pop && <div className="sx-cover" onClick={() => setPop("")} />}
           <div className="pg">
-            {path !== "/staff/dashboard" && (
-              <div className="hd">
-                <div>
-                  <h1>{title}</h1>
-                  {sub && <small>{sub}</small>}
-                </div>
-                {actions && !denied && <div className="sx-act">{actions}</div>}
+            {/* Trang Tổng quan cũng có tiêu đề như các trang khác (đã bỏ khung Xin chào) */}
+            <div className="hd">
+              <div>
+                {/* Chốt 10/12: bỏ dòng mô tả dưới tiêu đề trang cho gọn (prop sub vẫn giữ để không phải sửa các trang) */}
+                <h1>{title}</h1>
               </div>
-            )}
+              {actions && !denied && <div className="sx-act">{actions}</div>}
+            </div>
             {denied ? (
               <div className="pnl empty">
                 <b>{S.denied}</b>

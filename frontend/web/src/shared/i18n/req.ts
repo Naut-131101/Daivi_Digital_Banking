@@ -91,7 +91,7 @@ const vi = {
   ap: {
     title: "Duyệt cập nhật thông tin",
     sub: "Yêu cầu do Giao dịch viên lập tại quầy. Đối chiếu ảnh chứng từ với giá trị mới, rồi duyệt hoặc từ chối bằng PIN 6 số.",
-    tabs: { PENDING: "Chờ duyệt", "": "Tất cả" } as Record<string, string>,
+    tabs: { "": "Tất cả", PENDING: "Chờ duyệt" } as Record<string, string>,
     none: "Không có yêu cầu nào.",
     by: (n: string, t: string) => `${n} lập lúc ${t}`,
     decided: (n: string, t: string) => `${n} xử lý lúc ${t}`,
@@ -343,7 +343,7 @@ const en: typeof vi = {
   ap: {
     title: "Approve detail updates",
     sub: "Requests made by Tellers at the counter. Compare the document photo with the new values, then approve or reject with your 6-digit PIN.",
-    tabs: { PENDING: "Pending", "": "All" },
+    tabs: { "": "All", PENDING: "Pending" },
     none: "No requests.",
     by: (n, t) => `${n} at ${t}`,
     decided: (n, t) => `${n} decided at ${t}`,

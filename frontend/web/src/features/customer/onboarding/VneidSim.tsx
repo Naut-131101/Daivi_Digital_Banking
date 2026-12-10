@@ -6,7 +6,15 @@ import { useSearchParams } from "next/navigation";
 import { apiPost } from "@/shared/api/client";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
-import { Alert, Field, mmss, useCountdown, useErr } from "@/shared/ui/kit";
+import {
+  Alert,
+  Field,
+  mmss,
+  useCountdown,
+  useErr,
+  useErrToast,
+} from "@/shared/ui/kit";
+import Select from "@/shared/ui/Select";
 
 // Kiểu Info: thông tin yêu cầu VNeID (ai xin, xin những gì, còn bao lâu)
 type Info = {
@@ -26,7 +34,7 @@ export default function VneidSim() {
   const [info, setInfo] = useState<Info | null>(null);
   const [bad, setBad] = useState(false);
   const [res, setRes] = useState<"" | "ok" | "deny">("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const [d, setD] = useState({
     id_number: "",
@@ -158,10 +166,10 @@ export default function VneidSim() {
                 <label className="fl">
                   <span>{O.fGender}</span>
                   <div className="inp">
-                    <select value={d.gender} onChange={set("gender")}>
+                    <Select value={d.gender} onChange={set("gender")}>
                       <option value="Nam">{V.male}</option>
                       <option value="Nữ">{V.female}</option>
-                    </select>
+                    </Select>
                   </div>
                 </label>
               </div>
@@ -192,14 +200,13 @@ export default function VneidSim() {
               <label className="fl">
                 <span>{V.level}</span>
                 <div className="inp">
-                  <select value={d.level} onChange={set("level")}>
+                  <Select value={d.level} onChange={set("level")}>
                     <option value={2}>{V.level2}</option>
                     <option value={1}>{V.level1}</option>
-                  </select>
+                  </Select>
                 </div>
               </label>
             </div>
-            <Alert>{err}</Alert>
             <button className="b" disabled={busy || left === 0}>
               {V.allow}
             </button>

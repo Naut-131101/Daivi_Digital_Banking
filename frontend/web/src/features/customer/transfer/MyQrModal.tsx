@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 import { useCustomer } from "@/shared/auth/customer";
 import { useTr } from "@/shared/i18n/transfer";
 import Icon from "@/shared/ui/Icon";
-import { Alert, QrImage, useErr, useFmt } from "@/shared/ui/kit";
+import { QrImage, useErr, useFmt, useErrToast } from "@/shared/ui/kit";
 import { Modal } from "@/shared/ui/settings-kit";
 import { MoneyInput } from "./common";
 import "./transfer.css";
@@ -29,7 +29,7 @@ export default function MyQrModal({ onClose }: { onClose: () => void }) {
   const [qr, setQr] = useState<MyQr | null>(null);
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
 
   const load = useCallback(
     (a: number, n: string) => {
@@ -133,7 +133,6 @@ export default function MyQrModal({ onClose }: { onClose: () => void }) {
               />
             </div>
           </label>
-          {err && <Alert>{err}</Alert>}
           <div className="st-btns">
             <button type="submit" className="b o">
               {L.qrMake}

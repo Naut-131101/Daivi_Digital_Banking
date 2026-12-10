@@ -1,25 +1,14 @@
 "use client";
 // Các ô trên trang Tổng quan nhân viên:
 // - CustomerStats: số liệu tổng về khách hàng và hồ sơ (Admin, không xem được thông tin từng khách)
-// - SlowApps: hồ sơ chờ quá 24 giờ chưa được thẩm định / phê duyệt (Admin)
 // - SecurityAlerts: đăng nhập sai mật khẩu, đăng nhập bị chặn trong 24 giờ qua (Admin, lấy từ nhật ký hệ thống)
-// - News: bảng tin nội bộ. Admin đăng / xóa tin; GDV, KSV chỉ xem tin gửi cho mình
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { staffCall } from "@/shared/auth/staff";
 import { useS } from "@/shared/i18n/staff";
 import Icon from "@/shared/ui/Icon";
-import { Alert, Field, useFmt } from "@/shared/ui/kit";
+import { useFmt } from "@/shared/ui/kit";
 import { useStaff } from "@/features/staff/layout/StaffShell";
-import {
-  NewsForm,
-  NewsItem,
-  type News,
-  type NewsPage,
-} from "@/features/staff/news/NewsBoardPage";
-import { useNews } from "@/shared/i18n/news";
-import { toast } from "@/shared/toast";
-import { useTT } from "@/shared/i18n/toast";
 
 // Kiểu Stats: số liệu cho trang tổng quan
 export type Stats = {
@@ -62,19 +51,18 @@ export function CustomerStats({ s }: { s: Stats | null }) {
         <Skel />
       ) : (
         <>
-          <div className="dw-kp">
-            <div>
-              <small>{D.cusTotal}</small>
-              <b>{f.num(s.customers_total)}</b>
-            </div>
-            <div>
-              <small>{D.cusWeek}</small>
-              <b>+{f.num(s.customers_week)}</b>
-            </div>
-            <div>
-              <small>{D.vneid}</small>
-              <b>{f.num(s.vneid_percent, s.vneid_percent % 1 ? 1 : 0)}%</b>
-            </div>
+          {/* Chốt 10/12: bỏ ô số liệu, số khách hàng hiện thành hàng giống các dòng bên dưới */}
+          <div className="dw-st">
+            <span>{D.cusTotal}</span>
+            <b>{f.num(s.customers_total)}</b>
+          </div>
+          <div className="dw-st">
+            <span>{D.cusWeek}</span>
+            <b>+{f.num(s.customers_week)}</b>
+          </div>
+          <div className="dw-st">
+            <span>{D.vneid}</span>
+            <b>{f.num(s.vneid_percent, s.vneid_percent % 1 ? 1 : 0)}%</b>
           </div>
           <div className="dw-st">
             <span>{D.rowReview}</span>
@@ -92,36 +80,7 @@ export function CustomerStats({ s }: { s: Stats | null }) {
             <span>{D.rowRejected}</span>
             <b className="bad">{s.rejected_week}</b>
           </div>
-          <p className="dw-note">{D.cusNote}</p>
         </>
-      )}
-    </div>
-  );
-}
-
-// Component SlowApps: hồ sơ mở tài khoản chờ lâu
-export function SlowApps({ s }: { s: Stats | null }) {
-  const D = useS().dash;
-  return (
-    <div className="pnl">
-      <h3>{D.slow}</h3>
-      {!s ? (
-        <Skel h={80} />
-      ) : (
-        <div className="dw-kp">
-          <div>
-            <small>{D.slowReview}</small>
-            <b className={s.slow_review ? "bad" : ""}>{s.slow_review}</b>
-          </div>
-          <div>
-            <small>{D.slowApprove}</small>
-            <b className={s.slow_approval ? "warn" : ""}>{s.slow_approval}</b>
-          </div>
-          <div>
-            <small>{D.oldest}</small>
-            <b>{s.oldest_wait_seconds ? D.dur(s.oldest_wait_seconds) : "—"}</b>
-          </div>
-        </div>
       )}
     </div>
   );
@@ -224,89 +183,6 @@ export function SecurityAlerts() {
             </div>
           ))}
         </div>
-      )}
-    </div>
-  );
-}
-
-// Component NewsBoard: khung bảng tin trên trang tổng quan
-export function NewsBoard({ admin }: { admin: boolean }) {
-  const N = useNews();
-  const { fail, reloadNews } = useStaff();
-  const router = useRouter();
-  const [items, setItems] = useState<News[] | null>(null);
-  const [posting, setPosting] = useState(false);
-  // 3 tin mới nhất (tin ghim lên trước); xem đủ ở trang Bảng tin
-  const load = useCallback(() => {
-    staffCall<NewsPage>("/api/v1/ops/announcements?size=3")
-      .then((r) => setItems(r.items))
-      .catch((e) => {
-        fail(e);
-        setItems([]);
-      });
-  }, [fail]);
-  useEffect(() => {
-    load();
-  }, [load]);
-  // Hàm open: mở một tin và đánh dấu đã đọc
-  const open = async (n: News) => {
-    if (!admin && !n.read) {
-      try {
-        await staffCall(`/api/v1/ops/announcements/${n.id}/read`, {
-          method: "POST",
-        });
-        reloadNews();
-      } catch {
-        /* bỏ qua */
-      }
-    }
-    router.push("/staff/news");
-  };
-
-  return (
-    <div className="pnl">
-      <h3>
-        {N.title}
-        <span className="dw-hact">
-          <button
-            className="sx-link"
-            onClick={() => router.push("/staff/news")}
-          >
-            {N.seeAll}
-          </button>
-          {admin && (
-            <button className="dw-post" onClick={() => setPosting(true)}>
-              <Icon n="plus" s={15} />
-              {N.post}
-            </button>
-          )}
-        </span>
-      </h3>
-      {!items ? (
-        <Skel h={90} />
-      ) : items.length === 0 ? (
-        <div className="empty">{N.none}</div>
-      ) : (
-        <div className="nb-list">
-          {items.map((n) => (
-            <NewsItem
-              key={n.id}
-              n={n}
-              admin={admin}
-              compact
-              onOpen={() => open(n)}
-            />
-          ))}
-        </div>
-      )}
-      {posting && (
-        <NewsForm
-          onClose={() => setPosting(false)}
-          onDone={() => {
-            setPosting(false);
-            load();
-          }}
-        />
       )}
     </div>
   );

@@ -7,7 +7,7 @@ import { staffCall } from "@/shared/auth/staff";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
 import { useS } from "@/shared/i18n/staff";
-import { Alert, Pager, dmy, useFmt } from "@/shared/ui/kit";
+import { Alert, Pager, dmy, useFmt, useErrToast } from "@/shared/ui/kit";
 import { PinField } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { toast } from "@/shared/toast";
@@ -38,9 +38,8 @@ function Body({ mode }: { mode: "review" | "approve" }) {
   const X = useS();
   const f = useFmt();
   const { fail: failText, reloadCounts } = useStaff();
-  const [filter, setFilter] = useState(
-    mode === "review" ? "PENDING_REVIEW" : "WAITING_APPROVAL",
-  );
+  // Mặc định mở tab "Tất cả" (đứng đầu)
+  const [filter, setFilter] = useState("");
   const [list, setList] = useState<AppItem[] | null>(null);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [q, setQ] = useState("");
@@ -54,7 +53,7 @@ function Body({ mode }: { mode: "review" | "approve" }) {
   const [decision, setDecision] = useState("PROPOSE_APPROVE");
   const [note, setNote] = useState("");
   const [pin, setPin] = useState(""); // KS-04 chốt 28/11: KSV xác nhận bằng PIN 6 số
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const fail = useCallback((e: unknown) => setErr(failText(e)), [failText]);
@@ -131,17 +130,18 @@ function Body({ mode }: { mode: "review" | "approve" }) {
     }
   };
 
+  // Tab "Tất cả" luôn đứng đầu và được chọn sẵn
   const filters =
     mode === "review"
       ? [
+          "",
           "PENDING_REVIEW",
           "NEEDS_INFO",
           "WAITING_APPROVAL",
           "APPROVED",
           "REJECTED",
-          "",
         ]
-      : ["WAITING_APPROVAL", "APPROVED", "REJECTED", ""];
+      : ["", "WAITING_APPROVAL", "APPROVED", "REJECTED"];
   const canAct =
     sel &&
     ((mode === "review" && sel.status === "PENDING_REVIEW") ||
@@ -470,7 +470,6 @@ function Body({ mode }: { mode: "review" | "approve" }) {
                           placeholder={S.notePh}
                         />
                       </label>
-                      <Alert>{err}</Alert>
                       <button
                         className="b"
                         disabled={busy}
@@ -492,7 +491,6 @@ function Body({ mode }: { mode: "review" | "approve" }) {
                           placeholder={S.decideNotePh}
                         />
                       </label>
-                      <Alert kind="i">{S.pwNote}</Alert>
                       <PinField
                         label={S.pin6}
                         len={6}
@@ -500,7 +498,6 @@ function Body({ mode }: { mode: "review" | "approve" }) {
                         onChange={setPin}
                         autoFocus={false}
                       />
-                      <Alert>{err}</Alert>
                       {/* Duyệt / Yêu cầu bổ sung (trả về GDV) / Từ chối; 2 nút sau bắt buộc ghi nội dung */}
                       <div
                         style={{
@@ -550,11 +547,7 @@ function Body({ mode }: { mode: "review" | "approve" }) {
                   )}
                 </div>
               )}
-              {!canAct && err && (
-                <div style={{ marginTop: 12 }}>
-                  <Alert>{err}</Alert>
-                </div>
-              )}
+              {!canAct && err && <div style={{ marginTop: 12 }}></div>}
             </>
           )}
         </div>

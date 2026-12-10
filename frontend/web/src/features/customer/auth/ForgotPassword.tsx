@@ -2,6 +2,7 @@
 // U-08 Quên mật khẩu trên web (không cần đăng nhập):
 //   Bước 1. Tên đăng nhập hoặc SĐT + số CCCD + mã xác thực → Bước 2. OTP gửi tới SĐT đã đăng ký → Bước 3. Mật khẩu mới (đủ mạnh, không trùng 3 mật khẩu gần nhất)
 // Xong thì về trang đăng nhập. Máy chủ sẽ đăng xuất mọi thiết bị và tắt đăng nhập sinh trắc học.
+import { isCaptcha } from "@/shared/lib/valid";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { apiPost } from "@/shared/api/client";
@@ -20,6 +21,7 @@ import {
   pwChecks,
   useCaptcha,
   useErr,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { fieldErrors } from "@/shared/ui/settings-kit";
 
@@ -50,7 +52,7 @@ export default function ForgotPassword() {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
 
   // Hàm run: chạy một việc gọi API, hiện trạng thái đang xử lý và báo lỗi nếu có
@@ -143,20 +145,15 @@ export default function ForgotPassword() {
       title={F.heroTitle}
       sub={F.heroSub}
       bullets={[
-        ["shield", F.bullets[0]],
-        ["phone", F.bullets[1]],
+        ["id", F.bullets[0]],
+        ["clock", F.bullets[1]],
         ["lock", F.bullets[2]],
       ]}
     >
       <div className="card">
         {step === 1 && (
           <>
-            <CardHead
-              back={() => router.push("/login")}
-              icon="lock"
-              title={F.t1}
-              sub={F.s1}
-            />
+            <CardHead back={() => router.push("/login")} title={F.t1} />
             <form onSubmit={start}>
               <Field
                 label={F.login}
@@ -181,11 +178,13 @@ export default function ForgotPassword() {
                 hint={fe.id_number}
               />
               <Captcha c={cap} />
-              {err && !fe.login && !fe.id_number && <Alert>{err}</Alert>}
               <button
                 className="b"
                 disabled={
-                  busy || !login.trim() || idNo.length < 12 || !cap.text
+                  busy ||
+                  !login.trim() ||
+                  idNo.length < 12 ||
+                  !isCaptcha(cap.text)
                 }
               >
                 {F.next}
@@ -195,12 +194,7 @@ export default function ForgotPassword() {
         )}
         {step === 2 && s && (
           <>
-            <CardHead
-              back={back}
-              icon="shield"
-              title={F.t2}
-              sub={F.s2(s.phone)}
-            />
+            <CardHead back={back} title={F.t2} sub={F.s2(s.phone)} />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -217,7 +211,6 @@ export default function ForgotPassword() {
                 onResend={resend}
                 devOtp={s.dev_otp}
               />
-              <Alert>{err}</Alert>
               <button className="b" disabled={busy || otp.length < 6}>
                 {t.ui.f.confirm}
               </button>
@@ -226,7 +219,7 @@ export default function ForgotPassword() {
         )}
         {step === 3 && (
           <>
-            <CardHead icon="lock" title={F.t3} sub={F.s3(user)} />
+            <CardHead title={F.t3} sub={F.s3(user)} />
             <form onSubmit={save}>
               <PasswordField
                 label={F.newPw}
@@ -244,7 +237,6 @@ export default function ForgotPassword() {
                 hint={fe.confirm}
               />
               <Alert kind="i">{F.note}</Alert>
-              {err && <Alert>{err}</Alert>}
               <button
                 className="b"
                 disabled={busy || !pwChecks(pw).every(Boolean) || !pw2}

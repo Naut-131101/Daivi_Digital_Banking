@@ -177,8 +177,7 @@ const vi = {
     docAmt: "Số tiền trên chứng từ",
     relDoc: "Giấy tờ chứng minh quan hệ (khai sinh, kết hôn…)",
     accTitle: "Mở thêm tài khoản thanh toán",
-    accNote:
-      "Tài khoản VND của cá nhân, mỗi khách tối đa 5 tài khoản. Số đẹp tính phí theo Biểu phí: 3–4 số lặp / tiến 500.000 ₫; từ 5 số hoặc trùng ngày sinh / SĐT 2.000.000 ₫ (trừ từ tài khoản mặc định).",
+    accNote: "Tối đa 5 tài khoản. Số đẹp tính phí theo Biểu phí.",
     accChoice: {
       RANDOM: "Số ngẫu nhiên",
       PICK: "Khách tự chọn 4–6 số cuối",
@@ -232,10 +231,8 @@ const vi = {
     reason: "Lý do",
     fee: "Phí",
     free: "Miễn phí",
-    debitNote:
-      "Thẻ ghi nợ phát hành ngay, GDV xác nhận bằng PIN. Thẻ kích hoạt khi bàn giao cho khách.",
-    creditNote:
-      "Thẻ tín dụng: hệ thống tra CIC (chỉ nhóm 1), hạn mức tối đa 5 lần thu nhập, Kiểm soát viên duyệt. Miễn phí thường niên năm đầu.",
+    debitNote: "Phát hành ngay, kích hoạt khi bàn giao cho khách.",
+    creditNote: "Tra CIC nhóm 1, hạn mức tối đa 5 lần thu nhập, KSV duyệt.",
     cards: "Thẻ của khách",
     cardCols: ["Thẻ", "Loại", "Hạn mức", "Hết hạn", "Trạng thái"],
     issued: (l: string) => `Đã phát hành thẻ *${l}, chờ bàn giao`,
@@ -271,7 +268,7 @@ const vi = {
     purposeL: "Mục đích",
     intlDoc: "Giấy tờ chứng minh mục đích (thông báo học phí, giấy khám bệnh…)",
     intlNote:
-      "Tiền tạm giữ ngay khi lập lệnh. Kiểm soát viên duyệt thì chuyển đi qua SWIFT, từ chối thì hoàn lại đủ.",
+      "Tạm giữ tiền khi lập lệnh. KSV duyệt thì chuyển qua SWIFT, từ chối thì hoàn lại.",
     rateChanged:
       "Tỷ giá vừa đổi, đã cập nhật số tiền quy đổi. Kiểm tra lại rồi gửi.",
     // hồ sơ
@@ -290,7 +287,7 @@ const vi = {
     cicFlag: "Cờ vàng: CIC nhóm 2, xem kỹ trước khi duyệt",
     newAcc: "Số tài khoản mới",
     title: "Duyệt sản phẩm",
-    sub: "Hồ sơ vay, thẻ tín dụng, đóng tài khoản (KS-06) và lệnh chuyển tiền quốc tế (KS-13) do Giao dịch viên lập. Duyệt bằng PIN 6 số.",
+    sub: "Hồ sơ vay, thẻ tín dụng, đóng tài khoản và lệnh chuyển tiền quốc tế do Giao dịch viên lập. Duyệt bằng PIN 6 số.",
     tabs: {
       "": "Tất cả",
       LOAN: "Vay",
@@ -300,8 +297,8 @@ const vi = {
       INTL: "Chuyển tiền quốc tế",
     } as Record<string, string>,
     status: {
-      PENDING: "Chờ duyệt",
       "": "Tất cả",
+      PENDING: "Chờ duyệt",
       APPROVED: "Đã duyệt",
       REJECTED: "Từ chối",
     } as Record<string, string>,
@@ -368,7 +365,7 @@ const vi = {
     sub: "Lãi suất cho vay, lãi suất thẻ tín dụng và biểu phí dịch vụ. Mỗi lần đổi là một phiên bản có ngày hiệu lực; khoản vay cố định và khoản vay đang trong thời gian ưu đãi giữ mức cũ. Lưu cần OTP.",
     groups: {
       LOAN: "Lãi suất cho vay",
-      REF: "Lãi tham chiếu và biên độ thả nổi (vay thế chấp sau thời gian ưu đãi: 6 tháng tính lại = tham chiếu + biên độ)",
+      REF: "Lãi tham chiếu, biên độ",
       SAV: "Tiết kiệm",
       CARD: "Thẻ tín dụng",
       FEE: "Biểu phí dịch vụ",
@@ -383,10 +380,8 @@ const vi = {
     newVal: "Mức mới",
     unit: { PCT_YEAR: "%/năm", PCT: "%", VND: "₫" } as Record<string, string>,
     from: "Ngày hiệu lực",
-    fromHint:
-      "Từ hôm nay đến 6 tháng tới. Chọn ngày sau thì mức mới chờ tới ngày đó mới áp dụng.",
-    fromHint7:
-      "Biểu phí và lãi thẻ tín dụng phải báo trước khách 7 ngày: hẹn từ hôm nay + 7 ngày đến 6 tháng tới. Lãi thẻ mới áp dụng cho cả thẻ đang có.",
+    fromHint: "Từ hôm nay đến 6 tháng tới.",
+    fromHint7: "Báo trước khách 7 ngày: từ hôm nay + 7 ngày đến 6 tháng tới.",
     cancelSched: "Hủy mức hẹn",
     saved: "Đã lưu biểu phí",
     canceled: "Đã hủy mức đã hẹn",
@@ -399,6 +394,7 @@ const vi = {
     title: "Ưu đãi, điểm thưởng",
     sub: "Chương trình ưu đãi hiển thị cho khách và quy tắc tích điểm DAIVI Rewards, danh mục quà đổi điểm.",
     offers: "Chương trình ưu đãi",
+    pointsTab: "Điểm thưởng",
     newOffer: "Thêm ưu đãi",
     offerCols: ["Ưu đãi", "Đối tác", "Thời gian", "Trạng thái", ""],
     oSt: {
@@ -592,7 +588,7 @@ const en: typeof vi = {
     relDoc: "Proof of relationship (birth, marriage certificate…)",
     accTitle: "Open an extra payment account",
     accNote:
-      "Personal VND account, up to 5 per customer. Vanity numbers are charged per the fee schedule: 3–4 repeating / ascending digits 500,000 ₫; 5+ digits or birthday / phone 2,000,000 ₫ (taken from the default account).",
+      "Up to 5 accounts. Vanity numbers are charged per the fee schedule.",
     accChoice: {
       RANDOM: "Random number",
       PICK: "Customer picks the last 4–6 digits",
@@ -642,10 +638,8 @@ const en: typeof vi = {
     reason: "Reason",
     fee: "Fee",
     free: "Free",
-    debitNote:
-      "Debit cards are issued immediately with your PIN and activate on handover.",
-    creditNote:
-      "Credit cards: CIC check (group 1 only), limit up to 5× income, supervisor approval. First-year annual fee waived.",
+    debitNote: "Issued at once, activated on hand-over.",
+    creditNote: "CIC group 1 only, limit up to 5× income, supervisor approval.",
     cards: "Customer cards",
     cardCols: ["Card", "Type", "Limit", "Expiry", "Status"],
     issued: (l: string) => `Card *${l} issued, awaiting handover`,
@@ -679,7 +673,7 @@ const en: typeof vi = {
     purposeL: "Purpose",
     intlDoc: "Supporting document (tuition notice, medical letter…)",
     intlNote:
-      "Funds are held on submission. Approved: sent via SWIFT; rejected: fully refunded.",
+      "Funds are held on filing. Approved: sent via SWIFT; rejected: refunded.",
     rateChanged:
       "The rate just changed and the quote was updated. Please review and submit again.",
     reqCols: ["Request", "Type", "Details", "Filed by", "Status", ""],
@@ -696,7 +690,7 @@ const en: typeof vi = {
     cicFlag: "Yellow flag: CIC group 2, check carefully",
     newAcc: "New account number",
     title: "Product approvals",
-    sub: "Loans, credit cards, account closures (KS-06) and international transfers (KS-13) filed by tellers. Approve with your 6-digit PIN.",
+    sub: "Loans, credit cards, account closures and international transfers filed by tellers. Approve with your 6-digit PIN.",
     tabs: {
       "": "All",
       LOAN: "Loans",
@@ -706,8 +700,8 @@ const en: typeof vi = {
       INTL: "International",
     },
     status: {
-      PENDING: "Pending",
       "": "All",
+      PENDING: "Pending",
       APPROVED: "Approved",
       REJECTED: "Rejected",
     },
@@ -773,7 +767,7 @@ const en: typeof vi = {
     sub: "Lending rates, credit card rates and the service fee schedule. Every change is a version with an effective date; fixed-rate loans and loans in their fixed period keep their rate. Saving needs an OTP.",
     groups: {
       LOAN: "Lending rates",
-      REF: "Reference rate and floating margin (secured loans after the fixed period: reset every 6 months = reference + margin)",
+      REF: "Reference rate, margin",
       SAV: "Savings",
       CARD: "Credit cards",
       FEE: "Service fees",
@@ -782,10 +776,8 @@ const en: typeof vi = {
     newVal: "New value",
     unit: { PCT_YEAR: "%/yr", PCT: "%", VND: "₫" },
     from: "Effective from",
-    fromHint:
-      "Today up to 6 months ahead. A future date keeps the new value scheduled until then.",
-    fromHint7:
-      "Fees and credit card rates need 7 days' notice: from today + 7 days up to 6 months ahead. New card rates also apply to existing cards.",
+    fromHint: "From today up to 6 months ahead.",
+    fromHint7: "7 days' notice: from today + 7 days up to 6 months ahead.",
     cancelSched: "Cancel scheduled",
     saved: "Fee schedule saved",
     canceled: "Scheduled value cancelled",
@@ -797,6 +789,7 @@ const en: typeof vi = {
     title: "Offers & rewards",
     sub: "Offers shown to customers, DAIVI Rewards earning rules and the redemption catalogue.",
     offers: "Offers",
+    pointsTab: "Reward points",
     newOffer: "New offer",
     offerCols: ["Offer", "Partner", "Period", "Status", ""],
     oSt: {

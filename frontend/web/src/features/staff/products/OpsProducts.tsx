@@ -12,11 +12,19 @@ import { staffCall } from "@/shared/auth/staff";
 import { useP } from "@/shared/i18n/prod";
 import { useR } from "@/shared/i18n/req";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, dmy, srvPg, useFmt } from "@/shared/ui/kit";
+import {
+  PageBar,
+  PageBox,
+  dmy,
+  srvPg,
+  useFmt,
+  useErrToast,
+} from "@/shared/ui/kit";
 import { PinField } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { reqSummary, type CReq } from "./OpsCounter";
 import { toast } from "@/shared/toast";
+import Select from "@/shared/ui/Select";
 
 // Kiểu Sched: một kỳ trả nợ
 type Sched = {
@@ -69,7 +77,7 @@ function Body() {
   const [page, setPage] = useState(1);
   const [d, setD] = useState<{ items: CReq[]; total: number } | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("id");
     if (id) setOpen(Number(id));
@@ -118,11 +126,6 @@ function Body() {
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl">
         <div className="flt" style={{ marginBottom: 12 }}>
           {kinds.map((k) => (
@@ -147,7 +150,7 @@ function Body() {
               placeholder={P.search}
             />
           </label>
-          <select
+          <Select
             className="inp nb-aud"
             style={{ flex: "none", width: 180 }}
             value={status}
@@ -161,7 +164,7 @@ function Body() {
                 {v}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {!d ? (
           <span
@@ -282,7 +285,7 @@ function DetailModal({
   const [act, setAct] = useState<boolean | null>(null);
   const [note, setNote] = useState("");
   const [pin, setPin] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     staffCall<Detail>(`/api/v1/ops/counter-requests/${id}`)
@@ -528,9 +531,7 @@ function DetailModal({
           </button>
         </h3>
         {!r ? (
-          err ? (
-            <Alert>{err}</Alert>
-          ) : (
+          err ? null : (
             <span
               className="dv-sk"
               style={{ width: "100%", height: 260, borderRadius: 12 }}
@@ -626,7 +627,6 @@ function DetailModal({
                     value={pin}
                     onChange={setPin}
                   />
-                  <Alert>{err}</Alert>
                   <div
                     style={{
                       display: "grid",
@@ -653,7 +653,6 @@ function DetailModal({
                   </div>
                 </form>
               ))}
-            {err && act === null && <Alert>{err}</Alert>}
           </>
         )}
       </div>

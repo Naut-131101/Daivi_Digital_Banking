@@ -31,7 +31,7 @@ const vi = {
     balCheck: "Khách có mặt, đã đối chiếu CCCD gốc",
     balBtn: "Xem số dư",
     title: "Tra cứu khách hàng",
-    sub: "Tìm theo họ tên (không cần dấu), số điện thoại, CCCD, số tài khoản hoặc mã CIF. Thông tin nhạy cảm đã được che (GD-07).",
+    sub: "Tìm theo họ tên (không cần dấu), số điện thoại, CCCD, số tài khoản hoặc mã CIF. Thông tin nhạy cảm đã được che.",
     search: "Nhập họ tên, SĐT, CCCD, số tài khoản, CIF…",
     btn: "Tìm",
     min: "Nhập ít nhất 3 ký tự",
@@ -74,8 +74,7 @@ const vi = {
     unlockBtn: "Đề xuất mở khóa",
     pending: "Đang chờ KSV duyệt mở khóa",
     reqTitle: "Đề xuất mở khóa tài khoản",
-    reqSub:
-      "Khách phải có mặt tại quầy với CCCD gốc. Sau khi gửi, Kiểm soát viên duyệt bằng PIN thì tài khoản mở lại.",
+    reqSub: "Khách có mặt tại quầy với CCCD gốc.",
     reason: "Lý do mở khóa",
     reasonPh:
       "Ví dụ: Khách đã tìm lại điện thoại, đến quầy yêu cầu mở khóa, CCCD khớp hồ sơ.",
@@ -94,12 +93,12 @@ const vi = {
   ul: {
     title: "Duyệt mở khóa tài khoản",
     sub: "Yêu cầu do Giao dịch viên lập khi khách đến quầy với CCCD gốc. Duyệt hoặc từ chối bằng PIN 6 số.",
-    tabs: { PENDING: "Chờ duyệt", "": "Tất cả" } as Record<string, string>,
+    tabs: { "": "Tất cả", PENDING: "Chờ duyệt" } as Record<string, string>,
     by: (n: string, t: string) => `${n} đề xuất lúc ${t}`,
     decided: (n: string, t: string) => `${n} xử lý lúc ${t}`,
     approve: "Duyệt mở khóa",
     reject: "Từ chối",
-    note: "Ghi chú",
+    note: "Mật khẩu tạm cố định 24 giờ. Ngưỡng tạm giữ phải lớn hơn ngưỡng cảnh báo.",
     notePh: "Bắt buộc khi từ chối",
     none: "Không có yêu cầu nào.",
     askApprove: (n: string) =>
@@ -166,7 +165,7 @@ const vi = {
   // KS-09
   tl: {
     title: "Giao dịch viên",
-    sub: "Khối lượng và chất lượng thẩm định hồ sơ của từng Giao dịch viên (KS-09). Khóa tài khoản nhân viên do Admin thực hiện.",
+    sub: "Khối lượng và chất lượng thẩm định hồ sơ của từng Giao dịch viên. Khóa tài khoản nhân viên do Admin thực hiện.",
     days: { 7: "7 ngày", 30: "30 ngày", 90: "90 ngày" } as Record<
       number,
       string
@@ -201,7 +200,7 @@ const vi = {
   // KS-10
   lg: {
     title: "Nhật ký Giao dịch viên",
-    sub: "Thao tác của Giao dịch viên: đăng nhập, thẩm định hồ sơ, tra cứu khách, đề xuất mở khóa (KS-10). Chỉ xem.",
+    sub: "Thao tác của Giao dịch viên: đăng nhập, thẩm định hồ sơ, tra cứu khách, đề xuất mở khóa. Chỉ xem.",
     who: "Tất cả Giao dịch viên",
     search: "Tìm theo hành động, tên khách, mã hồ sơ",
     cols: ["Thời gian", "Giao dịch viên", "Hành động", "Chi tiết", "IP"],
@@ -224,7 +223,7 @@ const vi = {
   // KS-08
   al: {
     title: "Cảnh báo bất thường",
-    sub: "Hệ thống chấm điểm rủi ro mỗi lần đăng nhập và chuyển tiền. Điểm từ 70 hoặc tài khoản nhận nghi ngờ thì tạm giữ lệnh chờ Kiểm soát viên (KS-08).",
+    sub: "Hệ thống chấm điểm rủi ro mỗi lần đăng nhập và chuyển tiền. Điểm từ 70 hoặc tài khoản nhận nghi ngờ thì tạm giữ lệnh chờ Kiểm soát viên.",
     tabHolds: "Lệnh tạm giữ",
     tabAlerts: "Cảnh báo 7 ngày",
     hst: {
@@ -267,7 +266,7 @@ const vi = {
   // KS-11
   rp: {
     title: "Báo cáo tổng hợp",
-    sub: "Hồ sơ mở tài khoản theo ngày, tỷ lệ duyệt, thời gian xử lý, yêu cầu mở khóa (KS-11).",
+    sub: "Hồ sơ mở tài khoản theo ngày, tỷ lệ duyệt, thời gian xử lý, yêu cầu mở khóa.",
     from: "Từ ngày",
     to: "Đến ngày",
     ranges: { 7: "7 ngày", 30: "30 ngày", 90: "90 ngày" } as Record<
@@ -315,7 +314,7 @@ const vi = {
       "KN quá hạn",
       "GD tạm giữ",
     ],
-    csv: "Xuất CSV (mở bằng Excel)",
+    csv: "Xuất CSV",
     hours: (h: number) =>
       h < 1 ? `${Math.max(1, Math.round(h * 60))} phút` : `${h} giờ`,
     empty: "Không có hồ sơ nào trong khoảng này.",
@@ -323,7 +322,7 @@ const vi = {
   // AD-11
   ss: {
     title: "Phiên đăng nhập",
-    sub: "Nhân viên đang đăng nhập hệ thống. Buộc đăng xuất ngay khi thấy phiên lạ hoặc nhân viên quên đăng xuất ở máy chung (AD-11).",
+    sub: "Nhân viên đang đăng nhập hệ thống. Buộc đăng xuất ngay khi thấy phiên lạ hoặc nhân viên quên đăng xuất ở máy chung.",
     cols: ["Nhân viên", "Máy", "Đăng nhập lúc", "Hoạt động gần nhất", ""],
     you: "Phiên của bạn",
     kick: "Buộc đăng xuất",
@@ -338,11 +337,11 @@ const vi = {
   // AD-09
   cf: {
     title: "Cấu hình hệ thống",
-    sub: "Tham số bảo mật và hạn mức áp dụng cho toàn hệ thống. Lưu cần OTP và được ghi nhật ký (AD-09).",
+    sub: "Tham số bảo mật và hạn mức áp dụng cho toàn hệ thống. Lưu cần OTP và được ghi nhật ký.",
     groups: {
       sec: "Đăng nhập và phiên",
       money: "Hạn mức và xác thực giao dịch",
-      risk: "Chấm điểm rủi ro (KS-08)",
+      risk: "Chấm điểm rủi ro",
     },
     keys: {
       otp_ttl_seconds: ["Thời hạn mã OTP", "giây"],
@@ -409,7 +408,7 @@ const en: O = {
     balCheck: "Customer present, original ID checked",
     balBtn: "Show balances",
     title: "Customer lookup",
-    sub: "Search by name (accents optional), phone, ID, account number or CIF. Sensitive data is masked (GD-07).",
+    sub: "Search by name (accents optional), phone, ID, account number or CIF. Sensitive data is masked.",
     search: "Name, phone, ID, account number, CIF…",
     btn: "Search",
     min: "Enter at least 3 characters",
@@ -445,8 +444,7 @@ const en: O = {
     unlockBtn: "Request unlock",
     pending: "Unlock awaiting supervisor approval",
     reqTitle: "Request account unlock",
-    reqSub:
-      "The customer must be at the counter with their original ID card. A supervisor approves with their PIN.",
+    reqSub: "The customer is at the counter with the original ID.",
     reason: "Reason",
     reasonPh:
       "e.g. Customer found their phone, came to the branch, ID card matches the record.",
@@ -460,12 +458,12 @@ const en: O = {
   ul: {
     title: "Unlock approvals",
     sub: "Requests created by tellers when customers come with their original ID card. Approve or reject with your 6-digit PIN.",
-    tabs: { PENDING: "Pending", "": "All" },
+    tabs: { "": "All", PENDING: "Pending" },
     by: (n, t) => `Requested by ${n} at ${t}`,
     decided: (n, t) => `Decided by ${n} at ${t}`,
     approve: "Approve unlock",
     reject: "Reject",
-    note: "Note",
+    note: "Temporary passwords last 24 hours. The hold threshold must exceed the alert threshold.",
     notePh: "Required when rejecting",
     none: "No requests.",
     askApprove: (n) =>
@@ -523,7 +521,7 @@ const en: O = {
   },
   tl: {
     title: "Tellers",
-    sub: "Review volume and quality per teller (KS-09). Locking staff accounts is done by the admin.",
+    sub: "Review volume and quality per teller. Locking staff accounts is done by the admin.",
     days: { 7: "7 days", 30: "30 days", 90: "90 days" },
     cols: [
       "Teller",
@@ -554,7 +552,7 @@ const en: O = {
   },
   lg: {
     title: "Teller log",
-    sub: "Teller actions: sign-ins, reviews, customer lookups, unlock requests (KS-10). Read-only.",
+    sub: "Teller actions: sign-ins, reviews, customer lookups, unlock requests. Read-only.",
     who: "All tellers",
     search: "Search action, customer, application",
     cols: ["Time", "Teller", "Action", "Details", "IP"],
@@ -575,7 +573,7 @@ const en: O = {
   },
   al: {
     title: "Risk alerts",
-    sub: "Every sign-in and transfer gets a risk score. A score of 70+ or a suspicious recipient account holds the transfer for a supervisor (KS-08).",
+    sub: "Every sign-in and transfer gets a risk score. A score of 70+ or a suspicious recipient account holds the transfer for a supervisor.",
     tabHolds: "Held transfers",
     tabAlerts: "Alerts (7 days)",
     hst: { PENDING: "Pending", RELEASED: "Released", CANCELLED: "Cancelled" },
@@ -607,7 +605,7 @@ const en: O = {
   },
   rp: {
     title: "Reports",
-    sub: "Account applications per day, approval rate, processing time, unlock requests (KS-11).",
+    sub: "Account applications per day, approval rate, processing time, unlock requests.",
     from: "From",
     to: "To",
     ranges: { 7: "7 days", 30: "30 days", 90: "90 days" },
@@ -652,13 +650,13 @@ const en: O = {
       "Overdue",
       "Held transfers",
     ],
-    csv: "Export CSV (opens in Excel)",
+    csv: "Export CSV",
     hours: (h) => (h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${h} h`),
     empty: "No applications in this range.",
   },
   ss: {
     title: "Sessions",
-    sub: "Staff currently signed in. Force sign-out on unknown sessions or shared computers (AD-11).",
+    sub: "Staff currently signed in. Force sign-out on unknown sessions or shared computers.",
     cols: ["Staff", "Computer", "Signed in", "Last active", ""],
     you: "Your session",
     kick: "Force sign-out",
@@ -671,11 +669,11 @@ const en: O = {
   },
   cf: {
     title: "System settings",
-    sub: "Security and limit parameters for the whole system. Saving requires an OTP and is logged (AD-09).",
+    sub: "Security and limit parameters for the whole system. Saving requires an OTP and is logged.",
     groups: {
       sec: "Sign-in and sessions",
       money: "Limits and transaction verification",
-      risk: "Risk scoring (KS-08)",
+      risk: "Risk scoring",
     },
     keys: {
       otp_ttl_seconds: ["OTP validity", "seconds"],

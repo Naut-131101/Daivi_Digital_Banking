@@ -7,9 +7,16 @@ import Link from "next/link";
 import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, useFmt, usePage } from "@/shared/ui/kit";
+import {
+  PageBar,
+  PageBox,
+  useFmt,
+  usePage,
+  useErrToast,
+} from "@/shared/ui/kit";
 import { PinField } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Tabs from "@/features/staff/layout/Tabs";
 import { toast } from "@/shared/toast";
 import "@/shared/ui/settings.css";
 
@@ -67,24 +74,20 @@ function Body() {
   const [tab, setTab] = useState<"holds" | "alerts">("holds");
   const [pending, setPending] = useState<number | null>(null);
   return (
-    <div className="pnl">
-      <div className="flt" style={{ marginBottom: 14 }}>
-        <button
-          className={tab === "holds" ? "on" : ""}
-          onClick={() => setTab("holds")}
-        >
-          {O.tabHolds}
-          {pending ? ` (${pending})` : ""}
-        </button>
-        <button
-          className={tab === "alerts" ? "on" : ""}
-          onClick={() => setTab("alerts")}
-        >
-          {O.tabAlerts}
-        </button>
+    <>
+      {/* Tab cấp trang giống các trang khác; bộ lọc trạng thái nằm trong khung */}
+      <Tabs
+        items={[
+          ["holds", O.tabHolds + (pending ? ` (${pending})` : "")],
+          ["alerts", O.tabAlerts],
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      <div className="pnl">
+        {tab === "holds" ? <Holds onCount={setPending} /> : <Alerts />}
       </div>
-      {tab === "holds" ? <Holds onCount={setPending} /> : <Alerts />}
-    </div>
+    </>
   );
 }
 
@@ -115,7 +118,7 @@ function Holds({ onCount }: { onCount: (n: number) => void }) {
   const canDecide = me.permissions.includes("hold.decide");
   const [st, setSt] = useState<(typeof HST)[number]>("PENDING");
   const [rows, setRows] = useState<Hold[] | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [open, setOpen] = useState<{
     h: Hold;
     act: "RELEASE" | "CANCEL";
@@ -154,7 +157,6 @@ function Holds({ onCount }: { onCount: (n: number) => void }) {
           </button>
         ))}
       </div>
-      {err && <Alert>{err}</Alert>}
       {!rows ? (
         <span
           className="dv-sk"
@@ -258,7 +260,7 @@ function Decide({
   const [note, setNote] = useState("");
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   // Hàm go: gửi quyết định lên backend; sai PIN thì xóa ô PIN cho nhập lại
   const go = async (e: FormEvent) => {
     e.preventDefault();
@@ -299,7 +301,6 @@ function Decide({
             />
           </label>
           <PinField label={O.pin} len={6} value={pin} onChange={setPin} />
-          {err && <Alert>{err}</Alert>}
           <div
             style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
           >
@@ -329,7 +330,7 @@ function Alerts() {
   const { fail } = useStaff();
   const [rows, setRows] = useState<Al[] | null>(null);
   const [kind, setKind] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   useEffect(() => {
     staffCall<{ items: Al[] }>("/api/v1/ops/alerts")
       .then((r) => setRows(r.items))
@@ -344,7 +345,6 @@ function Alerts() {
 
   return (
     <>
-      {err && <Alert>{err}</Alert>}
       <h3>{rows ? O.count(high, rows.length - high) : "…"}</h3>
       <div className="flt" style={{ margin: "4px 0 14px" }}>
         <button className={!kind ? "on" : ""} onClick={() => setKind("")}>

@@ -25,6 +25,7 @@ import {
   useCountdown,
   useErr,
   useFmt,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { PinField } from "@/shared/ui/settings-kit";
 import { toast } from "@/shared/toast";
@@ -62,12 +63,10 @@ export default function SendForm({
   banks,
   prefill,
   onChanged,
-  onSeeAll,
 }: {
   banks: BanksRes | null;
   prefill: Prefill | null;
   onChanged: () => void;
-  onSeeAll: () => void;
 }) {
   const L = useTr();
   const { lang } = useT();
@@ -93,8 +92,10 @@ export default function SendForm({
   // Bước 2–3
   const [tr, setTr] = useState<TransferRes | null>(null);
   const [otp, setOtp] = useState<OtpInfo | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
+  // Ô tìm trong khung Người thụ hưởng bên phải
+  const [bq, setBq] = useState("");
 
   const loadSide = useCallback(() => {
     call<HomeData>("/api/v1/customer/home")
@@ -400,7 +401,6 @@ export default function SendForm({
             {needFace && rules && (
               <Alert kind="i">{L.needFace(f.money(rules.face_from))}</Alert>
             )}
-            {err && <Alert>{err}</Alert>}
             <button className="b" disabled={!canNext}>
               {L.next}
               <span className="tf-fw">
@@ -468,13 +468,19 @@ export default function SendForm({
             </div>
           )}
         </div>
+        {/* Chốt 10/12: chọn người thụ hưởng ngay ở đây (bỏ mục riêng), bấm là điền sẵn vào form */}
         <div className="pnl tf-quick">
-          <h3>
-            {L.quick}
-            {bens && bens.length > 0 && (
-              <button onClick={onSeeAll}>{L.seeAll}</button>
-            )}
-          </h3>
+          <h3>{L.tabs.ben}</h3>
+          {bens && bens.length > 5 && (
+            <label className="inp tf-qs">
+              <Icon n="search" s={16} />
+              <input
+                value={bq}
+                onChange={(e) => setBq(e.target.value)}
+                placeholder={L.benSearch}
+              />
+            </label>
+          )}
           {!bens ? (
             <span
               className="dv-sk"
@@ -483,31 +489,49 @@ export default function SendForm({
           ) : bens.length === 0 ? (
             <p className="tf-mu">{L.noQuick}</p>
           ) : (
-            bens.slice(0, 5).map((b) => (
-              <button
-                key={b.id}
-                className="tf-qi"
-                disabled={step !== 0}
-                onClick={() => {
-                  setMode("acc");
-                  setBank(b.bank_code);
-                  setAcc(b.account_no);
-                  if (
-                    top.current &&
-                    top.current.getBoundingClientRect().top < 0
-                  )
-                    top.current.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                <BankMark code={b.bank_code} s={34} />
-                <span>
-                  <b>{b.nickname || b.holder_name}</b>
-                  <small>
-                    {b.bank_name} · {b.account_no}
-                  </small>
-                </span>
-              </button>
-            ))
+            <div className="tf-qlist">
+              {bens
+                .filter((b) => {
+                  const k = bq.trim().toLowerCase();
+                  return (
+                    !k ||
+                    [b.nickname, b.holder_name, b.account_no, b.bank_name].some(
+                      (v) => (v ?? "").toLowerCase().includes(k),
+                    )
+                  );
+                })
+                .map((b) => (
+                  <button
+                    key={b.id}
+                    className={
+                      "tf-qi" +
+                      (bank === b.bank_code &&
+                      acc.replace(/\s/g, "") === b.account_no
+                        ? " on"
+                        : "")
+                    }
+                    disabled={step !== 0}
+                    onClick={() => {
+                      setMode("acc");
+                      setBank(b.bank_code);
+                      setAcc(b.account_no);
+                      if (
+                        top.current &&
+                        top.current.getBoundingClientRect().top < 0
+                      )
+                        top.current.scrollIntoView({ behavior: "smooth" });
+                    }}
+                  >
+                    <BankMark code={b.bank_code} s={34} />
+                    <span>
+                      <b>{b.nickname || b.holder_name}</b>
+                      <small>
+                        {b.bank_name} · {b.account_no}
+                      </small>
+                    </span>
+                  </button>
+                ))}
+            </div>
           )}
         </div>
       </aside>
@@ -538,7 +562,7 @@ function Verify({
   const t = tr.transfer;
   const [code, setCode] = useState("");
   const [pin, setPin] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const [expired, setExpired] = useState(false);
   const [sent, setSent] = useState(0);
@@ -762,7 +786,6 @@ function Verify({
               </button>
             </form>
           )}
-          {err && <Alert>{err}</Alert>}
           <button className="b o tf-cancel" onClick={cancel}>
             {L.cancel}
           </button>
@@ -795,7 +818,7 @@ function Receipt({
     ? { ...tr.transfer, hold_reply: "ME" as const }
     : tr.transfer;
   const held = t.status === "HELD";
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const canShare = typeof navigator !== "undefined" && !!navigator.share;
   // Hàm cancel: hủy lệnh đang chờ
   const cancel = async () => {
@@ -856,7 +879,6 @@ function Receipt({
           )}
         </div>
       )}
-      {err && <Alert>{err}</Alert>}
       <div className="st-btns">
         {held ? (
           <button className="b o d" onClick={cancel}>

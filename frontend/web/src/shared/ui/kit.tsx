@@ -12,6 +12,7 @@ import QRCode from "qrcode";
 import Icon, { type IconName } from "./Icon";
 import { api, ApiError } from "@/shared/api/client";
 import { useT } from "@/shared/i18n";
+import { toast } from "@/shared/toast";
 import "./ui.css";
 
 // ---------- Lỗi ----------
@@ -52,17 +53,44 @@ export function Alert({
   );
 }
 
+// Hook useErrToast: dùng thay useState("") cho lỗi của form. Mỗi lần gọi setErr(chữ) thì hiện thông báo nổi
+// góc trên phải (cả khi bấm lại ra đúng lỗi cũ); err vẫn giữ để trang biết đang có lỗi
+export function useErrToast(): [string, (m: string) => void] {
+  const [err, set] = useState("");
+  const setErr = useCallback((m: string) => {
+    set(m);
+    if (m) toast.err(m);
+  }, []);
+  return [err, setErr];
+}
+
 // ---------- Khung trang ----------
 
-// Hook useTheme: trả về hàm đổi giao diện sáng / tối
-function useTheme() {
-  return () => {
-    const h = document.documentElement;
-    const dark = h.dataset.theme
-      ? h.dataset.theme === "dark"
-      : matchMedia("(prefers-color-scheme: dark)").matches;
-    h.dataset.theme = dark ? "light" : "dark";
-  };
+// Biểu tượng mặt trăng / mặt trời, giống nút đổi giao diện ở landing
+const MOON = "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z";
+const SUN =
+  "M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z";
+
+// Hàm isDark: kiểm tra đang dùng giao diện tối không
+function isDark() {
+  const h = document.documentElement;
+  return h.dataset.theme
+    ? h.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+// Hook useTheme: trả về [đang tối không, hàm đổi giao diện sáng / tối]
+function useTheme(): [boolean, () => void] {
+  const [dark, setDark] = useState(false);
+  useEffect(() => setDark(isDark()), []);
+  return [
+    dark,
+    () => {
+      const next = !isDark();
+      document.documentElement.dataset.theme = next ? "dark" : "light";
+      setDark(next);
+    },
+  ];
 }
 
 // Component TopBar: thanh trên cùng của trang (logo, bước, nút đổi giao diện)
@@ -76,7 +104,7 @@ export function TopBar({
   staff?: boolean;
 }) {
   const { t, lang, setLang } = useT();
-  const toggle = useTheme();
+  const [dark, toggle] = useTheme();
   return (
     <header className="top">
       <a className="logo" href="/" aria-label={t.ui.shell.home}>
@@ -106,11 +134,22 @@ export function TopBar({
         aria-label={t.ui.shell.theme}
         onClick={toggle}
       >
-        <Icon n="spark" s={15} />
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={dark ? SUN : MOON} />
+        </svg>
       </button>
-      <a className="chip" href="tel:1900xxxx">
+      <a className="chip" href="tel:1900xxxx" aria-label={t.ui.shell.support}>
         <Icon n="call" s={15} />
-        <span className="t">{t.ui.shell.support}</span>
+        <span className="t">1900 xxxx</span>
       </a>
       {extra}
     </header>
@@ -188,7 +227,6 @@ export function Shell({
       </main>
       <footer className="foot">
         <span>© 2026 DAIVI Digital Banking System.</span>
-        <span>Hotline 1900 xxxx</span>
       </footer>
     </div>
   );
@@ -276,6 +314,7 @@ export function PasswordField(
     <Field
       {...p}
       icon="lock"
+      placeholder={p.placeholder ?? t.ui.f.passwordPh}
       type={show ? "text" : "password"}
       autoComplete={p.autoComplete ?? "current-password"}
       right={
@@ -285,7 +324,7 @@ export function PasswordField(
           aria-label={show ? t.ui.f.hide : t.ui.f.show}
           onClick={() => setShow(!show)}
         >
-          <Icon n="eye" s={18} />
+          <Icon n={show ? "eye" : "eyeoff"} s={18} />
         </button>
       }
     />

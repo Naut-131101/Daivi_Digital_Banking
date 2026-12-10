@@ -5,7 +5,13 @@ import Link from "next/link";
 import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
 import Avatar from "@/shared/ui/Avatar";
-import { Alert, PageBar, PageBox, useFmt, usePage } from "@/shared/ui/kit";
+import {
+  PageBar,
+  PageBox,
+  useFmt,
+  usePage,
+  useErrToast,
+} from "@/shared/ui/kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 
 // Kiểu T: một GDV và số liệu
@@ -49,7 +55,7 @@ function Body() {
   const { fail } = useStaff();
   const [days, setDays] = useState(30);
   const [rows, setRows] = useState<T[] | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     setRows(null);
     staffCall<{ items: T[] }>("/api/v1/ops/tellers?days=" + days)
@@ -67,7 +73,6 @@ function Body() {
 
   return (
     <div className="pnl">
-      {err && <Alert>{err}</Alert>}
       <div className="flt" style={{ marginBottom: 14 }}>
         {[7, 30, 90].map((d) => (
           <button
@@ -203,7 +208,6 @@ function Body() {
             </div>
           </PageBox>
           <PageBar pg={pg} />
-          <p className="dw-note">{O.avgNote}</p>
         </>
       )}
     </div>

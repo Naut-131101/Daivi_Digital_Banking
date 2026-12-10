@@ -46,9 +46,9 @@ func (sv *Service) DoEmergencyLock(c *models.Customer, from, ref string, ci shar
 	// Bước 3: ghi nhật ký và nhắn tin hướng dẫn ra quầy
 	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", c.ID, "EMERGENCY_LOCK", ref, map[string]any{"from": from, "held_refunded": len(held)}, ci.IP, ci.UA)
 	integrations.SendSMS(c.Phone, "DAIVI: Tai khoan da duoc khoa khan cap theo yeu cau. Mang CCCD goc den quay giao dich de mo lai. Hotline 1900 xxxx.")
-	msg := "Tài khoản đã được khóa. Mang CCCD gốc đến quầy giao dịch để mở lại."
+	msg := "Mang CCCD gốc đến quầy giao dịch để mở lại."
 	if len(held) > 0 {
-		msg = "Tài khoản đã được khóa và các lệnh đang tạm giữ đã được hoàn tiền. Mang CCCD gốc đến quầy giao dịch để mở lại."
+		msg = "Các lệnh đang tạm giữ đã được hoàn tiền. Mang CCCD gốc đến quầy giao dịch để mở lại."
 	}
 	return map[string]any{"status": models.StatusLocked, "message": msg, "held_refunded": len(held)}, nil
 }

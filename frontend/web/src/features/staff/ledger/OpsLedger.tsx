@@ -6,11 +6,21 @@ import { getStaff, staffCall } from "@/shared/auth/staff";
 import { useL } from "@/shared/i18n/ledger";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, dmy, srvPg, useFmt } from "@/shared/ui/kit";
+import {
+  Alert,
+  PageBar,
+  PageBox,
+  dmy,
+  srvPg,
+  useFmt,
+  useErrToast,
+} from "@/shared/ui/kit";
 import { PinField } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Tabs from "@/features/staff/layout/Tabs";
 import "@/shared/ui/settings.css";
 import { toast } from "@/shared/toast";
+import Select from "@/shared/ui/Select";
 
 // Kiểu GL: một tài khoản sổ cái
 export type GL = {
@@ -99,12 +109,14 @@ function Body() {
   const { lang } = useT();
   const { fail } = useStaff();
   const [date, setDate] = useState(todayVN());
+  // Chia 3 tab cho gọn: Đối soát (kiểm tra + bảng cân đối) / Bút toán trong ngày / Chờ đối soát
+  const [tab, setTab] = useState<"check" | "entries" | "recon">("check");
   const [gl, setGl] = useState("");
   const [q, setQ] = useState("");
   const [kw, setKw] = useState("");
   const [page, setPage] = useState(1);
   const [d, setD] = useState<Day | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [closing, setClosing] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -203,11 +215,6 @@ function Body() {
           </button>
         )}
       </div>
-      {err && (
-        <div style={{ margin: "14px 0" }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       {!d ? (
         <span
           className="dv-sk"
@@ -243,183 +250,207 @@ function Body() {
               </small>
             </div>
           </div>
-          <div className="lg-grid">
-            <div className="pnl">
-              <h3>{L.checkTitle}</h3>
-              <div className="lg-checks">
-                {d.checks.map((c) => (
-                  <div key={c.code} className={c.ok ? "ok" : "bad"}>
-                    <i>
-                      <Icon n={c.ok ? "check" : "alert"} s={16} />
-                    </i>
-                    <div>
-                      <b>{L.checks[c.code]}</b>
-                      {!c.ok && c.amount !== 0 && (
-                        <small>
-                          {L.diff}: {f.money(Math.abs(c.amount))}
-                        </small>
-                      )}
-                      {!c.ok &&
-                        Array.isArray(c.items) &&
-                        c.items.length > 0 && (
+          <Tabs
+            items={[
+              ["check", L.checkTitle],
+              ["entries", L.entries],
+              ...((d.recon_pending?.length ?? 0) > 0
+                ? [
+                    ["recon", L.reconTitle(d.recon_pending!.length)] as [
+                      "recon",
+                      string,
+                    ],
+                  ]
+                : []),
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+          {tab === "check" && (
+            <div className="lg-grid">
+              <div className="pnl">
+                <h3>{L.checkTitle}</h3>
+                <div className="lg-checks">
+                  {d.checks.map((c) => (
+                    <div key={c.code} className={c.ok ? "ok" : "bad"}>
+                      <i>
+                        <Icon n={c.ok ? "check" : "alert"} s={16} />
+                      </i>
+                      <div>
+                        <b>{L.checks[c.code]}</b>
+                        {!c.ok && c.amount !== 0 && (
                           <small>
-                            {c.code === "SUBLEDGER"
-                              ? (
-                                  c.items as {
-                                    account_no: string;
-                                    balance: number;
-                                    ledger: number;
-                                  }[]
-                                )
-                                  .slice(0, 3)
-                                  .map((m) =>
-                                    L.mm(
-                                      m.account_no,
-                                      f.money(m.balance),
-                                      f.money(m.ledger),
-                                    ),
-                                  )
-                                  .join(" · ")
-                              : (c.items as string[]).slice(0, 5).join(", ")}
+                            {L.diff}: {f.money(Math.abs(c.amount))}
                           </small>
                         )}
+                        {!c.ok &&
+                          Array.isArray(c.items) &&
+                          c.items.length > 0 && (
+                            <small>
+                              {c.code === "SUBLEDGER"
+                                ? (
+                                    c.items as {
+                                      account_no: string;
+                                      balance: number;
+                                      ledger: number;
+                                    }[]
+                                  )
+                                    .slice(0, 3)
+                                    .map((m) =>
+                                      L.mm(
+                                        m.account_no,
+                                        f.money(m.balance),
+                                        f.money(m.ledger),
+                                      ),
+                                    )
+                                    .join(" · ")
+                                : (c.items as string[]).slice(0, 5).join(", ")}
+                            </small>
+                          )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                {d.closing?.note && (
+                  <p className="dw-note">“{d.closing.note}”</p>
+                )}
               </div>
-              {d.closing?.note && <p className="dw-note">“{d.closing.note}”</p>}
-            </div>
-            <div className="pnl">
-              <h3>
-                {L.tb} · {dmy(d.date)}
-              </h3>
-              <div className="scroll">
-                <table className="tbl ro lg-tb">
-                  <thead>
-                    <tr>
-                      {L.cols.map((c, i) => (
-                        <th key={i}>{c}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {d.trial.map((r) => (
-                      <tr
-                        key={r.code}
-                        className={gl === r.code ? "on" : ""}
-                        onClick={() => {
-                          setGl(gl === r.code ? "" : r.code);
-                          setPage(1);
-                        }}
-                        style={{ cursor: "pointer" }}
-                      >
-                        <td>
-                          <b>{r.code}</b>
-                        </td>
-                        <td>{name(r.code)}</td>
-                        <td>
-                          {
-                            X.kind[
-                              d.accounts.find((a) => a.code === r.code)?.kind ??
-                                ""
-                            ]
-                          }
-                        </td>
-                        <td>{bal(r.opening)}</td>
-                        <td>{r.debit ? f.num(r.debit) : "—"}</td>
-                        <td>{r.credit ? f.num(r.credit) : "—"}</td>
-                        <td>
-                          <b>{bal(r.closing)}</b>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td colSpan={4}>
-                        <b>{L.sum}</b>
-                      </td>
-                      <td>
-                        <b>{f.num(d.total_debit)}</b>
-                      </td>
-                      <td>
-                        <b>{f.num(d.total_credit)}</b>
-                      </td>
-                      <td />
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </div>
-          </div>
-          <div className="pnl" style={{ marginTop: 16 }}>
-            <h3>{L.entries}</h3>
-            <div className="tbar">
-              <label className="inp">
-                <Icon n="search" s={18} />
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder={L.search}
-                />
-              </label>
-              <select
-                className="inp nb-aud"
-                style={{ flex: "none", width: 260 }}
-                value={gl}
-                onChange={(e) => {
-                  setGl(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">{L.allGl}</option>
-                {d.accounts.map((a) => (
-                  <option key={a.code} value={a.code}>
-                    {a.code} · {lang === "en" ? a.name_en : a.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {d.entries.length === 0 ? (
-              <div className="empty">{L.none}</div>
-            ) : (
-              <>
-                <PageBox multi={d.total > 10} resetKey={date + gl + kw}>
-                  <div className="scroll">
-                    <table className="tbl ro">
-                      <thead>
-                        <tr>
-                          {L.ecols.map((c, i) => (
-                            <th key={i}>{c}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {d.entries.map((l) => (
-                          <tr key={l.id}>
-                            <td>{f.time(l.posted_at)}</td>
-                            <td>
-                              {l.entry_no}
-                              <small>{X.src[l.source]}</small>
-                            </td>
-                            <td>{l.gl_code}</td>
-                            <td>{l.account_no ?? "—"}</td>
-                            <td>{l.debit ? f.num(l.debit) : ""}</td>
-                            <td>{l.credit ? f.num(l.credit) : ""}</td>
-                            <td className="q-sum">{l.description}</td>
-                          </tr>
+              <div className="pnl">
+                <h3>
+                  {L.tb} · {dmy(d.date)}
+                </h3>
+                <div className="scroll">
+                  <table className="tbl ro lg-tb">
+                    <thead>
+                      <tr>
+                        {L.cols.map((c, i) => (
+                          <th key={i}>{c}</th>
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </PageBox>
-                <PageBar pg={srvPg(page, setPage, d.total, d.entries.length)} />
-              </>
-            )}
-          </div>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.trial.map((r) => (
+                        <tr
+                          key={r.code}
+                          className={gl === r.code ? "on" : ""}
+                          onClick={() => {
+                            setGl(gl === r.code ? "" : r.code);
+                            setPage(1);
+                          }}
+                          style={{ cursor: "pointer" }}
+                        >
+                          <td>
+                            <b>{r.code}</b>
+                          </td>
+                          <td>{name(r.code)}</td>
+                          <td>
+                            {
+                              X.kind[
+                                d.accounts.find((a) => a.code === r.code)
+                                  ?.kind ?? ""
+                              ]
+                            }
+                          </td>
+                          <td>{bal(r.opening)}</td>
+                          <td>{r.debit ? f.num(r.debit) : "—"}</td>
+                          <td>{r.credit ? f.num(r.credit) : "—"}</td>
+                          <td>
+                            <b>{bal(r.closing)}</b>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td colSpan={4}>
+                          <b>{L.sum}</b>
+                        </td>
+                        <td>
+                          <b>{f.num(d.total_debit)}</b>
+                        </td>
+                        <td>
+                          <b>{f.num(d.total_credit)}</b>
+                        </td>
+                        <td />
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+          {tab === "entries" && (
+            <div className="pnl">
+              <h3>{L.entries}</h3>
+              <div className="tbar">
+                <label className="inp">
+                  <Icon n="search" s={18} />
+                  <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder={L.search}
+                  />
+                </label>
+                <Select
+                  className="inp nb-aud"
+                  style={{ flex: "none", width: 260 }}
+                  value={gl}
+                  onChange={(e) => {
+                    setGl(e.target.value);
+                    setPage(1);
+                  }}
+                >
+                  <option value="">{L.allGl}</option>
+                  {d.accounts.map((a) => (
+                    <option key={a.code} value={a.code}>
+                      {a.code} · {lang === "en" ? a.name_en : a.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              {d.entries.length === 0 ? (
+                <div className="empty">{L.none}</div>
+              ) : (
+                <>
+                  <PageBox multi={d.total > 10} resetKey={date + gl + kw}>
+                    <div className="scroll">
+                      <table className="tbl ro">
+                        <thead>
+                          <tr>
+                            {L.ecols.map((c, i) => (
+                              <th key={i}>{c}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {d.entries.map((l) => (
+                            <tr key={l.id}>
+                              <td>{f.time(l.posted_at)}</td>
+                              <td>
+                                {l.entry_no}
+                                <small>{X.src[l.source]}</small>
+                              </td>
+                              <td>{l.gl_code}</td>
+                              <td>{l.account_no ?? "—"}</td>
+                              <td>{l.debit ? f.num(l.debit) : ""}</td>
+                              <td>{l.credit ? f.num(l.credit) : ""}</td>
+                              <td className="q-sum">{l.description}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </PageBox>
+                  <PageBar
+                    pg={srvPg(page, setPage, d.total, d.entries.length)}
+                  />
+                </>
+              )}
+            </div>
+          )}
         </>
       )}
-      {d && (d.recon_pending?.length ?? 0) > 0 && (
+      {d && tab === "recon" && (d.recon_pending?.length ?? 0) > 0 && (
         <ReconList items={d.recon_pending!} onDone={load} />
       )}
       {closing && d && (
@@ -452,7 +483,7 @@ function CloseModal({
   const { fail } = useStaff();
   const [note, setNote] = useState("");
   const [pin, setPin] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm go: gửi yêu cầu khóa sổ
   const go = async (e: FormEvent) => {
@@ -496,7 +527,6 @@ function CloseModal({
             />
           </label>
           <PinField label={L.pin} len={6} value={pin} onChange={setPin} />
-          <Alert>{err}</Alert>
           <div
             style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
           >
@@ -522,7 +552,7 @@ function ReconList({ items, onDone }: { items: Recon[]; onDone: () => void }) {
   const [open, setOpen] = useState<Recon | null>(null);
   const [code, setCode] = useState("");
   const [pin, setPin] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   // Hàm go: gửi mã đề xuất điều chỉnh để đóng khoản chờ
   const go = async (e: FormEvent) => {
     e.preventDefault();
@@ -543,11 +573,8 @@ function ReconList({ items, onDone }: { items: Recon[]; onDone: () => void }) {
     }
   };
   return (
-    <div className="pnl" style={{ marginTop: 16 }}>
+    <div className="pnl">
       <h3>{L.reconTitle(items.length)}</h3>
-      <p className="dw-note" style={{ marginTop: 0 }}>
-        {L.reconSub}
-      </p>
       <div className="scroll">
         <table className="tbl ro">
           <thead>
@@ -613,7 +640,6 @@ function ReconList({ items, onDone }: { items: Recon[]; onDone: () => void }) {
               onChange={setPin}
               autoFocus={false}
             />
-            {err && <Alert>{err}</Alert>}
             <button className="b" disabled={!code || pin.length < 6}>
               {L.reconResolve}
             </button>

@@ -7,8 +7,9 @@ import { staffCall } from "@/shared/auth/staff";
 import { useR } from "@/shared/i18n/req";
 import { useP } from "@/shared/i18n/prod";
 import Icon, { type IconName } from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, srvPg, useFmt } from "@/shared/ui/kit";
+import { PageBar, PageBox, srvPg, useFmt, useErrToast } from "@/shared/ui/kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Select from "@/shared/ui/Select";
 
 // Kiểu Item: một việc đang chờ duyệt
 type Item = {
@@ -78,7 +79,7 @@ function Body() {
   const [kw, setKw] = useState("");
   const [page, setPage] = useState(1);
   const [d, setD] = useState<Res | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   useEffect(() => {
     const t = setTimeout(() => {
       setKw(q.trim());
@@ -150,26 +151,26 @@ function Body() {
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl">
         <div className="flt" style={{ marginBottom: 12 }}>
-          {Object.entries(Q.kinds).map(([k, v]) => (
-            <button
-              key={k}
-              className={kind === k ? "on" : ""}
-              onClick={() => {
-                setKind(k);
-                setPage(1);
-              }}
-            >
-              {v}
-              <em className="q-n">{k ? (d?.counts[k] ?? 0) : (d?.all ?? 0)}</em>
-            </button>
-          ))}
+          {/* Chỉ hiện tab loại việc đang có hồ sơ chờ (và tab đang chọn) cho gọn, "Tất cả" luôn hiện */}
+          {Object.entries(Q.kinds)
+            .filter(([k]) => !k || k === kind || (d?.counts[k] ?? 0) > 0)
+            .map(([k, v]) => (
+              <button
+                key={k}
+                className={kind === k ? "on" : ""}
+                onClick={() => {
+                  setKind(k);
+                  setPage(1);
+                }}
+              >
+                {v}
+                <em className="q-n">
+                  {k ? (d?.counts[k] ?? 0) : (d?.all ?? 0)}
+                </em>
+              </button>
+            ))}
         </div>
         <div className="tbar">
           <label className="inp">
@@ -180,7 +181,7 @@ function Body() {
               placeholder={Q.search}
             />
           </label>
-          <select
+          <Select
             className="inp nb-aud"
             style={{ flex: "none", width: 220 }}
             value={sort}
@@ -194,7 +195,7 @@ function Body() {
                 {v}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {!d ? (
           <span

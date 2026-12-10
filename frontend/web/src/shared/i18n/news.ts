@@ -39,8 +39,7 @@ const vi = {
   // hộp đăng / sửa
   newTitle: "Đăng tin cho nhân viên",
   editTitle: "Sửa tin",
-  formSub:
-    "Tin hiện trên trang Tổng quan, Bảng tin và chuông thông báo của nhân viên được chọn.",
+  formSub: "Hiện ở Tổng quan, Bảng tin và chuông thông báo.",
   fTitle: "Tiêu đề",
   fTitlePh: "Ví dụ: Bảo trì hệ thống 23:00 ngày 30/11",
   fBody: "Nội dung (không bắt buộc)",
@@ -96,8 +95,7 @@ const en: typeof vi = {
   pageInfo: (a, b, n) => `Showing ${a}–${b} of ${n} posts`,
   newTitle: "Post to staff",
   editTitle: "Edit post",
-  formSub:
-    "Shown on the dashboard, bulletin page and notification bell of the selected staff.",
+  formSub: "Shown on the dashboard, bulletin and notification bell.",
   fTitle: "Title",
   fTitlePh: "e.g. System maintenance 23:00 on 30/11",
   fBody: "Content (optional)",

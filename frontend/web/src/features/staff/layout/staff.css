@@ -2187,3 +2187,238 @@
   border-radius: 999px;
   font-size: 14px;
 }
+
+/* Thanh tab đầu trang (Tabs.tsx): nằm trên các khung, cách khung bên dưới một chút */
+.ux .sx-tabs {
+  margin-bottom: 14px;
+}
+.ux .sx-tabs button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* Trang Quỹ: 2 cột bằng nhau (thông tin, quy tắc | lịch sử NAV) */
+.ux .fd-cols {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+/* Trang Vai trò: quyền chia 2 cột */
+.ux .perm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+}
+.ux .perm-grid .perm {
+  padding: 10px 4px;
+  border-top: 0;
+  border-bottom: 1px solid var(--bd);
+}
+@media (max-width: 900px) {
+  .ux .perm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Sổ cái: bảng cân đối dài thì cuộn bên trong khung, trang không bị dài */
+.ux .lg-grid .scroll {
+  max-height: max(280px, calc(100vh - 500px));
+  overflow: auto;
+}
+/* Bảng ở trang nhân viên: dòng thấp hơn để 1 trang 10 dòng không phải cuộn nhiều */
+.ux.sx .tbl td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+/* Hàng tab bên trái + bộ lọc bên phải trên cùng 1 dòng */
+.ux .row-lr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+/* ---------- Trang Tổng quan nhân viên (DashBoards.tsx) ---------- */
+.ux .db-grid {
+  display: grid;
+  /* Lưới 6 phần: hẹp = 2, rộng = 4, nửa hàng = 3, cả hàng = 6 */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 18px;
+  /* Các khung cùng hàng cao bằng nhau, không để khoảng trống lởm chởm */
+  align-items: stretch;
+}
+.ux .db-box {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.ux .db-box > .empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 18px 0;
+}
+.ux .db-rows {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.ux .db-chart {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.ux .db-chart .db-bars {
+  flex: 1;
+}
+.ux .db-box.s2 {
+  grid-column: span 4;
+}
+.ux .db-box.s3 {
+  grid-column: span 6;
+}
+.ux .db-box.sh {
+  grid-column: span 3;
+}
+.ux .db-box h3 a {
+  font-size: 12.5px;
+}
+.ux .db-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ux .db-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--bd);
+}
+.ux .db-list li:last-child {
+  border-bottom: 0;
+}
+.ux .db-list li > div {
+  min-width: 0;
+}
+.ux .db-list b {
+  display: block;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ux .db-list small {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.ux .db-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-height: 170px;
+  padding: 18px 4px 0;
+}
+.ux .db-bars > div {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  padding-bottom: 22px;
+}
+.ux .db-bars i {
+  display: block;
+  width: 40%;
+  min-height: 2px;
+  border-radius: 6px 6px 0 0;
+  background: var(--pr);
+}
+.ux .db-bars i.ok,
+.ux .db-legend i.ok {
+  background: var(--ok);
+}
+.ux .db-bars em {
+  position: absolute;
+  top: -18px;
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--mu);
+}
+.ux .db-bars small {
+  position: absolute;
+  bottom: 0;
+  font-size: 11.5px;
+  color: var(--mu);
+}
+.ux .db-legend {
+  display: flex;
+  gap: 18px;
+  font-size: 12px;
+  color: var(--mu);
+  margin-top: 8px;
+}
+.ux .db-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--pr);
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.ux .db-funds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ux .db-funds > div {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.ux .db-funds small,
+.ux .db-funds span {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+}
+.ux .db-funds b {
+  display: block;
+  font-size: 18px;
+  margin: 4px 0;
+}
+@media (max-width: 1100px) {
+  .ux .db-box,
+  .ux .db-box.s2,
+  .ux .db-box.sh {
+    grid-column: span 3;
+  }
+}
+/* Ô số nhỏ xếp ngang (khung Lãi suất & tỷ giá rộng hết hàng) */
+.ux .db-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.ux .db-cells > div {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.ux .db-cells small,
+.ux .db-cells span {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+}
+.ux .db-cells b {
+  display: block;
+  font-size: 17px;
+  margin-top: 2px;
+}

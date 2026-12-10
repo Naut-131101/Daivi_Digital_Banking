@@ -22,11 +22,13 @@ import {
   srvPg,
   usePage,
   useFmt,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { PinField, fieldErrors } from "@/shared/ui/settings-kit";
 import { shrinkImage } from "./CounterServices";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { toast } from "@/shared/toast";
+import Select from "@/shared/ui/Select";
 
 // Các kiểu dữ liệu của quầy sản phẩm (giống dữ liệu backend trả về)
 type Cust = {
@@ -151,7 +153,7 @@ function Body() {
   const [d, setD] = useState<Products | null>(null);
   const [acc, setAcc] = useState("");
   const [tab, setTab] = useState<Tab>("sav");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -214,7 +216,6 @@ function Body() {
             {C.find}
           </button>
         </form>
-        {err && <Alert>{err}</Alert>}
         {cid && !d && !err ? (
           <span
             className="dv-sk"
@@ -260,11 +261,6 @@ function Body() {
   const a = d.accounts.find((x) => x.account_no === acc);
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl ct-head">
         <div>
           <b>{d.customer.full_name}</b>
@@ -274,7 +270,7 @@ function Body() {
         </div>
         <label className="fl">
           <span>{C.acc}</span>
-          <select
+          <Select
             className="inp"
             value={acc}
             onChange={(e) => setAcc(e.target.value)}
@@ -289,7 +285,7 @@ function Body() {
                 {x.status === "ACTIVE" ? f.money(x.balance) : X.st.CANCELLED}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <button
           className="b o s"
@@ -344,7 +340,7 @@ function Body() {
 function useForm() {
   const { fail } = useStaff();
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm run: chạy việc gọi API, bắt lỗi và lỗi theo ô
   const run = async (fn: () => Promise<void>) => {
@@ -497,9 +493,6 @@ function Foot({
           autoFocus={false}
         />
       )}
-      {err && (!Object.keys(fe).length || fe.id_checked) && (
-        <Alert>{err}</Alert>
-      )}
       <button
         className="b"
         disabled={busy || !checked || (needPin && (pin ?? "").length < 6)}
@@ -575,7 +568,7 @@ function SavingsTab({
         <div className="sx-2">
           <label className="fl">
             <span>{C.term}</span>
-            <select
+            <Select
               className="inp"
               value={term}
               onChange={(e) => setTerm(Number(e.target.value))}
@@ -585,7 +578,7 @@ function SavingsTab({
                   {C.months(r.term_months)} · {f.num(r.rate, 2)}%
                 </option>
               ))}
-            </select>
+            </Select>
             {F.bad("term_months")}
           </label>
           <div className="fl">
@@ -600,7 +593,7 @@ function SavingsTab({
         </div>
         <label className="fl">
           <span>{C.instr}</span>
-          <select
+          <Select
             className="inp"
             value={instr}
             onChange={(e) => setInstr(e.target.value)}
@@ -610,7 +603,7 @@ function SavingsTab({
                 {v}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <Foot
           checked={checked}
@@ -766,9 +759,6 @@ function SettleModal({
           />
         ) : (
           <>
-            <p className="dw-note" style={{ margin: 0 }}>
-              {p.mature ? C.mature : C.early}
-            </p>
             <div className="ct-sum">
               <span>{C.principal}</span>
               <b>{f.money(p.principal)}</b>
@@ -825,7 +815,6 @@ function LoanTab({
   const [checked, setChecked] = useState(false);
   const [method, setMethod] = useState("EQUAL"); // chốt 28/11: gốc đều hoặc gốc tăng dần 10 / 15 / 20% mỗi năm
   const [pin, setPin] = useState("");
-  const rate = d.prices[product] ?? 0;
   const activeSav = d.savings.filter((s) => s.status === "ACTIVE");
   const savPick = activeSav.find((s) => s.code === sav);
   const amt = digits(amount),
@@ -961,22 +950,19 @@ function LoanTab({
             </label>
           ))}
         </div>
-        <p className="dw-note" style={{ margin: 0 }}>
-          {C.loanRate(f.num(rate, 2))}
-        </p>
         {product === "LOAN_THE_CHAP" ? (
           <>
             <div className="sx-2">
               <label className="fl">
                 <span>{C.colType}</span>
-                <select
+                <Select
                   className="inp"
                   value={colType}
                   onChange={(e) => setColType(e.target.value)}
                 >
                   <option value="NHA_DAT">{X.colType.NHA_DAT}</option>
                   <option value="O_TO">{X.colType.O_TO}</option>
-                </select>
+                </Select>
               </label>
               <Money
                 label={C.colValue}
@@ -1014,7 +1000,7 @@ function LoanTab({
         ) : (
           <label className="fl">
             <span>{C.savCode}</span>
-            <select
+            <Select
               className={
                 "inp" + (F.fe["collateral.savings_code"] ? " err" : "")
               }
@@ -1027,7 +1013,7 @@ function LoanTab({
                   {s.code} · {f.money(s.principal)} · {dmy(s.maturity_date)}
                 </option>
               ))}
-            </select>
+            </Select>
             {F.bad("collateral.savings_code")}
           </label>
         )}
@@ -1045,7 +1031,7 @@ function LoanTab({
           />
           <label className="fl">
             <span>{C.methodL}</span>
-            <select
+            <Select
               className="inp"
               value={method}
               onChange={(e) => setMethod(e.target.value)}
@@ -1055,7 +1041,7 @@ function LoanTab({
                   {C.method[m]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         <div className="sx-2">
@@ -1345,7 +1331,7 @@ function CardTab({
             <div className="sx-2">
               <label className="fl">
                 <span>{C.cardProduct}</span>
-                <select
+                <Select
                   className="inp"
                   value={product}
                   onChange={(e) => {
@@ -1355,11 +1341,11 @@ function CardTab({
                 >
                   <option value="DEBIT">{X.product.DEBIT}</option>
                   <option value="CREDIT">{X.product.CREDIT}</option>
-                </select>
+                </Select>
               </label>
               <label className="fl">
                 <span>{C.tierL}</span>
-                <select
+                <Select
                   className="inp"
                   value={tier}
                   onChange={(e) => setTier(e.target.value)}
@@ -1373,7 +1359,7 @@ function CardTab({
                       {X.tier[k] ?? k}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {F.bad("tier")}
               </label>
             </div>
@@ -1408,14 +1394,6 @@ function CardTab({
                 />
               </div>
             )}
-            <p className="dw-note" style={{ margin: 0 }}>
-              {credit ? C.creditNote : C.debitNote}
-            </p>
-            {credit && (
-              <p className="dw-note" style={{ margin: 0 }}>
-                {C.tierRule[tier]}
-              </p>
-            )}
             {credit && (
               <DocPick
                 label={X.doc}
@@ -1429,7 +1407,7 @@ function CardTab({
           <>
             <label className="fl">
               <span>{C.oldCard}</span>
-              <select
+              <Select
                 className={"inp" + (F.fe.old_card_id ? " err" : "")}
                 value={old}
                 onChange={(e) => setOld(e.target.value)}
@@ -1442,12 +1420,12 @@ function CardTab({
                     {X.cardSt[c.status] ?? c.status}
                   </option>
                 ))}
-              </select>
+              </Select>
               {F.bad("old_card_id")}
             </label>
             <label className="fl">
               <span>{C.reason}</span>
-              <select
+              <Select
                 className="inp"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
@@ -1457,7 +1435,7 @@ function CardTab({
                     {v}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </>
         )}
@@ -1543,7 +1521,7 @@ function Deliverables({
   const C = X.ct;
   const { fail } = useStaff();
   const [checked, setChecked] = useState<Record<number, boolean>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const list = d.requests.filter(
     (r) => r.kind === "CARD" && r.status === "APPROVED" && !r.delivered_at,
   );
@@ -1588,7 +1566,6 @@ function Deliverables({
           </button>
         </div>
       ))}
-      {err && <Alert>{err}</Alert>}
     </div>
   );
 }
@@ -1825,9 +1802,6 @@ function AccTab({ d, onDone }: { d: Products; onDone: (m: string) => void }) {
   return (
     <form className="pnl cu-form" onSubmit={send} style={{ maxWidth: 640 }}>
       <h3>{C.accTitle}</h3>
-      <p className="dw-note" style={{ margin: 0 }}>
-        {C.accNote}
-      </p>
       <div className="cs-docs adj-dir">
         {["RANDOM", "PICK"].map((k) => (
           <label key={k} className={choice === k ? "on" : ""}>
@@ -2036,15 +2010,12 @@ function IntlTab({
   return (
     <form className="pnl cu-form" onSubmit={send}>
       <h3>{C.intlTitle}</h3>
-      <p className="dw-note" style={{ margin: 0 }}>
-        {C.intlNote}
-      </p>
       <div className="g2" style={{ gap: 16 }}>
         <div className="cu-form">
           <div className="sx-2">
             <label className="fl">
               <span>{C.cur}</span>
-              <select
+              <Select
                 className="inp"
                 value={cur}
                 onChange={(e) => setCur(e.target.value)}
@@ -2052,7 +2023,7 @@ function IntlTab({
                 {d.fx.map((x) => (
                   <option key={x.currency}>{x.currency}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="fl">
               <span>{C.fxAmount}</span>
@@ -2087,7 +2058,7 @@ function IntlTab({
           </div>
           <label className="fl">
             <span>{C.purposeL}</span>
-            <select
+            <Select
               className={"inp" + (F.fe.purpose ? " err" : "")}
               value={v.purpose}
               onChange={set("purpose")}
@@ -2097,7 +2068,7 @@ function IntlTab({
                   {l}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <div className="fl">
             <span>{C.chargeL}</span>
@@ -2114,9 +2085,6 @@ function IntlTab({
               ))}
             </div>
           </div>
-          <p className="dw-note" style={{ margin: 0 }}>
-            {yearly ? C.limitYear : C.limitDoc}
-          </p>
           {!yearly && (
             <div className="sx-2">
               {inp("doc_no", C.docNo, 40)}
@@ -2162,7 +2130,7 @@ function IntlTab({
             {inp("beneficiary_bank", C.benBank)}
             <label className="fl">
               <span>{C.country}</span>
-              <select
+              <Select
                 className={"inp" + (F.fe.country ? " err" : "")}
                 value={v.country}
                 onChange={set("country")}
@@ -2173,7 +2141,7 @@ function IntlTab({
                     {c})
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           {inp("message", C.msg)}
@@ -2229,7 +2197,7 @@ function ReqsTab({
   const { fail } = useStaff();
   const [page, setPage] = useState(1);
   const [r, setR] = useState<{ items: CReq[]; total: number } | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   useEffect(() => {
     staffCall<{ items: CReq[]; total: number }>(
       `/api/v1/ops/counter-requests?mine=1&page=${page}&size=10`,
@@ -2260,7 +2228,6 @@ function ReqsTab({
   return (
     <div className="pnl">
       <h3>{C.mine}</h3>
-      {err && <Alert>{err}</Alert>}
       {!r ? (
         <span
           className="dv-sk"

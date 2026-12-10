@@ -8,10 +8,11 @@ import { useCallback, useEffect, useState } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useFd } from "@/shared/i18n/fund";
 import Icon from "@/shared/ui/Icon";
-import { Alert, dmy, useFmt } from "@/shared/ui/kit";
+import { Alert, dmy, useFmt, useErrToast } from "@/shared/ui/kit";
 import { fieldErrors } from "@/shared/ui/settings-kit";
 import ActionOtp from "@/features/staff/auth/ActionOtp";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Tabs from "@/features/staff/layout/Tabs";
 import { toast } from "@/shared/toast";
 
 // Kiểu Rules: quy tắc giao dịch của quỹ (giống FundRules của backend)
@@ -69,9 +70,11 @@ function Body() {
   const F = useFd();
   const { fail } = useStaff();
   const [b, setB] = useState<Board | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [navFor, setNavFor] = useState<Fund | null>(null);
   const [rulesFor, setRulesFor] = useState<Fund | null>(null);
+  // Mỗi quỹ một tab, mỗi lần chỉ xem 1 quỹ cho gọn
+  const [tab, setTab] = useState("");
   const load = useCallback(() => {
     staffCall<Board>("/api/v1/admin/funds")
       .then(setB)
@@ -82,9 +85,7 @@ function Body() {
   }, [load]);
 
   if (!b)
-    return err ? (
-      <Alert>{err}</Alert>
-    ) : (
+    return err ? null : (
       <span
         className="dv-sk"
         style={{ width: "100%", height: 320, borderRadius: 18 }}
@@ -92,21 +93,32 @@ function Body() {
     );
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
+      {b.items.length > 1 && (
+        <Tabs
+          items={b.items.map(
+            (fd) =>
+              // Tên tab bỏ chữ "Quỹ Đầu tư" cho ngắn
+              [fd.code, fd.name.replace(/^Quỹ (Đầu tư )?/, "")] as [
+                string,
+                string,
+              ],
+          )}
+          value={tab || b.items[0].code}
+          onChange={setTab}
+        />
       )}
       <div className="stk">
-        {b.items.map((fd) => (
-          <FundCard
-            key={fd.code}
-            fd={fd}
-            pending={b.pending_by_date[fd.code] ?? {}}
-            onNav={() => setNavFor(fd)}
-            onRules={() => setRulesFor(fd)}
-          />
-        ))}
+        {b.items
+          .filter((fd) => fd.code === (tab || b.items[0].code))
+          .map((fd) => (
+            <FundCard
+              key={fd.code}
+              fd={fd}
+              pending={b.pending_by_date[fd.code] ?? {}}
+              onNav={() => setNavFor(fd)}
+              onRules={() => setRulesFor(fd)}
+            />
+          ))}
       </div>
       {navFor && (
         <NavModal
@@ -166,101 +178,113 @@ function FundCard({
           </button>
         </span>
       </h3>
-      <div className="kv" style={{ marginBottom: 12 }}>
+      {/* Trái: NAV gần nhất và quy tắc; phải: lịch sử NAV. Để 2 cột cho khỏi cuộn dài */}
+      <div className="g2 fd-cols">
         <div>
-          <span>{F.lastNav}</span>
-          <b>
-            {fd.last_nav
-              ? `${f.num(fd.last_nav, 2)} ₫ · ${dmy(fd.last_nav_date!)}`
-              : F.noNav}
-          </b>
-        </div>
-        <div>
-          <span>{fd.code}</span>
-          <b>
-            {fd.pending_orders ? F.pending(fd.pending_orders) : "—"}
-            {Object.entries(pending).map(([d, n]) => (
-              <small key={d} style={{ display: "block", color: "var(--mu)" }}>
-                {F.pendingAt(dmy(d), n)}
-              </small>
-            ))}
-          </b>
-        </div>
-      </div>
-      <h4 className="cu-h4">{F.rules}</h4>
-      <div className="kv">
-        <div>
-          <span>{F.tradeDays}</span>
-          <b>{r.trade_days.map((d) => F.days[d]).join(", ")}</b>
-        </div>
-        <div>
-          <span>{F.cutoff}</span>
-          <b>{F.cutoffV(r.cutoff)}</b>
-        </div>
-        <div>
-          <span>{F.minBuy}</span>
-          <b>{f.money(r.min_buy)}</b>
-        </div>
-        <div>
-          <span>{F.minSell}</span>
-          <b>
-            {f.num(r.min_sell_units)} {F.units}
-          </b>
-        </div>
-        <div>
-          <span>{F.buyFee}</span>
-          <b>{f.num(r.buy_fee_pct, 2)}%</b>
-        </div>
-        <div>
-          <span>{F.sellFee}</span>
-          <b>
-            {r.sell_fee
-              .map(
-                (s, i) =>
-                  `${s.under_days ? F.under(s.under_days) : F.over(r.sell_fee[i - 1]?.under_days ?? 0)}: ${f.num(s.pct, 2)}%`,
-              )
-              .join(" · ")}
-          </b>
-        </div>
-        <div>
-          <span>{F.sip}</span>
-          <b>{r.sip.map((x) => F.sipV[x] ?? x).join(", ")}</b>
-        </div>
-      </div>
-      {fd.pending_rules && fd.pending_from && (
-        <div style={{ marginTop: 10 }}>
-          <Alert kind="i">{F.pendingRules(dmy(fd.pending_from))}</Alert>
-        </div>
-      )}
-      <h4 className="cu-h4">{F.history}</h4>
-      <div className="scroll">
-        <table className="tbl ro">
-          <thead>
-            <tr>
-              {F.cols.map((c, i) => (
-                <th key={i} className={i === 1 || i === 2 ? "num" : ""}>
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {fd.navs.map((n) => (
-              <tr key={n.nav_date}>
-                <td>{dmy(n.nav_date)}</td>
-                <td className="num">
-                  <b>{f.num(n.nav, 2)}</b>
-                </td>
-                <td className="num">{n.matched}</td>
-                <td>
-                  <small>
-                    {n.entered_by} · {f.dt(n.entered_at)}
+          <div className="kv" style={{ marginBottom: 12 }}>
+            <div>
+              <span>{F.lastNav}</span>
+              <b>
+                {fd.last_nav
+                  ? `${f.num(fd.last_nav, 2)} ₫ · ${dmy(fd.last_nav_date!)}`
+                  : F.noNav}
+              </b>
+            </div>
+            <div>
+              <span>{fd.code}</span>
+              <b>
+                {fd.pending_orders ? F.pending(fd.pending_orders) : "—"}
+                {Object.entries(pending).map(([d, n]) => (
+                  <small
+                    key={d}
+                    style={{ display: "block", color: "var(--mu)" }}
+                  >
+                    {F.pendingAt(dmy(d), n)}
                   </small>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                ))}
+              </b>
+            </div>
+          </div>
+          <h4 className="cu-h4">{F.rules}</h4>
+          <div className="kv">
+            <div>
+              <span>{F.tradeDays}</span>
+              <b>{r.trade_days.map((d) => F.days[d]).join(", ")}</b>
+            </div>
+            <div>
+              <span>{F.cutoff}</span>
+              <b>{F.cutoffV(r.cutoff)}</b>
+            </div>
+            <div>
+              <span>{F.minBuy}</span>
+              <b>{f.money(r.min_buy)}</b>
+            </div>
+            <div>
+              <span>{F.minSell}</span>
+              <b>
+                {f.num(r.min_sell_units)} {F.units}
+              </b>
+            </div>
+            <div>
+              <span>{F.buyFee}</span>
+              <b>{f.num(r.buy_fee_pct, 2)}%</b>
+            </div>
+            <div>
+              <span>{F.sellFee}</span>
+              <b>
+                {r.sell_fee
+                  .map(
+                    (s, i) =>
+                      `${s.under_days ? F.under(s.under_days) : F.over(r.sell_fee[i - 1]?.under_days ?? 0)}: ${f.num(s.pct, 2)}%`,
+                  )
+                  .join(" · ")}
+              </b>
+            </div>
+            <div>
+              <span>{F.sip}</span>
+              <b>{r.sip.map((x) => F.sipV[x] ?? x).join(", ")}</b>
+            </div>
+          </div>
+          {fd.pending_rules && fd.pending_from && (
+            <div style={{ marginTop: 10 }}>
+              <Alert kind="i">{F.pendingRules(dmy(fd.pending_from))}</Alert>
+            </div>
+          )}
+        </div>
+        <div>
+          <h4 className="cu-h4" style={{ marginTop: 0 }}>
+            {F.history}
+          </h4>
+          <div className="scroll">
+            <table className="tbl ro">
+              <thead>
+                <tr>
+                  {F.cols.map((c, i) => (
+                    <th key={i} className={i === 1 || i === 2 ? "num" : ""}>
+                      {c}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {fd.navs.map((n) => (
+                  <tr key={n.nav_date}>
+                    <td>{dmy(n.nav_date)}</td>
+                    <td className="num">
+                      <b>{f.num(n.nav, 2)}</b>
+                    </td>
+                    <td className="num">{n.matched}</td>
+                    <td>
+                      <small>
+                        {n.entered_by} · {f.dt(n.entered_at)}
+                      </small>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -284,7 +308,7 @@ function NavModal({
   const [day, setDay] = useState(today);
   const [nav, setNav] = useState("");
   const [otp, setOtp] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [fe, setFe] = useState<Record<string, string>>({});
   // Hàm value: đổi chữ trong ô thành số (dấu chấm ngăn nghìn, dấu phẩy thập phân)
   const value = () => parseFloat(nav.replace(/\./g, "").replace(",", "."));
@@ -360,11 +384,9 @@ function NavModal({
               className="hint"
               style={{ color: diff > 10 ? "var(--bad)" : "var(--mu)" }}
             >
-              {diff ? `${f.num(diff, 2)}% · ` : ""}
-              {F.navHint}
+              {diff ? `${f.num(diff, 2)}%` : ""}
             </small>
           </label>
-          {err && <Alert>{err}</Alert>}
           <div
             style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
           >
@@ -372,7 +394,6 @@ function NavModal({
               {F.cancel}
             </button>
             <button className="b" disabled={!(value() > 0)}>
-              <Icon n="shield" s={18} />
               {F.save}
             </button>
           </div>
@@ -411,7 +432,7 @@ function RulesModal({
   })();
   const [from, setFrom] = useState(fd.pending_from?.slice(0, 10) ?? tomorrow);
   const [otp, setOtp] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   // Hàm toggle: bật / tắt một phần tử trong mảng (ngày giao dịch, lịch định kỳ)
   const toggle = <T,>(arr: T[], x: T) =>
     arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x];
@@ -597,21 +618,14 @@ function RulesModal({
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
-            <small className="hint" style={{ color: "var(--mu)" }}>
-              {F.effHint}
-            </small>
           </label>
-          {err && <Alert>{err}</Alert>}
           <div
             style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
           >
             <button type="button" className="b o" onClick={onClose}>
               {F.cancel}
             </button>
-            <button className="b">
-              <Icon n="shield" s={18} />
-              {F.editRules}
-            </button>
+            <button className="b">{F.editRules}</button>
           </div>
         </form>
       </div>

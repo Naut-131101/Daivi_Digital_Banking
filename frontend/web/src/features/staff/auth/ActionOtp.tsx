@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useS } from "@/shared/i18n/staff";
 import Icon from "@/shared/ui/Icon";
-import { Alert, OtpBoxes, mmss, useCountdown } from "@/shared/ui/kit";
+import { OtpBoxes, mmss, useCountdown, useErrToast } from "@/shared/ui/kit";
 import { useStaff } from "@/features/staff/layout/StaffShell";
 
 // Component ActionOtp: hộp nhập OTP để xác nhận một thao tác quan trọng của nhân viên
@@ -35,7 +35,7 @@ export default function ActionOtp({
   const [otp, setOtp] = useState("");
   const [dev, setDev] = useState("");
   const [sent, setSent] = useState(0);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const left = useCountdown(60, sent);
 
@@ -102,7 +102,6 @@ export default function ActionOtp({
             </button>
           )}
         </div>
-        <Alert>{err}</Alert>
         <div className="row" style={{ marginTop: err ? 12 : 0 }}>
           <button className="b o" onClick={onClose} disabled={busy}>
             {S.otp.cancel}

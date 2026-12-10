@@ -39,6 +39,8 @@ var Cfg Config
 
 // Hàm Load: đọc file .env rồi gán từng cấu hình vào Cfg (thiếu thì lấy giá trị mặc định)
 func Load() {
+	// đọc .env.local trước (file chứa khóa thật, không đẩy lên GitHub) rồi mới đọc .env
+	loadDotEnv(".env.local")
 	loadDotEnv(".env")
 
 	Cfg = Config{

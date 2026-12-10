@@ -5,7 +5,7 @@ import { staffCall } from "@/shared/auth/staff";
 import { useT } from "@/shared/i18n";
 import { useS } from "@/shared/i18n/staff";
 import Icon from "@/shared/ui/Icon";
-import { Alert } from "@/shared/ui/kit";
+import { useErrToast } from "@/shared/ui/kit";
 import ActionOtp from "@/features/staff/auth/ActionOtp";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { toast } from "@/shared/toast";
@@ -40,7 +40,7 @@ function Body() {
   const [cur, setCur] = useState("TELLER");
   const [draft, setDraft] = useState<Record<string, boolean>>({});
   const [otp, setOtp] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
 
   const load = useCallback(() => {
     staffCall<Role[]>("/api/v1/admin/roles")
@@ -81,61 +81,51 @@ function Body() {
                 onClick={() => pick(r.code)}
               >
                 <b>{t.ui.staff.roles[r.code] ?? r.name}</b>
-                <small>
-                  {r.permissions.filter((p) => p.enabled).length}/
-                  {r.permissions.length} · {r.editable ? r.code : R.fixed}
-                  {r.otp_on_login ? " · " + R.otpLogin : ""}
-                </small>
               </button>
             ))}
           </div>
           {role && (
             <div className="pnl">
-              {!role.editable && (
-                <div style={{ marginBottom: 10 }}>
-                  <Alert kind="i">{R.fixedNote}</Alert>
-                </div>
-              )}
-              {role.permissions.map((p) => {
-                const on = p.code in draft ? draft[p.code] : p.enabled;
-                const dis = !role.editable || p.locked;
-                return (
-                  <div
-                    key={p.code}
-                    className={"perm" + (on !== p.enabled ? " dirty" : "")}
-                  >
-                    <div>
-                      <b>{p.name}</b>
-                      <code>{p.code}</code>
-                    </div>
-                    <label
-                      className={"sw" + (dis ? " lk" : "")}
-                      aria-label={p.name}
-                      title={dis ? R.lockedPerm : undefined}
+              {/* Danh sách quyền chia 2 cột cho đỡ phải cuộn */}
+              <div className="perm-grid">
+                {role.permissions.map((p) => {
+                  const on = p.code in draft ? draft[p.code] : p.enabled;
+                  const dis = !role.editable || p.locked;
+                  return (
+                    <div
+                      key={p.code}
+                      className={"perm" + (on !== p.enabled ? " dirty" : "")}
                     >
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        disabled={dis}
-                        onChange={(e) => {
-                          setDraft({ ...draft, [p.code]: e.target.checked });
-                        }}
-                      />
-                      <span />
-                      {dis && (
-                        <i className="sw-lk">
-                          <Icon n="lock" s={11} />
-                        </i>
-                      )}
-                    </label>
-                  </div>
-                );
-              })}
+                      <div>
+                        <b>{p.name}</b>
+                      </div>
+                      <label
+                        className={"sw" + (dis ? " lk" : "")}
+                        aria-label={p.name}
+                        title={dis ? R.lockedPerm : undefined}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          disabled={dis}
+                          onChange={(e) => {
+                            setDraft({ ...draft, [p.code]: e.target.checked });
+                          }}
+                        />
+                        <span />
+                        {dis && (
+                          <i className="sw-lk">
+                            <Icon n="lock" s={11} />
+                          </i>
+                        )}
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
               {role.editable && (
                 <div className="savebar">
-                  <span>
-                    {changes.length ? R.changed(changes.length) : R.noChange}
-                  </span>
+                  <span>{changes.length ? R.changed(changes.length) : ""}</span>
                   <button
                     className="b o"
                     disabled={!changes.length}
@@ -151,14 +141,8 @@ function Body() {
                       setOtp(true);
                     }}
                   >
-                    <Icon n="shield" s={18} />
                     {R.save}
                   </button>
-                </div>
-              )}
-              {err && (
-                <div style={{ marginTop: 12 }}>
-                  <Alert>{err}</Alert>
                 </div>
               )}
             </div>

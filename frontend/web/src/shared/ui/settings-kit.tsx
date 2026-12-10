@@ -14,6 +14,7 @@ import {
   useErr,
   useFmt,
   usePage,
+  useErrToast,
 } from "./kit";
 import "./settings.css";
 import { toast } from "@/shared/toast";
@@ -69,8 +70,8 @@ export function SettingsPage({
     <div className="pg">
       <div className="hd">
         <div>
+          {/* Chốt 10/12: bỏ dòng phụ dưới tiêu đề */}
           <h1>{title}</h1>
-          <p className="st-sub">{sub}</p>
         </div>
       </div>
       {body}
@@ -87,18 +88,21 @@ export function Card({
   right,
 }: {
   icon?: IconName;
-  title: string;
+  title?: string;
   sub?: string;
   children: ReactNode;
   right?: ReactNode;
 }) {
   return (
     <section className="pnl st-card">
-      <h3>
-        {icon && <Icon n={icon} s={18} />}
-        {title}
-        {right && <span className="st-r">{right}</span>}
-      </h3>
+      {/* Không có tiêu đề (trang riêng đã có tiêu đề trang) thì bỏ hẳn dòng tiêu đề khung */}
+      {(title || right) && (
+        <h3>
+          {icon && <Icon n={icon} s={18} />}
+          {title}
+          {right && <span className="st-r">{right}</span>}
+        </h3>
+      )}
       {sub && <p className="st-cs">{sub}</p>}
       {children}
     </section>
@@ -198,7 +202,7 @@ export function PasswordModal({
     new_password: "",
     confirm_password: "",
   });
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [list, setList] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const TT = useTT();
@@ -299,7 +303,7 @@ export function PinModal({
     confirm_pin: "",
   });
   const [step, setStep] = useState(0);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm to: chuyển sang bước n và xóa lỗi cũ
   const to = (n: number) => {
@@ -400,7 +404,6 @@ export function PinModal({
                 }
                 autoFocus
               />
-              {err && <Alert>{err}</Alert>}
               <div className="st-btns">
                 <button type="button" className="b o" onClick={onClose}>
                   {S.cancel}
@@ -423,7 +426,6 @@ export function PinModal({
                   if (x.length === len && !busy) verify(nv, "current");
                 }}
               />
-              {err && <Alert>{err}</Alert>}
               <div className="st-btns">
                 <button type="button" className="b o" onClick={onClose}>
                   {S.cancel}
@@ -445,7 +447,6 @@ export function PinModal({
                 if (x.length === len && !busy) verify(nv, "new");
               }}
             />
-            {err && <Alert>{err}</Alert>}
             <div className="st-btns">
               <button
                 type="button"
@@ -469,7 +470,6 @@ export function PinModal({
               value={v.confirm_pin}
               onChange={onConfirm}
             />
-            {err && <Alert>{err}</Alert>}
             <div className="st-btns">
               <button
                 type="button"
@@ -545,7 +545,7 @@ export function ConfirmModal({
   const S = useSet();
   const errText = useErr();
   const [val, setVal] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm go: gửi mật khẩu / PIN để xác nhận
   const go = async (e: FormEvent) => {
@@ -580,7 +580,6 @@ export function ConfirmModal({
             autoFocus
           />
         )}
-        {err && <Alert>{err}</Alert>}
         <div className="st-btns">
           <button type="button" className="b o" onClick={onClose}>
             {S.cancel}

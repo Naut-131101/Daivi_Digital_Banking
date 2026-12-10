@@ -812,7 +812,7 @@ type CustomerActivateInput struct {
 	ConfirmPassword string `json:"confirm_password"`
 	Email           string `json:"email"`
 	CurrentAddress  string `json:"current_address"`
-	PIN             string `json:"pin"` // chốt 28/11: bắt buộc cả web và app (PIN 6 số dùng chung, U-03 bước 4)
+	PIN             string `json:"pin"` // không bắt buộc (chốt 10/12): PIN tạo trên app ở lần đăng nhập đầu
 	ConfirmPIN      string `json:"confirm_pin"`
 }
 
@@ -862,8 +862,10 @@ func (sv *Service) CustomerActivate(cur *models.CurrentCustomer, in CustomerActi
 	if !shared.ReEmail.MatchString(email) {
 		return nil, utils.NewError(400, "VALIDATION_ERROR", "Email không hợp lệ")
 	}
+	// Chốt 10/12: kích hoạt không bắt tạo PIN nữa. PIN tạo trên app ở lần đăng nhập đầu (app bắt buộc), sau đó đổi trong Cài đặt.
+	// Vẫn nhận PIN nếu gửi kèm (để bản app cũ không bị lỗi).
 	var pinHash string
-	{
+	if in.PIN != "" || in.ConfirmPIN != "" {
 		if in.PIN != in.ConfirmPIN {
 			return nil, utils.NewError(400, "PIN_MISMATCH", "PIN xác nhận không khớp")
 		}

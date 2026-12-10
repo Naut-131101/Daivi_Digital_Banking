@@ -148,8 +148,11 @@ func (rt *Router) Setup(r *gin.Engine) {
 	cs.DELETE("/devices/:id", rt.settingsHandler.HandleCustomerRevokeDevice)
 	cs.PUT("/notifications", rt.settingsHandler.HandleCustomerSaveNotify)
 	cs.PUT("/limits", rt.settingsHandler.HandleCustomerSaveLimits)
-	cs.POST("/limits/face", rt.settingsHandler.HandleLimitsFaceStart)     // U-36 tăng hạn mức: tạo QR khuôn mặt
-	cs.GET("/limits/face/:id", rt.settingsHandler.HandleLimitsFaceStatus) // hỏi đã quét khuôn mặt chưa
+	cs.POST("/limits/face", rt.settingsHandler.HandleLimitsFaceStart)              // U-36 tăng hạn mức: tạo QR khuôn mặt
+	cs.GET("/limits/face/:id", rt.settingsHandler.HandleLimitsFaceStatus)          // hỏi đã quét khuôn mặt chưa
+	cs.GET("/card-limits", rt.settingsHandler.HandleCustomerCardLimits)            // hạn mức thẻ (chi tiêu, rút ATM mỗi ngày)
+	cs.PUT("/card-limits/:id", rt.settingsHandler.HandleCustomerSaveCardLimits)    // khách tự đổi hạn mức một thẻ
+	cs.POST("/card-limits/:id/face", rt.settingsHandler.HandleCardLimitsFaceStart) // U-23 tăng hạn mức thẻ: tạo QR khuôn mặt
 	cs.GET("/login-history", rt.settingsHandler.HandleCustomerLoginHistory)
 	cs.POST("/emergency-lock", rt.settingsHandler.HandleCustomerEmergencyLock)
 	cs.PUT("/profile", rt.settingsHandler.HandleCustomerUpdateProfile)

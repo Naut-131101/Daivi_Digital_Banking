@@ -6198,62 +6198,6 @@
 					]
 				},
 				{
-					"name": "Kích hoạt trên app thiếu PIN → WEAK_PIN",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/api/v1/customer/auth/activate",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"api",
-								"v1",
-								"customer",
-								"auth",
-								"activate"
-							]
-						},
-						"body": {
-							"mode": "raw",
-							"raw": "{\n  \"current_password\": \"{{temp_password2}}\",\n  \"new_password\": \"Tuan@2026xx\",\n  \"confirm_password\": \"Tuan@2026xx\",\n  \"email\": \"tuan.hoang@example.com\"\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "{{act_token}}",
-									"type": "string"
-								}
-							]
-						}
-					},
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"type": "text/javascript",
-								"exec": [
-									"const r = pm.response.json();",
-									"pm.test(\"WEAK_PIN\", () => pm.expect(r.error.code).to.eql(\"WEAK_PIN\"));"
-								]
-							}
-						}
-					]
-				},
-				{
 					"name": "PIN trùng năm sinh → WEAK_PIN",
 					"request": {
 						"method": "POST",
@@ -28795,6 +28739,427 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\n  \"per_tx\": 50000000,\n  \"per_day\": 100000000,\n  \"pin\": \"135790\"\n}"
+						}
+					}
+				},
+				{
+					"name": "Hạn mức thẻ: xem danh sách thẻ và mức tối đa",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"const c = r.data.items.find(x => !x.physical && x.product === \"DEBIT\");",
+									"pm.test(\"Có thẻ phi vật lý\", () => pm.expect(c).to.be.ok);",
+									"pm.test(\"Thẻ phi vật lý: chi tiêu tối đa 20 triệu, không rút ATM\", () => { pm.expect(c.daily_max).to.eql(20000000); pm.expect(c.atm_max).to.eql(0); });",
+									"pm.collectionVariables.set(\"card_lim_id\", c.id);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{k4}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/customer/settings/card-limits",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"customer",
+								"settings",
+								"card-limits"
+							]
+						}
+					}
+				},
+				{
+					"name": "Hạn mức thẻ: vượt mức tối đa của hạng thẻ → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Báo lỗi ở ô chi tiêu\", () => pm.expect(r.error.details.daily_limit).to.be.a(\"string\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{k4}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/customer/settings/card-limits/{{card_lim_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"customer",
+								"settings",
+								"card-limits",
+								"{{card_lim_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"daily_limit\": 25000000,\n  \"atm_limit\": 0,\n  \"pin\": \"135790\"\n}"
+						}
+					}
+				},
+				{
+					"name": "Hạn mức thẻ: thẻ phi vật lý đặt rút ATM → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"Báo lỗi ở ô rút ATM\", () => pm.expect(r.error.details.atm_limit).to.be.a(\"string\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{k4}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/customer/settings/card-limits/{{card_lim_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"customer",
+								"settings",
+								"card-limits",
+								"{{card_lim_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"daily_limit\": 10000000,\n  \"atm_limit\": 1000000,\n  \"pin\": \"135790\"\n}"
+						}
+					}
+				},
+				{
+					"name": "Hạn mức thẻ: không phải bội số 100.000 ₫ → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{k4}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/customer/settings/card-limits/{{card_lim_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"customer",
+								"settings",
+								"card-limits",
+								"{{card_lim_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"daily_limit\": 10050000,\n  \"atm_limit\": 0,\n  \"pin\": \"135790\"\n}"
+						}
+					}
+				},
+				{
+					"name": "Hạn mức thẻ: thẻ không phải của mình → 404",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+									"pm.test(\"CARD_NOT_FOUND\", () => pm.expect(r.error.code).to.eql(\"CARD_NOT_FOUND\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{k4}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/customer/settings/card-limits/00000000-0000-0000-0000-000000000000",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"customer",
+								"settings",
+								"card-limits",
+								"00000000-0000-0000-0000-000000000000"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"daily_limit\": 10000000,\n  \"atm_limit\": 0,\n  \"pin\": \"135790\"\n}"
+						}
+					}
+				},
+				{
+					"name": "Hạn mức thẻ: hạ chi tiêu còn 10 triệu/ngày (xác nhận PIN)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Đã lưu\", () => { pm.expect(r.data.daily_limit).to.eql(10000000); pm.expect(r.data.daily_max).to.eql(20000000); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{k4}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/customer/settings/card-limits/{{card_lim_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"customer",
+								"settings",
+								"card-limits",
+								"{{card_lim_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"daily_limit\": 10000000,\n  \"atm_limit\": 0,\n  \"pin\": \"135790\"\n}"
+						}
+					}
+				},
+				{
+					"name": "Hạn mức thẻ: tăng lại mà chưa quét khuôn mặt → 409 FACE_REQUIRED",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+									"pm.test(\"FACE_REQUIRED\", () => pm.expect(r.error.code).to.eql(\"FACE_REQUIRED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{k4}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/customer/settings/card-limits/{{card_lim_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"customer",
+								"settings",
+								"card-limits",
+								"{{card_lim_id}}"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"daily_limit\": 15000000,\n  \"atm_limit\": 0,\n  \"pin\": \"135790\"\n}"
+						}
+					}
+				},
+				{
+					"name": "Hạn mức thẻ: giảm thì không cần QR khuôn mặt → 400",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+									"pm.test(\"FACE_NOT_NEEDED\", () => pm.expect(r.error.code).to.eql(\"FACE_NOT_NEEDED\"));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{k4}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/customer/settings/card-limits/{{card_lim_id}}/face",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"customer",
+								"settings",
+								"card-limits",
+								"{{card_lim_id}}",
+								"face"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"daily_limit\": 5000000,\n  \"atm_limit\": 0\n}"
+						}
+					}
+				},
+				{
+					"name": "Hạn mức thẻ: tăng thì tạo QR khuôn mặt cho app quét",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Có mã phiếu và QR daivi://face\", () => { pm.expect(r.data.check_id).to.be.a(\"number\"); pm.expect(r.data.qr).to.include(\"daivi://face?t=\"); });"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Authorization",
+								"value": "Bearer {{k4}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/customer/settings/card-limits/{{card_lim_id}}/face",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"customer",
+								"settings",
+								"card-limits",
+								"{{card_lim_id}}",
+								"face"
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"daily_limit\": 15000000,\n  \"atm_limit\": 0\n}"
 						}
 					}
 				},

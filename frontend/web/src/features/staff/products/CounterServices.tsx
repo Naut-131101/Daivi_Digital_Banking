@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useR } from "@/shared/i18n/req";
 import Icon from "@/shared/ui/Icon";
-import { Alert, Check, dmy, useFmt } from "@/shared/ui/kit";
+import { Check, dmy, useFmt, useErrToast } from "@/shared/ui/kit";
 import { fieldErrors, PinField } from "@/shared/ui/settings-kit";
 import { useStaff } from "@/features/staff/layout/StaffShell";
 
@@ -108,7 +108,7 @@ export function ChangeForm({
   const [checked, setChecked] = useState(false);
   const [pin, setPin] = useState(""); // GD-08 chốt 28/11: GDV xác nhận gửi yêu cầu bằng PIN 6 số
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const picked = FIELDS.filter((f) => on[f]);
@@ -163,9 +163,6 @@ export function ChangeForm({
       <h4 className="cu-h4">
         {C.title} · {name}
       </h4>
-      <p className="dw-note" style={{ margin: 0 }}>
-        {C.sub}
-      </p>
       <div className="cs-fields">
         <div className="cs-fh">
           <span>{C.pick}</span>
@@ -225,11 +222,6 @@ export function ChangeForm({
           </div>
         ))}
       </div>
-      {on.phone && (
-        <p className="dw-note" style={{ margin: 0 }}>
-          <Icon n="alert" s={13} /> {C.phoneNote}
-        </p>
-      )}
       {fe.changes && (
         <small className="hint" style={{ color: "var(--bad)" }}>
           {fe.changes}
@@ -333,7 +325,6 @@ export function ChangeForm({
         onChange={setPin}
         autoFocus={false}
       />
-      {err && !Object.keys(fe).length && <Alert>{err}</Alert>}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         <button type="button" className="b o" onClick={onCancel}>
           {R.cancel}
@@ -431,7 +422,7 @@ export function FaceForm({
   const [frames, setFrames] = useState<string[]>([]);
   const [shooting, setShooting] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
 
   // Hàm stop: tắt webcam
@@ -501,9 +492,6 @@ export function FaceForm({
       <h4 className="cu-h4">
         {F.title} · {name}
       </h4>
-      <p className="dw-note" style={{ margin: 0 }}>
-        {F.sub}
-      </p>
       <div className="kv">
         <div>
           <span>{F.now}</span>
@@ -571,7 +559,6 @@ export function FaceForm({
       <Check checked={checked} onChange={setChecked}>
         {F.idCheck}
       </Check>
-      {err && <Alert>{err}</Alert>}
       <div
         style={{
           display: "grid",

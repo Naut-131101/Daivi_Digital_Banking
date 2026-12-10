@@ -64,8 +64,7 @@ const vi = {
   receiptTitle: "BIÊN LAI CHUYỂN TIỀN",
   from2: "Tài khoản nguồn",
   quick: "Người nhận gần đây",
-  noQuick:
-    'Chưa có người thụ hưởng. Tick "Lưu vào danh sách" khi chuyển để lần sau chọn nhanh.',
+  noQuick: "Chưa có người thụ hưởng.",
   seeAll: "Xem tất cả",
   // Bước 2
   confirmTitle: "Xác nhận giao dịch",
@@ -113,7 +112,7 @@ const vi = {
   benTitle: "Danh sách người thụ hưởng",
   benSub: (n: number, m: number) => `${n}/${m} người`,
   addBen: "Thêm người thụ hưởng",
-  benSearch: "Tìm theo tên, tên gợi nhớ, số tài khoản",
+  benSearch: "Tìm tên, số tài khoản",
   noBen: "Chưa có người thụ hưởng nào.",
   noMatch: "Không tìm thấy người phù hợp.",
   send: "Chuyển tiền",
@@ -209,8 +208,7 @@ const en: typeof vi = {
   receiptTitle: "TRANSFER RECEIPT",
   from2: "From account",
   quick: "Recent recipients",
-  noQuick:
-    'No saved recipients yet. Tick "Save to my recipients" when sending to pick them faster next time.',
+  noQuick: "No saved recipients yet.",
   seeAll: "See all",
   confirmTitle: "Confirm transfer",
   to: "Recipient",

@@ -1,6 +1,7 @@
 "use client";
 // U-02 Tra cứu hồ sơ: nhập mã hồ sơ (hoặc số CCCD) + số điện thoại đã đăng ký.
 // Hồ sơ cần bổ sung thì xác thực lại số điện thoại rồi làm lại bước xác thực danh tính.
+import { isCaptcha, isPhone } from "@/shared/lib/valid";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiPost } from "@/shared/api/client";
@@ -15,6 +16,7 @@ import {
   useCaptcha,
   useErr,
   useFmt,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { ONB_KEY } from "./OpenAccount";
 
@@ -43,7 +45,7 @@ export default function Lookup() {
   const [query, setQuery] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [r, setR] = useState<Result | null>(null);
 
   useEffect(() => {
@@ -115,18 +117,21 @@ export default function Lookup() {
 
   if (!r) {
     return (
-      <Shell center>
+      <Shell
+        title={K.heroTitle}
+        sub={K.heroSub}
+        bullets={[
+          ["chart", K.bullets[0]],
+          ["edit", K.bullets[1]],
+          ["bell", K.bullets[2]],
+        ]}
+      >
         <div className="card">
-          <CardHead
-            back={() => history.back()}
-            icon="search"
-            title={K.title}
-            sub={K.sub}
-          />
+          <CardHead back={() => history.back()} title={K.title} />
           <form onSubmit={submit}>
             <Field
               label={K.query}
-              icon="card"
+              icon="id"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={K.queryPh}
@@ -141,8 +146,12 @@ export default function Lookup() {
               inputMode="tel"
             />
             <Captcha c={cap} />
-            <Alert>{err}</Alert>
-            <button className="b" disabled={busy}>
+            <button
+              className="b"
+              disabled={
+                busy || !query.trim() || !isPhone(phone) || !isCaptcha(cap.text)
+              }
+            >
               {K.submit}
             </button>
           </form>
@@ -228,7 +237,6 @@ export default function Lookup() {
                 <b>{K.reason}:</b> {r.note}
               </Alert>
               <Captcha c={cap} />
-              <Alert>{err}</Alert>
               <button className="b" onClick={resume} disabled={busy}>
                 {K.resume}
               </button>

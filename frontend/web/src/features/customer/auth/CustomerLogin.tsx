@@ -4,6 +4,7 @@
 //   Bước 2. Trình duyệt chưa tin cậy hoặc đăng nhập lần đầu thì nhập OTP qua SMS (có thể tin cậy trình duyệt 30 ngày)
 //   Bước 3 (chốt 28/11, U-05). Trình duyệt mới: chờ khách bấm Cho phép trên app ở điện thoại đã đăng ký (2 phút)
 //   Bước 4. Lần đầu (mật khẩu tạm) thì sang /activate, còn lại thì vào /dashboard
+import { isCaptcha } from "@/shared/lib/valid";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiPost } from "@/shared/api/client";
@@ -25,6 +26,7 @@ import {
   Shell,
   useCaptcha,
   useErr,
+  useErrToast,
 } from "@/shared/ui/kit";
 
 const USER_KEY = "daivi-user";
@@ -42,13 +44,14 @@ export default function CustomerLogin() {
   const cap = useCaptcha();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(true);
-  const [agree, setAgree] = useState(true);
+  // Hai ô tích để trống, người dùng tự tích (ô ghi nhớ chỉ tích sẵn khi lần trước họ đã chọn ghi nhớ)
+  const [remember, setRemember] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [otpStep, setOtpStep] = useState<LoginResult | null>(null);
   const [otp, setOtp] = useState("");
-  const [trust, setTrust] = useState(true);
+  const [trust, setTrust] = useState(false);
   const [sent, setSent] = useState(0);
   const [now, setNow] = useState("");
   const [wait, setWait] = useState<LoginResult | null>(null); // đang chờ Cho phép trên app
@@ -57,7 +60,10 @@ export default function CustomerLogin() {
   useEffect(() => {
     try {
       const u = localStorage.getItem(USER_KEY);
-      if (u) setUsername(u);
+      if (u) {
+        setUsername(u);
+        setRemember(true);
+      }
     } catch {
       /* bỏ qua */
     }
@@ -216,13 +222,9 @@ export default function CustomerLogin() {
           ["lock", L.devBullets[2]],
         ]}
       >
-        <div className="card tc">
-          <div className="ico" style={{ margin: "0 auto 12px" }}>
-            <Icon n="phone" s={22} />
-          </div>
-          <h2>{L.appTitle}</h2>
-          <p className="sub">{L.appSub}</p>
-          <div className="kv" style={{ textAlign: "left" }}>
+        <div className="card">
+          <CardHead title={L.appTitle} sub={L.appSub} />
+          <div className="kv" style={{ marginTop: 14 }}>
             <div>
               <span>{L.devBrowser}</span>
               <b>{deviceName()}</b>
@@ -282,7 +284,6 @@ export default function CustomerLogin() {
               setErr("");
               cap.reload();
             }}
-            icon="shield"
             title={otpStep.first_login ? L.devCardFirst : L.devCardTitle}
             sub={L.devCardSub(otpStep.phone ?? "")}
           />
@@ -317,7 +318,6 @@ export default function CustomerLogin() {
                 {L.trust}
               </Check>
             )}
-            <Alert>{err}</Alert>
             <button className="b" disabled={busy || otp.length < 6}>
               {t.ui.f.confirm}
             </button>
@@ -332,13 +332,13 @@ export default function CustomerLogin() {
       title={L.heroTitle}
       sub={L.heroSub}
       bullets={[
-        ["shield", L.bullets[0]],
+        ["face", L.bullets[0]],
         ["send", L.bullets[1]],
         ["lock", L.bullets[2]],
       ]}
     >
       <div className="card">
-        <CardHead title={L.title} sub={L.sub} />
+        <CardHead title={L.title} />
         <form onSubmit={submit}>
           {info && <Alert kind="i">{info}</Alert>}
           <Field
@@ -374,26 +374,38 @@ export default function CustomerLogin() {
             </a>
           </div>
           <Check checked={agree} onChange={setAgree}>
-            {L.agree} <a href="#">{L.terms}</a> {L.agreeEnd}
+            {L.agree} <a href="#">{L.terms}</a>
           </Check>
-          <Alert>{err}</Alert>
-          <button className="b" disabled={busy}>
+          {/* Chưa tích đồng ý điều khoản thì nút Đăng nhập mờ, chưa bấm được */}
+          <button
+            className="b"
+            disabled={
+              busy ||
+              !username.trim() ||
+              !password ||
+              !isCaptcha(cap.text) ||
+              !agree
+            }
+          >
             {L.submit}
           </button>
-          <p className="hint" style={{ textAlign: "center" }}>
-            {L.firstHint}
-          </p>
           <div className="or">{L.or}</div>
           <a className="b o" href="/open-account">
             <Icon n="user" s={18} />
             {L.open}
           </a>
-          <a className="b o" href="/application-lookup">
-            <Icon n="search" s={18} />
-            {L.lookup}
-          </a>
-          {/* U-32: mất điện thoại / bị lừa thì khóa tài khoản ngay, không cần đăng nhập */}
-          <p className="hint" style={{ textAlign: "center" }}>
+          {/* Tra cứu hồ sơ và U-32 (khóa khẩn cấp khi mất điện thoại / bị lừa, không cần đăng nhập): để dạng liên kết nhỏ cho gọn */}
+          <p className="hint lg-links">
+            <a
+              className="lk"
+              href="/application-lookup"
+              onClick={(e) => {
+                e.preventDefault();
+                router.push("/application-lookup");
+              }}
+            >
+              <Icon n="search" s={14} /> {L.lookup}
+            </a>
             <a
               className="lk"
               style={{ color: "var(--bad)" }}

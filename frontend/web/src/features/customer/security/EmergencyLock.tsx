@@ -4,6 +4,7 @@
 //   1. Bấm "Khóa khẩn cấp" ở trang đăng nhập: nhập SĐT + CCCD + mã xác thực → OTP → khóa
 //   2. Bấm "Không phải tôi" trong thông báo / SMS đăng nhập lạ (U-09): link có ?t=<mã>, chỉ cần bấm gửi OTP → nhập OTP → khóa
 // Khóa xong: mọi phiên, điện thoại đã gắn bị gỡ, lệnh đang tạm giữ được hoàn tiền; mở lại phải ra quầy.
+import { isCaptcha, isPhone } from "@/shared/lib/valid";
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiPost, ApiError } from "@/shared/api/client";
@@ -17,6 +18,7 @@ import {
   Shell,
   useCaptcha,
   useErr,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { fieldErrors } from "@/shared/ui/settings-kit";
 
@@ -50,7 +52,7 @@ export default function EmergencyLock() {
   const [otp, setOtp] = useState("");
   const [msg, setMsg] = useState("");
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
 
   // Hàm run: chạy một việc gọi API, hiện trạng thái đang xử lý và báo lỗi nếu có
@@ -149,12 +151,7 @@ export default function EmergencyLock() {
       <div className="card">
         {step === "form" && (
           <>
-            <CardHead
-              back={() => router.push("/login")}
-              icon="lock"
-              title={K.t1}
-              sub={K.s1}
-            />
+            <CardHead back={() => router.push("/login")} title={K.t1} />
             <form onSubmit={start}>
               <Field
                 label={K.phone}
@@ -180,12 +177,13 @@ export default function EmergencyLock() {
                 hint={fe.id_number}
               />
               <Captcha c={cap} />
-              <Alert kind="i">{K.warn}</Alert>
-              {err && !fe.phone && !fe.id_number && <Alert>{err}</Alert>}
               <button
                 className="b d"
                 disabled={
-                  busy || phone.length < 10 || idNo.length < 12 || !cap.text
+                  busy ||
+                  !isPhone(phone) ||
+                  idNo.length < 12 ||
+                  !isCaptcha(cap.text)
                 }
               >
                 {K.next}
@@ -197,12 +195,10 @@ export default function EmergencyLock() {
           <>
             <CardHead
               back={() => router.push("/login")}
-              icon="shield"
               title={K.notMeTitle}
               sub={K.notMeSub(s?.device || "")}
             />
             <Alert kind="i">{K.warn}</Alert>
-            {err && <Alert>{err}</Alert>}
             <button className="b d" disabled={busy} onClick={notMe}>
               {K.sendOtp}
             </button>
@@ -211,7 +207,6 @@ export default function EmergencyLock() {
         {step === "otp" && s && (
           <>
             <CardHead
-              icon="shield"
               title={K.t2}
               sub={(s.device ? s.device + " · " : "") + K.s2(s.phone)}
             />
@@ -231,7 +226,6 @@ export default function EmergencyLock() {
                 onResend={resend}
                 devOtp={s.dev_otp}
               />
-              <Alert>{err}</Alert>
               <button className="b d" disabled={busy || otp.length < 6}>
                 {K.confirm}
               </button>
@@ -240,8 +234,7 @@ export default function EmergencyLock() {
         )}
         {step === "done" && (
           <>
-            <CardHead icon="lock" title={K.doneTitle} sub={msg} />
-            <Alert kind="i">{K.hotline}</Alert>
+            <CardHead title={K.doneTitle} sub={msg} />
             <button className="b" onClick={() => router.push("/login")}>
               {K.back}
             </button>

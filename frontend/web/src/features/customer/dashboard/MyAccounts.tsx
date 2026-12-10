@@ -8,7 +8,7 @@ import { useCustomer } from "@/shared/auth/customer";
 import { useC4 } from "@/shared/i18n/cust4";
 import type { Account } from "@/shared/api/types";
 import Icon from "@/shared/ui/Icon";
-import { Alert, useErr, useFmt } from "@/shared/ui/kit";
+import { useErr, useFmt, useErrToast } from "@/shared/ui/kit";
 import { ConfirmModal } from "@/shared/ui/settings-kit";
 import { toast } from "@/shared/toast";
 
@@ -32,7 +32,7 @@ export default function MyAccounts({
   const errText = useErr();
   const { call } = useCustomer();
   const [data, setData] = useState<AccList | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [pick, setPick] = useState<string | null>(null); // số tài khoản đang chờ nhập PIN để đặt mặc định
 
   const load = useCallback(() => {
@@ -68,7 +68,6 @@ export default function MyAccounts({
       {/* Không lấy được dữ liệu thì báo lỗi và cho tải lại */}
       {err && (
         <>
-          <Alert>{err}</Alert>
           <button className="b o s" onClick={load}>
             ↻
           </button>

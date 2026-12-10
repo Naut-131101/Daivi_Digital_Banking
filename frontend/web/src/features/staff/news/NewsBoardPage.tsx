@@ -6,9 +6,10 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useNews } from "@/shared/i18n/news";
 import Icon from "@/shared/ui/Icon";
-import { Alert, Field, PageBox, Pager, useFmt } from "@/shared/ui/kit";
+import { Field, PageBox, Pager, useFmt, useErrToast } from "@/shared/ui/kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { toast } from "@/shared/toast";
+import Select from "@/shared/ui/Select";
 
 // Kiểu News: một tin
 export type News = {
@@ -89,7 +90,7 @@ function Body({ tick }: { tick: number }) {
   const [kw, setKw] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<NewsPage | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [edit, setEdit] = useState<News | null>(null);
   const [remove, setRemove] = useState<News | null>(null);
 
@@ -183,7 +184,7 @@ function Body({ tick }: { tick: number }) {
           />
         </label>
         {admin && (
-          <select
+          <Select
             className="inp nb-aud"
             value={aud}
             onChange={(e) => setAud(e.target.value)}
@@ -193,7 +194,7 @@ function Body({ tick }: { tick: number }) {
                 {N.aud[k]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {!admin && !!data?.unread && (
           <button className="b s o" onClick={readAll}>
@@ -202,7 +203,6 @@ function Body({ tick }: { tick: number }) {
           </button>
         )}
       </div>
-      {err && <Alert>{err}</Alert>}
       {!data ? (
         <span
           className="dv-sk"
@@ -373,7 +373,7 @@ export function NewsForm({
     pinned: item?.pinned ?? false,
   });
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm submit: gửi tin lên backend
   const submit = async (e: FormEvent) => {
@@ -412,7 +412,6 @@ export function NewsForm({
             <Icon n="close" s={18} />
           </button>
         </h3>
-        <p style={{ textAlign: "left", margin: "6px 0 16px" }}>{N.formSub}</p>
         <form onSubmit={submit} style={{ textAlign: "left" }}>
           <Field
             label={N.fTitle}
@@ -462,7 +461,7 @@ export function NewsForm({
               value={v.expires_at}
               onChange={(e) => setV({ ...v, expires_at: e.target.value })}
               error={!!fe.expires_at}
-              hint={fe.expires_at ?? N.fExpHint}
+              hint={fe.expires_at}
             />
             <label className="nb-chk">
               <input
@@ -473,7 +472,6 @@ export function NewsForm({
               <span>{N.fPin}</span>
             </label>
           </div>
-          {err && !Object.keys(fe).length && <Alert>{err}</Alert>}
           <div
             className="row"
             style={{
@@ -509,7 +507,7 @@ function RemoveModal({
   const N = useNews();
   const { fail } = useStaff();
   const [reason, setReason] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm go: gửi yêu cầu gỡ tin
   const go = async () => {
@@ -548,7 +546,6 @@ function RemoveModal({
             />
           </div>
         </label>
-        <Alert>{err}</Alert>
         <div className="row" style={{ marginTop: 12 }}>
           <button className="b o" onClick={onClose}>
             {N.cancel}

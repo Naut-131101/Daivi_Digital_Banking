@@ -1,5 +1,5 @@
 "use client";
-// Trang chủ của khách sau khi đăng nhập: số dư, tài khoản, giao dịch gần đây, lãi suất, bảo mật.
+// Trang chủ của khách sau khi đăng nhập: số dư, tài khoản, giao dịch gần đây. Tài khoản và thẻ nằm ở khung ẩn bên phải (CardDrawer).
 // Phần khung trang (menu, thanh trên, hết phiên) nằm ở CustomerShell.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiGet } from "@/shared/api/client";
@@ -7,8 +7,8 @@ import type { HomeData, Txn, TxPage } from "@/shared/api/types";
 import { useCustomer } from "@/shared/auth/customer";
 import { useT } from "@/shared/i18n";
 import Icon, { type IconName } from "@/shared/ui/Icon";
-import { Alert, Pager, useErr, useFmt } from "@/shared/ui/kit";
-import MyCards from "./MyCards";
+import { Alert, Pager, useErr, useFmt, useErrToast } from "@/shared/ui/kit";
+import CardDrawer from "./CardDrawer";
 import MyAccounts from "./MyAccounts";
 import { useC4 } from "@/shared/i18n/cust4";
 import Spending from "./Spending";
@@ -37,8 +37,9 @@ function HomeInner() {
   const errText = useErr();
   const f = useFmt();
   const [data, setData] = useState<HomeData | null>(null);
-  const [err, setErr] = useState("");
-  const [hide, setHide] = useState(false);
+  const [err, setErr] = useErrToast();
+  // Mặc định ẩn số dư (mắt gạch chéo), khách tự bấm mắt để xem
+  const [hide, setHide] = useState(true);
   const [tab, setTab] = useState(0);
   const [qrOpen, setQrOpen] = useState(false);
   const router = useRouter();
@@ -81,7 +82,7 @@ function HomeInner() {
 
   return (
     <>
-      <div className="pg">
+      <div className="pg home-pg">
         <div className="hd">
           <div>
             <h1>{H.hello(short)}</h1>
@@ -93,7 +94,6 @@ function HomeInner() {
             </span>
           )}
         </div>
-        {err && <Alert>{err}</Alert>}
         {/* U-13: CCCD sắp hết hạn (còn ≤ 30 ngày) hoặc đã hết hạn (tạm dừng chuyển tiền) */}
         {idc?.status === "EXPIRING" && (
           <Alert kind="w">
@@ -112,7 +112,8 @@ function HomeInner() {
           pinExp.getTime() - Date.now() <= 7 * 86400000 && (
             <Alert kind="w">{C4.pin.soon(f.date(pinExp.toISOString()))}</Alert>
           )}
-        <div className="g2">
+        {/* Trang chủ chỉ còn số dư và giao dịch; tài khoản và thẻ ở khung ẩn bên phải */}
+        <div>
           <div>
             <div className="bal">
               <Drum className="drum" />
@@ -130,7 +131,7 @@ function HomeInner() {
                   onClick={() => setHide(!hide)}
                   aria-label={hide ? H.show : H.hide}
                 >
-                  <Icon n="eye" s={18} />
+                  <Icon n={hide ? "eyeoff" : "eye"} s={18} />
                 </button>
               </div>
               <div className="acc">
@@ -236,16 +237,11 @@ function HomeInner() {
               <Spending monthIn={data?.month.in} monthOut={data?.month.out} />
             )}
           </div>
-
-          <div style={{ display: "grid", gap: 20, alignContent: "start" }}>
-            <MyAccounts hide={hide} onChanged={loadHome} />
-            <div className="pnl">
-              <h3>{H.myCards}</h3>
-              <MyCards cards={data ? (data.cards ?? []) : null} />
-            </div>
-          </div>
         </div>
       </div>
+      <CardDrawer cards={data ? (data.cards ?? []) : null}>
+        <MyAccounts hide={hide} onChanged={loadHome} />
+      </CardDrawer>
       {qrOpen && <MyQrModal onClose={() => setQrOpen(false)} />}
     </>
   );

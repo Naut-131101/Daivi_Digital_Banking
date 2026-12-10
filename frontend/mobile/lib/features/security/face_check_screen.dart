@@ -129,7 +129,42 @@ class _FaceCheckScreenState extends State<FaceCheckScreen> {
             Btn(tr(context, 'fc.notMe'),
                 outline: true, onTap: () => Navigator.of(context).pop()),
           ],
-          if (tx != null && tx['purpose'] != 'LIMIT_UP') ...[
+          // U-23: QR tăng hạn mức thẻ thì hiện thẻ và hạn mức mới
+          if (tx != null && tx['purpose'] == 'CARD_LIMIT_UP') ...[
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                  color: C.pale, borderRadius: BorderRadius.circular(14)),
+              child: Center(
+                  child: Text(
+                      '${tr(context, 'fc.cardTitle')} •••• ${tx['last4']}',
+                      style: const TextStyle(
+                          color: C.primary,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800))),
+            ),
+            InfoTable([
+              (
+                tr(context, 'fc.cardSpend'),
+                '${money.format(tx['daily_limit'] as num)} ₫'
+              ),
+              (
+                tr(context, 'fc.cardAtm'),
+                '${money.format(tx['atm_limit'] as num)} ₫'
+              ),
+              (tr(context, 'fc.owner'), tx['customer'].toString()),
+            ]),
+            const SizedBox(height: 6),
+            Btn(tr(context, 'ekyc.face'),
+                busy: _busy, icon: Icons.face_retouching_natural, onTap: _scan),
+            const SizedBox(height: 10),
+            Btn(tr(context, 'fc.notMe'),
+                outline: true, onTap: () => Navigator.of(context).pop()),
+          ],
+          if (tx != null &&
+              tx['purpose'] != 'LIMIT_UP' &&
+              tx['purpose'] != 'CARD_LIMIT_UP') ...[
             Container(
               padding: const EdgeInsets.symmetric(vertical: 16),
               margin: const EdgeInsets.only(bottom: 12),

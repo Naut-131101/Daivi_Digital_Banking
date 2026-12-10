@@ -142,7 +142,7 @@ const vi = {
   },
   st: {
     title: "Nhân viên",
-    sub: "Tạo tài khoản giao dịch viên, kiểm soát viên, sửa thông tin, khóa hoặc mở khóa khi cần (AD-04, AD-05, AD-06).",
+    sub: "Tạo tài khoản giao dịch viên, kiểm soát viên, sửa thông tin, khóa hoặc mở khóa khi cần.",
     pageInfo: (a: number, b: number, n: number) =>
       `Hiển thị ${a}–${b} trên ${n} nhân viên`,
     create: "Tạo nhân viên",
@@ -176,8 +176,7 @@ const vi = {
     resetTitle: (u: string) => `Đặt lại mật khẩu ${u}`,
     edit: "Sửa",
     editTitle: (u: string) => `Sửa thông tin ${u}`,
-    editSub:
-      "Cập nhật thông tin nhân viên (AD-05). Bấm Tiếp tục rồi nhập OTP của bạn để xác nhận.",
+    editSub: "Nhập OTP để xác nhận.",
     fTitle: "Chức danh",
     fDept: "Phòng ban",
     fBranch: "Chi nhánh",
@@ -186,7 +185,7 @@ const vi = {
     fCode: "Mã nhân viên",
     updated: "Đã cập nhật thông tin nhân viên",
     resetSub:
-      "Hệ thống tạo mật khẩu tạm mới (hiệu lực 24 giờ) và gửi SMS cho nhân viên. Mọi phiên đang đăng nhập bị đăng xuất, nhân viên phải đăng nhập bằng mật khẩu tạm và kích hoạt lại. Cần OTP của bạn để xác nhận.",
+      "Gửi mật khẩu tạm 24 giờ qua SMS và đăng xuất mọi phiên của nhân viên.",
     tempLocked: (t: string) => `Sai mật khẩu nhiều lần, khóa đến ${t}`,
     fGender: "Giới tính",
     genders: { Nam: "Nam", Nữ: "Nữ" } as Record<string, string>,
@@ -194,8 +193,7 @@ const vi = {
     fEmail: "Email công ty",
     fPhone: "Số điện thoại",
     fRole: "Vai trò",
-    createSub:
-      "Hệ thống tự sinh tên đăng nhập và mật khẩu tạm (hiệu lực 24 giờ), gửi qua email công ty.",
+    createSub: "Tên đăng nhập và mật khẩu tạm gửi qua email công ty.",
     created: "Đã tạo tài khoản",
     createdSub: (e: string) => `Thông tin kích hoạt đã gửi tới ${e}.`,
     username: "Tên đăng nhập",
@@ -215,10 +213,8 @@ const vi = {
     next: "Tiếp tục",
     resetPin: "Đặt lại PIN",
     pinTitle: (u: string) => `Đặt lại PIN ${u}`,
-    pinSub:
-      "Dùng khi nhân viên bị khóa PIN do nhập sai 5 lần hoặc quên PIN. PIN cũ bị xóa, nhân viên tạo PIN 6 số mới ở lần đăng nhập sau. Cần OTP của bạn để xác nhận.",
-    orgLocked:
-      "Vai trò, phòng ban, chi nhánh chỉ chọn lúc tạo. Muốn đổi thì khóa tài khoản này và tạo tài khoản mới.",
+    pinSub: "Xóa PIN cũ, nhân viên tạo PIN mới ở lần đăng nhập sau.",
+    orgLocked: "Vai trò, phòng ban, chi nhánh không đổi được sau khi tạo.",
     detail: "Chi tiết nhân viên",
     pinNone: "Chưa có (chờ tạo PIN mới)",
     pinLocked: "Đã khóa do sai 5 lần",
@@ -232,10 +228,9 @@ const vi = {
   },
   rl: {
     title: "Vai trò và phân quyền",
-    sub: "Bật hoặc tắt quyền cho từng vai trò. Lưu xong áp dụng ngay: nhân viên thuộc vai trò đó bị đăng xuất và đăng nhập lại với quyền mới (AD-08).",
+    sub: "Bật hoặc tắt quyền cho từng vai trò. Lưu xong áp dụng ngay: nhân viên thuộc vai trò đó bị đăng xuất và đăng nhập lại với quyền mới.",
     fixed: "Cố định",
-    fixedNote:
-      "Quyền của vai trò Quản trị là cố định, quyền xem dữ liệu khách hàng luôn tắt.",
+    fixedNote: "Quyền của Quản trị là cố định.",
     lockedPerm: "Quyền này cố định, không chỉnh được",
     otpLogin: "Đăng nhập cần OTP",
     changed: (n: number) => `${n} thay đổi chưa lưu`,
@@ -249,6 +244,8 @@ const vi = {
     title: "Lãi suất và tỷ giá",
     sub: "Lãi suất tiền gửi online và tỷ giá niêm yết hiển thị trên trang chủ DAIVI. Mỗi lần thay đổi cần xác nhận OTP.",
     deposit: "Lãi suất tiền gửi online (%/năm)",
+    fxTab: "Tỷ giá",
+    depTab: "Lãi suất tiền gửi",
     cap: (n: string) =>
       `Kỳ hạn dưới 6 tháng không vượt trần ${n}%/năm theo NHNN.`,
     term: "Kỳ hạn",
@@ -260,7 +257,7 @@ const vi = {
     centralSub: (d: string) =>
       `Nhập tỷ giá trung tâm NHNN công bố ngày ${d}. Nhập được nhiều lần trong ngày khi thị trường biến động, mỗi lần là một bản mới.`,
     ver: (t: string, n: number) => `Cập nhật lúc ${t}, lần ${n}`,
-    spreads: "Chênh lệch mua / bán so với tỷ giá trung tâm (%)",
+    spreads: "Chênh lệch mua / bán (%)",
     band: (n: string) =>
       `Giá mua, bán không lệch quá ±${n}% so với tỷ giá trung tâm.`,
     cur: "Ngoại tệ",
@@ -283,8 +280,7 @@ const vi = {
   },
   denied: "Tài khoản của bạn không có quyền vào trang này.",
   desktopOnly: "Cổng nhân viên chỉ dùng trên máy tính",
-  desktopOnlySub:
-    "Vui lòng mở trang này trên máy tính hoặc laptop (màn hình rộng từ 1024px). Điện thoại và máy tính bảng không được hỗ trợ.",
+  desktopOnlySub: "Mở trên máy tính (màn hình từ 1024px).",
   au: {
     title: "Nhật ký hệ thống",
     sub: "Mọi thao tác của nhân viên và Admin: đăng nhập, tạo / khóa nhân viên, đổi quyền, đổi lãi suất và tỷ giá. Chỉ xem, không sửa, không xóa.",
@@ -316,6 +312,11 @@ const vi = {
     actions: {
       LOGIN: "Đăng nhập",
       LOGIN_FAILED: "Đăng nhập sai mật khẩu",
+      SESSION_REPLACED: "Phiên cũ bị thay (đăng nhập nơi khác)",
+      PROFILE_UPDATED: "Cập nhật thông tin cá nhân",
+      RISK_RELEASE: "Cho chạy lệnh tạm giữ",
+      RISK_CANCEL: "Hủy lệnh tạm giữ",
+      TICKET_CREATE: "Khách tạo phiếu khiếu nại",
       LOGIN_BLOCKED: "Đăng nhập bị chặn",
       LOGOUT: "Đăng xuất",
       LOGOUT_IDLE: "Tự đăng xuất (không thao tác)",
@@ -388,8 +389,7 @@ const vi = {
     logout: "Đăng xuất",
     cont: "Tiếp tục làm việc",
     out: "Bạn đã được đăng xuất vì không thao tác quá lâu.",
-    replaced:
-      "Tài khoản vừa đăng nhập ở cửa sổ hoặc máy khác nên phiên này đã kết thúc. Mỗi tài khoản chỉ đăng nhập 1 nơi.",
+    replaced: "Tài khoản vừa đăng nhập ở nơi khác nên phiên này đã kết thúc.",
     kicked: "Admin đã buộc đăng xuất phiên của bạn.",
   },
 };
@@ -534,7 +534,7 @@ const en: typeof vi = {
   },
   st: {
     title: "Staff",
-    sub: "Create teller and supervisor accounts, edit details, lock or unlock when needed (AD-04, AD-05, AD-06).",
+    sub: "Create teller and supervisor accounts, edit details, lock or unlock when needed.",
     pageInfo: (a: number, b: number, n: number) =>
       `Showing ${a}–${b} of ${n} staff`,
     create: "Create staff",
@@ -561,8 +561,7 @@ const en: typeof vi = {
     resetTitle: (u: string) => `Reset password for ${u}`,
     edit: "Edit",
     editTitle: (u: string) => `Edit ${u}`,
-    editSub:
-      "Update staff details (AD-05). Click Continue, then enter your OTP to confirm.",
+    editSub: "Enter your OTP to confirm.",
     fTitle: "Title",
     fDept: "Department",
     fBranch: "Branch",
@@ -571,7 +570,7 @@ const en: typeof vi = {
     fCode: "Employee code",
     updated: "Staff details updated",
     resetSub:
-      "A new temporary password (valid 24 hours) is generated and sent by SMS. All of this user's sessions are signed out and they must sign in with it and re-activate. Your OTP is required.",
+      "Send a 24-hour temporary password by SMS and sign the staff member out everywhere.",
     tempLocked: (t: string) => `Too many wrong passwords, locked until ${t}`,
     fGender: "Gender",
     genders: { Nam: "Male", Nữ: "Female" } as Record<string, string>,
@@ -579,8 +578,7 @@ const en: typeof vi = {
     fEmail: "Company email",
     fPhone: "Phone number",
     fRole: "Role",
-    createSub:
-      "The system generates the username and a temporary password (valid 24 hours) and sends them to the company email.",
+    createSub: "Username and temporary password are sent to the company email.",
     created: "Account created",
     createdSub: (e: string) => `Activation details were sent to ${e}.`,
     username: "Username",
@@ -597,9 +595,8 @@ const en: typeof vi = {
     resetPin: "Reset PIN",
     pinTitle: (u) => `Reset PIN for ${u}`,
     pinSub:
-      "Use this when the PIN is locked after 5 wrong attempts or forgotten. The old PIN is removed and the staff member creates a new 6-digit PIN at the next sign-in. Your OTP is required.",
-    orgLocked:
-      "Role, department and branch are chosen only at creation. To change them, lock this account and create a new one.",
+      "Clears the old PIN; the staff member sets a new one at next sign-in.",
+    orgLocked: "Role, department and branch cannot be changed after creation.",
     detail: "Staff details",
     pinNone: "Not set (waiting for a new PIN)",
     pinLocked: "Locked after 5 wrong attempts",
@@ -616,10 +613,9 @@ const en: typeof vi = {
   },
   rl: {
     title: "Roles and permissions",
-    sub: "Turn permissions on or off per role. Saving applies immediately: staff in that role are signed out and sign in again with the new permissions (AD-08).",
+    sub: "Turn permissions on or off per role. Saving applies immediately: staff in that role are signed out and sign in again with the new permissions.",
     fixed: "Fixed",
-    fixedNote:
-      "Administrator permissions are fixed; viewing customer data is always off.",
+    fixedNote: "Administrator permissions are fixed.",
     lockedPerm: "This permission is fixed",
     otpLogin: "OTP at sign-in",
     changed: (n: number) => `${n} unsaved change(s)`,
@@ -633,6 +629,8 @@ const en: typeof vi = {
     title: "Rates and FX",
     sub: "Online deposit rates and FX rates shown on the DAIVI home page. Every change needs OTP confirmation.",
     deposit: "Online deposit rates (%/year)",
+    fxTab: "Exchange rates",
+    depTab: "Deposit rates",
     cap: (n: string) =>
       `Terms under 6 months cannot exceed the SBV cap of ${n}%/year.`,
     term: "Term",
@@ -644,7 +642,7 @@ const en: typeof vi = {
     centralSub: (d: string) =>
       `Enter the SBV central rate published on ${d}. You can save several times a day; each save is a new version.`,
     ver: (t: string, n: number) => `Updated at ${t}, version ${n}`,
-    spreads: "Buy / sell spread vs. central rate (%)",
+    spreads: "Buy / sell spread (%)",
     band: (n: string) =>
       `Buy and sell prices stay within ±${n}% of the central rate.`,
     cur: "Currency",
@@ -667,8 +665,7 @@ const en: typeof vi = {
   },
   denied: "Your account cannot access this page.",
   desktopOnly: "The staff portal is for computers only",
-  desktopOnlySub:
-    "Please open this page on a desktop or laptop (screen at least 1024px wide). Phones and tablets are not supported.",
+  desktopOnlySub: "Open on a computer (screen 1024px or wider).",
   au: {
     title: "System log",
     sub: "Every staff and admin action: sign-ins, creating / locking staff, permission changes, rate and FX changes. Read-only.",
@@ -694,6 +691,11 @@ const en: typeof vi = {
     actions: {
       LOGIN: "Signed in",
       LOGIN_FAILED: "Wrong password",
+      SESSION_REPLACED: "Old session replaced (signed in elsewhere)",
+      PROFILE_UPDATED: "Updated profile",
+      RISK_RELEASE: "Released held transfer",
+      RISK_CANCEL: "Cancelled held transfer",
+      TICKET_CREATE: "Customer opened a ticket",
       LOGIN_BLOCKED: "Sign-in blocked",
       LOGOUT: "Signed out",
       LOGOUT_IDLE: "Auto sign-out (inactive)",
@@ -766,8 +768,7 @@ const en: typeof vi = {
     logout: "Sign out",
     cont: "Keep working",
     out: "You were signed out after a period of inactivity.",
-    replaced:
-      "Your account signed in from another window or computer, so this session ended. One account can only be signed in once.",
+    replaced: "This account signed in elsewhere, so this session ended.",
     kicked: "An admin signed you out.",
   },
 };

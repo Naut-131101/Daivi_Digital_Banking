@@ -7,8 +7,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
-import { Alert, Pager, useFmt } from "@/shared/ui/kit";
+import { Pager, useFmt, useErrToast } from "@/shared/ui/kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Select from "@/shared/ui/Select";
 
 // Kiểu Item: một hồ sơ mình đã xử lý
 type Item = {
@@ -50,7 +51,7 @@ function Body() {
   const [data, setData] = useState<{ items: Item[]; total: number } | null>(
     null,
   );
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     setData(null);
     setErr("");
@@ -103,60 +104,62 @@ function Body() {
 
   return (
     <div className="pnl">
-      {err && <Alert>{err}</Alert>}
-      <div className="flt" style={{ marginBottom: 14 }}>
-        {filters.map(([k, v]) => (
-          <button
-            key={k}
-            className={dec === k ? "on" : ""}
-            onClick={() => {
-              setDec(k);
-              setPage(1);
-            }}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
-      <div className="tbar" style={{ marginBottom: 14 }}>
-        <select
-          value={kind}
-          onChange={(e) => {
-            setKind(e.target.value);
-            setPage(1);
-          }}
-          aria-label={O.kindL}
-        >
-          {Object.entries(O.kinds).map(([k, v]) => (
-            <option key={k} value={k}>
+      {/* Tab bên trái, bộ lọc loại hồ sơ / ngày bên phải, chung 1 hàng */}
+      <div className="row-lr">
+        <div className="flt" style={{ margin: 0 }}>
+          {filters.map(([k, v]) => (
+            <button
+              key={k}
+              className={dec === k ? "on" : ""}
+              onClick={() => {
+                setDec(k);
+                setPage(1);
+              }}
+            >
               {v}
-            </option>
+            </button>
           ))}
-        </select>
-        <label className="rp-d">
-          {O.from}
-          <input
-            type="date"
-            value={from}
-            max={to || undefined}
+        </div>
+        <div className="tbar" style={{ margin: 0 }}>
+          <Select
+            value={kind}
             onChange={(e) => {
-              setFrom(e.target.value);
+              setKind(e.target.value);
               setPage(1);
             }}
-          />
-        </label>
-        <label className="rp-d">
-          {O.to}
-          <input
-            type="date"
-            value={to}
-            min={from || undefined}
-            onChange={(e) => {
-              setTo(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
+            aria-label={O.kindL}
+          >
+            {Object.entries(O.kinds).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </Select>
+          <label className="rp-d">
+            {O.from}
+            <input
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+          <label className="rp-d">
+            {O.to}
+            <input
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(e) => {
+                setTo(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+        </div>
       </div>
       {!data ? (
         <span

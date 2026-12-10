@@ -2,7 +2,7 @@
 // Phần dùng chung của Chuyển tiền: kiểu dữ liệu, ô chọn ngân hàng, ô nhập số tiền, logo chữ của ngân hàng.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCustomer } from "@/shared/auth/customer";
-import { Alert, useErr } from "@/shared/ui/kit";
+import { Alert, useErr, useErrToast } from "@/shared/ui/kit";
 import Icon from "@/shared/ui/Icon";
 import { useT } from "@/shared/i18n";
 import { useTr } from "@/shared/i18n/transfer";
@@ -370,7 +370,7 @@ export function HoldAsk({
   const errText = useErr();
   const [ask, setAsk] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   // Hàm reply: gửi câu trả lời của khách lên backend
   const reply = async (answer: "ME" | "NOT_ME") => {
     setBusy(true);
@@ -407,7 +407,6 @@ export function HoldAsk({
           {L.notMe}
         </button>
       </div>
-      {err && <Alert>{err}</Alert>}
       {ask && (
         <Modal title={L.notMe} danger onClose={() => setAsk(false)}>
           <p className="st-mt">{L.notMeAsk}</p>

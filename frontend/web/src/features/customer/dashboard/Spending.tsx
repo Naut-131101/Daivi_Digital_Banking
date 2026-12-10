@@ -12,11 +12,12 @@ import { apiGet } from "@/shared/api/client";
 import { useCustomer } from "@/shared/auth/customer";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
-import { Alert, Field, useErr, useFmt } from "@/shared/ui/kit";
+import { Field, useErr, useFmt, useErrToast } from "@/shared/ui/kit";
 import { Modal, fieldErrors } from "@/shared/ui/settings-kit";
 import { toast } from "@/shared/toast";
 import { useTT } from "@/shared/i18n/toast";
 import "./spending.css";
+import Select from "@/shared/ui/Select";
 
 // Kiểu Month: tiền vào / ra của một tháng
 type Month = { month: string; in: number; out: number };
@@ -166,7 +167,7 @@ export default function Spending({
   const { call } = useCustomer();
   const errText = useErr();
   const [d, setD] = useState<Insights | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const load = useCallback(() => {
     call<Insights>("/api/v1/customer/insights")
       .then(setD)
@@ -202,7 +203,6 @@ export default function Spending({
           </div>
         </div>
       </div>
-      {err && <Alert>{err}</Alert>}
       {!d ? (
         <span
           className="dv-sk"
@@ -383,7 +383,7 @@ function Goals({
   const [open, setOpen] = useState<"" | "new" | { add: Goal } | { del: Goal }>(
     "",
   );
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   // Hàm del: xóa một hũ (hỏi lại trước)
   const del = async (g: Goal) => {
     try {
@@ -406,7 +406,6 @@ function Goals({
           <small className="sp-mu">{L.max5}</small>
         )}
       </h3>
-      {err && <Alert>{err}</Alert>}
       {goals.length === 0 && <p className="sp-mu">{L.noGoal}</p>}
       <div className="sp-goals">
         {goals.map((g, i) => {
@@ -512,7 +511,7 @@ function GoalModal({
   const errText = useErr();
   const [v, setV] = useState({ name: "", target: "", deadline: "" });
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
   // Hàm go: gửi thông tin hũ mới lên backend
@@ -567,7 +566,6 @@ function GoalModal({
           hint={fe.deadline}
           onChange={(e) => setV({ ...v, deadline: e.target.value })}
         />
-        {err && !Object.keys(fe).length && <Alert>{err}</Alert>}
         <div className="st-btns">
           <button type="button" className="b o" onClick={onClose}>
             {L.cancel}
@@ -600,7 +598,7 @@ function AddModal({
   const { call } = useCustomer();
   const errText = useErr();
   const [v, setV] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const neg = v.trim().startsWith("-");
   const amt = digits(v) * (neg ? -1 : 1);
   // Hàm go: gửi số tiền góp thêm lên backend
@@ -632,7 +630,6 @@ function AddModal({
           onChange={(e) => setV(e.target.value)}
           right={<b style={{ color: "var(--mu)" }}>₫</b>}
         />
-        {err && <Alert>{err}</Alert>}
         <div className="st-btns">
           <button type="button" className="b o" onClick={onClose}>
             {L.cancel}
@@ -687,7 +684,7 @@ function Calculator({ L }: { L: typeof vi }) {
           <span>{L.term}</span>
           <div className="inp">
             <Icon n="clock" s={18} />
-            <select
+            <Select
               value={term}
               onChange={(e) => setTerm(Number(e.target.value))}
             >
@@ -696,7 +693,7 @@ function Calculator({ L }: { L: typeof vi }) {
                   {L.termOpt(r.term_months, f.num(r.rate, 1))}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </label>
       </div>

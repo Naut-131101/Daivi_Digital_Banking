@@ -11,13 +11,13 @@ import { useCustomer } from "@/shared/auth/customer";
 import { useTr } from "@/shared/i18n/transfer";
 import Icon from "@/shared/ui/Icon";
 import {
-  Alert,
   Field,
   PageBar,
   PageBox,
   useErr,
   useFmt,
   usePage,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { Modal } from "@/shared/ui/settings-kit";
 import { toast } from "@/shared/toast";
@@ -45,7 +45,7 @@ export default function Beneficiaries({
   const [items, setItems] = useState<Beneficiary[] | null>(null);
   const [max, setMax] = useState(50);
   const [q, setQ] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Beneficiary | null>(null);
   const [deleting, setDeleting] = useState<Beneficiary | null>(null);
@@ -125,7 +125,6 @@ export default function Beneficiaries({
           {L.addBen}
         </button>
       </div>
-      {err && <Alert>{err}</Alert>}
       <PageBox multi={pg.pages > 1} resetKey={q} className="tf-blist2">
         {!list ? (
           [0, 1, 2].map((i) => (
@@ -248,7 +247,7 @@ function AddModal({
     data: Lookup | null;
     err: string;
   }>({ busy: false, data: null, err: "" });
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!/^\d{6,19}$/.test(acc)) {
@@ -319,7 +318,6 @@ function AddModal({
           placeholder={L.nickPh}
           onChange={(e) => setNick(e.target.value)}
         />
-        {err && <Alert>{err}</Alert>}
         <div className="st-btns">
           <button type="button" className="b o" onClick={onClose}>
             {L.close}
@@ -347,7 +345,7 @@ function NickModal({
   const { call } = useCustomer();
   const errText = useErr();
   const [nick, setNick] = useState(b.nickname ?? "");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   // Hàm go: lưu tên gợi nhớ mới
   const go = async (e: FormEvent) => {
     e.preventDefault();
@@ -377,7 +375,6 @@ function NickModal({
           onChange={(e) => setNick(e.target.value)}
           autoFocus
         />
-        {err && <Alert>{err}</Alert>}
         <div className="st-btns">
           <button type="button" className="b o" onClick={onClose}>
             {L.close}

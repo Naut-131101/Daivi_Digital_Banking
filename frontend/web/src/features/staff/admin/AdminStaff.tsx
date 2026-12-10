@@ -5,13 +5,14 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useS } from "@/shared/i18n/staff";
 import Icon from "@/shared/ui/Icon";
-import { Alert, Field, Pager, useFmt } from "@/shared/ui/kit";
+import { Alert, Field, Pager, useFmt, useErrToast } from "@/shared/ui/kit";
 import ActionOtp from "@/features/staff/auth/ActionOtp";
 import { shortUA } from "@/shared/ui/settings-kit";
 import Avatar from "@/shared/ui/Avatar";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { toast } from "@/shared/toast";
 import { useOrg } from "@/shared/lib/org";
+import Select from "@/shared/ui/Select";
 
 // Kiểu Row: một nhân viên trong danh sách
 type Row = {
@@ -93,7 +94,7 @@ function Body({
   useEffect(() => {
     setPg(1);
   }, [q, role, status]);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [lockFor, setLockFor] = useState<{ row: Row; unlock: boolean } | null>(
     null,
   );
@@ -145,11 +146,6 @@ function Body({
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl">
         <div className="tbar">
           <label className="inp">
@@ -160,7 +156,7 @@ function Body({
               placeholder={S.search}
             />
           </label>
-          <select
+          <Select
             value={role}
             onChange={(e) => setRole(e.target.value)}
             aria-label={S.fRole}
@@ -170,8 +166,8 @@ function Body({
                 {v}
               </option>
             ))}
-          </select>
-          <select
+          </Select>
+          <Select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             aria-label="status"
@@ -181,7 +177,7 @@ function Body({
                 {v}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         {!shown ? (
           <span
@@ -403,7 +399,7 @@ function CreateModal({
     branch: "CN_HCM",
   });
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<Created | null>(null);
 
@@ -482,9 +478,6 @@ function CreateModal({
                 <Icon n="close" s={18} />
               </button>
             </h3>
-            <p style={{ textAlign: "left", margin: "6px 0 16px" }}>
-              {S.createSub}
-            </p>
             <form onSubmit={submit}>
               <Field
                 label={S.fName}
@@ -586,7 +579,6 @@ function CreateModal({
                 error={!!fe.title}
                 hint={fe.title}
               />
-              <Alert>{err}</Alert>
               <div
                 className="row"
                 style={{
@@ -624,7 +616,7 @@ function LockModal({
 }) {
   const S = useS().st;
   const [reason, setReason] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [otp, setOtp] = useState(false);
 
   if (otp)
@@ -650,9 +642,6 @@ function LockModal({
             <Icon n="close" s={18} />
           </button>
         </h3>
-        <p style={{ textAlign: "left", margin: "6px 0 16px" }}>
-          {unlock ? S.unlockSub : S.lockSub}
-        </p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -669,7 +658,6 @@ function LockModal({
               autoFocus
             />
           </label>
-          <Alert>{err}</Alert>
           <div
             style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
           >
@@ -738,9 +726,6 @@ function ResetModal({
         </h3>
         {step === "ask" ? (
           <>
-            <p style={{ textAlign: "left", margin: "6px 0 16px" }}>
-              {kind === "pin" ? S.pinSub : S.resetSub}
-            </p>
             <div
               style={{
                 display: "grid",
@@ -809,7 +794,7 @@ function EditModal({
     dob: row.dob ?? "",
   }); // không gửi phòng ban / chi nhánh nữa (AD-05)
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [otp, setOtp] = useState(false);
   const [busy, setBusy] = useState(false);
   // Hàm put: gửi thông tin đã sửa kèm mã OTP
@@ -895,17 +880,6 @@ function EditModal({
               <b>{org.branch(row.branch) || "—"}</b>
             </div>
           </div>
-          <p
-            className="hint"
-            style={{
-              margin: "-6px 0 14px",
-              textAlign: "left",
-              fontSize: 12.5,
-              color: "var(--mu)",
-            }}
-          >
-            <Icon n="lock" s={12} /> {S.orgLocked}
-          </p>
           <div className="sx-2">
             <Field
               label={S.fEmail}
@@ -964,7 +938,6 @@ function EditModal({
               hint={fe.dob}
             />
           </div>
-          {err && !Object.keys(fe).length && <Alert>{err}</Alert>}
           <div
             style={{
               display: "grid",
@@ -1005,7 +978,7 @@ function OrgSelect({
       <span>{label}</span>
       <div className={"inp" + (error ? " err" : "")}>
         <Icon n="bank" s={18} />
-        <select
+        <Select
           value={opts.some((o) => o.code === value) ? value : ""}
           onChange={(e) => onChange(e.target.value)}
         >
@@ -1017,7 +990,7 @@ function OrgSelect({
               {o.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {error && (
         <small className="hint" style={{ color: "var(--bad)" }}>
@@ -1055,7 +1028,7 @@ function DetailModal({ row, onClose }: { row: Row; onClose: () => void }) {
   const org = useOrg();
   const { fail } = useStaff();
   const [d, setD] = useState<Overview | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   useEffect(() => {
     staffCall<Overview>(`/api/v1/admin/staff/${row.id}/overview`)
       .then(setD)
@@ -1140,7 +1113,6 @@ function DetailModal({ row, onClose }: { row: Row; onClose: () => void }) {
             <b>{s.last_login_at ? f.dt(s.last_login_at) : S.never}</b>
           </div>
         </div>
-        {err && <Alert>{err}</Alert>}
         {!d ? (
           <span
             className="dv-sk"

@@ -88,6 +88,15 @@ function openChannel(): BroadcastChannel | null {
   }
 }
 
+// Bộ nhớ tạm dùng chung giữa các trang của khách (chốt 10/12).
+// Mỗi trang tự bọc CustomerSession nên khi chuyển trang bị dựng lại; giữ token và thông tin khách ở đây
+// để trang mới hiện ngay, không gọi lại refresh và không hiện vòng quay toàn màn hình.
+const memo: {
+  token: string | null;
+  customer: CustomerView | null;
+  idle: number;
+} = { token: null, customer: null, idle: 0 };
+
 // Component CustomerSession: giữ phiên đăng nhập của khách, chưa đăng nhập thì hiện fallback
 export function CustomerSession({
   children,
@@ -97,10 +106,16 @@ export function CustomerSession({
   fallback: ReactNode;
 }) {
   const router = useRouter();
-  const token = useRef<string | null>(null);
-  const [customer, setCustomer] = useState<CustomerView | null>(null);
+  const token = useRef<string | null>(memo.token);
+  const [customer, setCustomer] = useState<CustomerView | null>(
+    () => memo.customer,
+  );
   const [idleLeft, setIdleLeft] = useState<number | null>(null);
-  const [idleSec, setIdleSec] = useState(IDLE_DEFAULT);
+  const [idleSec, setIdleSec] = useState(() => memo.idle || IDLE_DEFAULT);
+  // Thông tin khách đổi (vd. sửa hồ sơ) thì ghi lại vào bộ nhớ tạm
+  useEffect(() => {
+    if (customer) memo.customer = customer;
+  }, [customer]);
   const lastAct = useRef(Date.now());
   const lastPing = useRef(Date.now());
   const ended = useRef(false);
@@ -117,6 +132,8 @@ export function CustomerSession({
       if (ended.current) return;
       ended.current = true;
       token.current = null;
+      memo.token = null;
+      memo.customer = null;
       if (!fromOther) {
         try {
           chan.current?.postMessage({ type: "out", out } satisfies TabMsg);
@@ -161,6 +178,7 @@ export function CustomerSession({
         if (e instanceof ApiError && e.code === "TOKEN_EXPIRED") {
           try {
             token.current = await refreshToken();
+            memo.token = token.current;
           } catch (re) {
             goLogin(
               re instanceof ApiError && re.code === "SESSION_REPLACED"
@@ -213,17 +231,23 @@ export function CustomerSession({
 
   // Lấy access token từ cookie refresh khi vào trang
   useEffect(() => {
+    // Đã có phiên trong bộ nhớ tạm (vừa chuyển từ trang khác sang) thì dùng luôn
+    if (memo.token && memo.customer) return;
     let alive = true;
     refreshToken()
       .then(async (t) => {
         token.current = t;
+        memo.token = t;
         const me = await api<{
           customer: CustomerView;
           scope: string;
           idle_timeout?: number;
         }>("/api/v1/customer/me", { token: t });
         if (!alive) return;
-        if (me.idle_timeout) setIdleSec(me.idle_timeout);
+        if (me.idle_timeout) {
+          setIdleSec(me.idle_timeout);
+          memo.idle = me.idle_timeout;
+        }
         if (me.scope !== "full") return goLogin("expired");
         setCustomer(me.customer);
       })

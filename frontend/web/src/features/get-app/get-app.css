@@ -1,0 +1,146 @@
+/* Trang /app (tải ứng dụng). Cùng tông màu xanh đậm với landing */
+.ga {
+  min-height: 100vh;
+  min-height: 100svh;
+  background:
+    radial-gradient(120% 70% at 50% 0%, #1f5fbf 0%, rgba(20, 80, 168, 0) 60%),
+    #050a18;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  padding: calc(28px + env(safe-area-inset-top, 0px))
+    max(22px, env(safe-area-inset-right, 0px))
+    calc(36px + env(safe-area-inset-bottom, 0px))
+    max(22px, env(safe-area-inset-left, 0px));
+}
+.ga-in {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.ga-logo img {
+  height: 44px;
+  width: auto;
+}
+.ga-ic {
+  margin-top: 44px;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #3d86f0, #1450a8);
+  box-shadow: 0 14px 34px rgba(31, 102, 200, 0.45);
+}
+.ga h1 {
+  margin: 22px 0 0;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.ga-sub {
+  margin: 12px 0 0;
+  color: #b9c9e4;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.ga ul {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 26px;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.ga li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 15px;
+}
+.ga li i {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(106, 168, 240, 0.16);
+  color: #8fc0ff;
+}
+.ga .sbs {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.ga .sb {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #000;
+  color: #fff;
+  border: 1px solid #8a8a8a;
+  border-radius: 12px;
+  padding: 10px 18px;
+  text-decoration: none;
+}
+.ga .sb svg {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.ga .sb small {
+  font-size: 11px;
+  opacity: 0.9;
+}
+.ga .sb b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.15;
+}
+.ga-home {
+  margin-top: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #8fc0ff;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 10px 0;
+}
+.ga-qr {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ga-qr span {
+  flex: none;
+  width: 116px;
+  height: 116px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+}
+.ga-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ga-qr b {
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+}

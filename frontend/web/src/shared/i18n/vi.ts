@@ -632,6 +632,19 @@ const vi = {
     send: "Gửi",
     note: "Trả lời tự động cho câu hỏi thường gặp. Cần hỗ trợ thêm, gọi 1900 xxxx.",
   },
+  getApp: {
+    title: "Tải ứng dụng DAIVI",
+    sub: "Mở tài khoản, chuyển tiền và quản lý thẻ ngay trên điện thoại.",
+    points: [
+      "Đăng nhập bằng khuôn mặt hoặc vân tay",
+      "Mở tài khoản bằng CCCD gắn chip hoặc VNeID",
+      "Chuyển tiền 24/7, nhận thông báo biến động số dư",
+    ],
+    staffTitle: "DAIVI Nội bộ",
+    staffSub: "Mở trên máy tính để đăng nhập.",
+    qr: "Quét mã để tải ứng dụng",
+    home: "Về trang chủ",
+  },
   ui: appVi,
 };
 

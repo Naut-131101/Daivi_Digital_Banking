@@ -6,7 +6,13 @@ import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
 import Icon from "@/shared/ui/Icon";
 import Avatar from "@/shared/ui/Avatar";
-import { Alert, PageBar, PageBox, useFmt, usePage } from "@/shared/ui/kit";
+import {
+  PageBar,
+  PageBox,
+  useFmt,
+  usePage,
+  useErrToast,
+} from "@/shared/ui/kit";
 import { shortUA } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { toast } from "@/shared/toast";
@@ -44,7 +50,7 @@ function Body() {
   const [rows, setRows] = useState<Ses[] | null>(null);
   const [ask, setAsk] = useState<Ses | null>(null);
   const [why, setWhy] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const pg = usePage(rows);
   const load = useCallback(() => {
     staffCall<{ items: Ses[] }>("/api/v1/admin/sessions")
@@ -74,11 +80,6 @@ function Body() {
   };
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl">
         <h3>{rows ? O.count(rows.length) : "…"}</h3>
         {!rows ? (

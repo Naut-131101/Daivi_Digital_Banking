@@ -8,10 +8,13 @@ import { staffCall } from "@/shared/auth/staff";
 import { useP } from "@/shared/i18n/prod";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
-import { Alert, dmy, useFmt } from "@/shared/ui/kit";
+import { dmy, useFmt, useErrToast } from "@/shared/ui/kit";
 import { fieldErrors } from "@/shared/ui/settings-kit";
 import ActionOtp from "@/features/staff/auth/ActionOtp";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Tabs from "@/features/staff/layout/Tabs";
+
+const GROUPS = ["LOAN", "REF", "SAV", "CARD", "FEE"];
 import { toast } from "@/shared/toast";
 
 // Kiểu Ver: một lần thay đổi giá
@@ -57,11 +60,13 @@ function Body() {
   const { fail } = useStaff();
   const [b, setB] = useState<Board | null>(null);
   const [edit, setEdit] = useState<string | null>(null);
+  // Mỗi lần chỉ hiện 1 nhóm (tab) cho gọn; đang sửa thì không đổi tab được
+  const [tab, setTab] = useState("LOAN");
   const [v, setV] = useState<Record<string, string>>({});
   const [from, setFrom] = useState("");
   const [otp, setOtp] = useState(false);
   const [fe, setFe] = useState<Record<string, string>>({});
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [hist, setHist] = useState<Item | null>(null);
 
   const load = useCallback(() => {
@@ -173,9 +178,7 @@ function Body() {
   };
 
   if (!b)
-    return err ? (
-      <Alert>{err}</Alert>
-    ) : (
+    return err ? null : (
       <span
         className="dv-sk"
         style={{ width: "100%", height: 320, borderRadius: 18 }}
@@ -197,13 +200,14 @@ function Body() {
 
   return (
     <>
-      {err && !edit && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
+      <Tabs
+        items={GROUPS.map((g) => [g, P.groups[g]] as [string, string])}
+        value={tab}
+        onChange={setTab}
+        disabled={!!edit}
+      />
       <div className="stk">
-        {["LOAN", "REF", "SAV", "CARD", "FEE"].map((g) => (
+        {GROUPS.filter((g) => g === tab).map((g) => (
           <div key={g} className="pnl">
             <h3>
               {P.groups[g]}
@@ -226,9 +230,6 @@ function Body() {
                     onChange={(e) => setFrom(e.target.value)}
                   />
                 </label>
-                <small>
-                  {g === "FEE" || g === "CARD" ? P.fromHint7 : P.fromHint}
-                </small>
               </div>
             )}
             <div className="scroll">
@@ -249,7 +250,6 @@ function Body() {
                       <tr key={it.code}>
                         <td>
                           <b>{lang === "en" ? it.name_en : it.name}</b>
-                          <small>{it.code}</small>
                         </td>
                         <td className="num">
                           {edit === g ? (
@@ -319,11 +319,6 @@ function Body() {
             </div>
             {edit === g && (
               <>
-                {err && (
-                  <div style={{ marginTop: 10 }}>
-                    <Alert>{err}</Alert>
-                  </div>
-                )}
                 <div className="savebar">
                   <button
                     className="b o"
@@ -336,7 +331,6 @@ function Body() {
                     {X.cancel}
                   </button>
                   <button className="b" onClick={ask}>
-                    <Icon n="shield" s={18} />
                     {X.save}
                   </button>
                 </div>

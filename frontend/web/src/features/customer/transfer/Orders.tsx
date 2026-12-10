@@ -6,12 +6,12 @@ import { useCustomer } from "@/shared/auth/customer";
 import { useTr } from "@/shared/i18n/transfer";
 import Icon from "@/shared/ui/Icon";
 import {
-  Alert,
   PageBar,
   PageBox,
   useErr,
   useFmt,
   usePage,
+  useErrToast,
 } from "@/shared/ui/kit";
 import { Modal } from "@/shared/ui/settings-kit";
 import { toast } from "@/shared/toast";
@@ -27,7 +27,7 @@ export default function Orders({ onChanged }: { onChanged: () => void }) {
   const errText = useErr();
   const [st, setSt] = useState<(typeof FILTERS)[number]>("HELD");
   const [items, setItems] = useState<Transfer[] | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [ask, setAsk] = useState<Transfer | null>(null);
 
   const load = useCallback(() => {
@@ -69,7 +69,6 @@ export default function Orders({ onChanged }: { onChanged: () => void }) {
           </button>
         ))}
       </div>
-      {err && <Alert>{err}</Alert>}
       <PageBox multi={pg.pages > 1} resetKey={st} className="tf-blist2">
         {!items ? (
           [0, 1].map((i) => (

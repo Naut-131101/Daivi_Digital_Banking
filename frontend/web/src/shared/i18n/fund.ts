@@ -3,7 +3,7 @@ import { useT } from "@/shared/i18n";
 
 const vi = {
   title: "Quỹ và NAV",
-  sub: "Quỹ mở của đối tác DAIVI Capital. Mỗi ngày giao dịch nhập NAV/CCQ của ngày T, hệ thống khớp các lệnh mua / bán đã chốt sổ theo NAV đó và báo khách (AD-17).",
+  sub: "Quỹ mở của đối tác DAIVI Capital. Mỗi ngày giao dịch nhập NAV/CCQ của ngày T, hệ thống khớp các lệnh mua / bán đã chốt sổ theo NAV đó và báo khách.",
   kind: {
     BOND: "Trái phiếu",
     BALANCED: "Cân bằng",
@@ -52,7 +52,7 @@ const vi = {
 
 const en: typeof vi = {
   title: "Funds & NAV",
-  sub: "Open-ended funds of partner DAIVI Capital. On each trading day enter the NAV per unit for day T; orders cut off for that day are matched at that NAV and customers are notified (AD-17).",
+  sub: "Open-ended funds of partner DAIVI Capital. On each trading day enter the NAV per unit for day T; orders cut off for that day are matched at that NAV and customers are notified.",
   kind: { BOND: "Bond", BALANCED: "Balanced", EQUITY: "Equity" },
   lastNav: "Latest NAV",
   noNav: "No NAV yet",

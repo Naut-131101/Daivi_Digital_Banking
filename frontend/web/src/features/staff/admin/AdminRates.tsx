@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useS } from "@/shared/i18n/staff";
-import Icon from "@/shared/ui/Icon";
-import { Alert, useFmt } from "@/shared/ui/kit";
+import { useFmt, useErrToast } from "@/shared/ui/kit";
 import ActionOtp from "@/features/staff/auth/ActionOtp";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Tabs from "@/features/staff/layout/Tabs";
 import { toast } from "@/shared/toast";
 
 // Kiểu Board: bảng lãi suất và tỷ giá
@@ -55,7 +55,9 @@ function Body() {
   const [edit, setEdit] = useState<Part | null>(null);
   const [v, setV] = useState<Record<string, string>>({});
   const [otp, setOtp] = useState(false);
-  const [err, setErr] = useState("");
+  // 2 tab: lãi suất tiền gửi / tỷ giá (tỷ giá trung tâm và biên độ để cạnh nhau)
+  const [tab, setTab] = useState<"dep" | "fx">("dep");
+  const [err, setErr] = useErrToast();
 
   const load = useCallback(() => {
     staffCall<Board>("/api/v1/admin/rates")
@@ -177,15 +179,12 @@ function Body() {
           {R.cancel}
         </button>
         <button className="b" onClick={ask}>
-          <Icon n="shield" s={18} />
           {R.save}
         </button>
       </div>
     );
   if (!b)
-    return err ? (
-      <Alert>{err}</Alert>
-    ) : (
+    return err ? null : (
       <span
         className="dv-sk"
         style={{ width: "100%", height: 320, borderRadius: 18 }}
@@ -195,17 +194,18 @@ function Body() {
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
-      <div className="g2">
-        <div className="pnl" style={{ alignSelf: "start" }}>
+      <Tabs
+        items={[
+          ["dep", R.depTab],
+          ["fx", R.fxTab],
+        ]}
+        value={tab}
+        onChange={setTab}
+        disabled={!!edit}
+      />
+      {tab === "dep" && (
+        <div className="pnl">
           {head(R.deposit, "dep")}
-          <p style={{ color: "var(--mu)", fontSize: 13, marginBottom: 10 }}>
-            {R.cap(f.num(b.deposit_cap_short, 2))}
-          </p>
           <div className="scroll">
             <table className="tbl ro">
               <thead>
@@ -250,8 +250,10 @@ function Body() {
           </div>
           {bar("dep")}
         </div>
+      )}
 
-        <div className="stk">
+      {tab === "fx" && (
+        <div className="g2 fd-cols">
           <div className="pnl">
             {head(R.central, "cen")}
             <p style={{ color: "var(--mu)", fontSize: 13, marginBottom: 10 }}>
@@ -337,7 +339,7 @@ function Body() {
             {bar("spr")}
           </div>
         </div>
-      </div>
+      )}
       {otp && (
         <ActionOtp
           action="RATES_UPDATE"

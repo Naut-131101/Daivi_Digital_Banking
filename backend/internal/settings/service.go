@@ -2,6 +2,7 @@ package settings
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 
@@ -750,4 +751,175 @@ func (sv *Service) StaffContactVerify(user *models.CurrentUser, in shared.StaffC
 		msg = "Đã cập nhật số điện thoại"
 	}
 	return map[string]any{"message": msg, "field": field}, nil
+}
+
+// ============================================================
+// Phần HẠN MỨC THẺ (U-23): mỗi thẻ có hạn mức chi tiêu và rút ATM mỗi ngày, tối đa theo loại thẻ
+// Thẻ phi vật lý không rút ATM, hạn mức tín dụng chỉ xem (đổi thì ra quầy)
+// ============================================================
+
+// Hàm cardMax: mức tối đa của ngân hàng cho một thẻ (chi tiêu / ngày, rút ATM / ngày)
+func cardMax(c CardLimitRow) (spend, atm int64) {
+	if c.Product == "CREDIT" {
+		if c.CreditLimit != nil {
+			return *c.CreditLimit, *c.CreditLimit / 2
+		}
+		return c.DailyLimit, c.DailyLimit / 2
+	}
+	if !c.Physical {
+		return 20000000, 0
+	}
+	switch c.Tier {
+	case "VISA_DEBIT":
+		return 100000000, 50000000
+	case "PLATINUM", "VISA_PLATINUM":
+		return 200000000, 100000000
+	default: // CLASSIC, NAPAS
+		return 50000000, 30000000
+	}
+}
+
+// Hàm cardLimitView: thẻ kèm hạn mức đang dùng và mức tối đa
+func cardLimitView(c CardLimitRow) map[string]any {
+	spendMax, atmMax := cardMax(c)
+	atm := atmMax
+	if c.ATMLimit != nil && *c.ATMLimit <= atmMax {
+		atm = *c.ATMLimit
+	}
+	daily := c.DailyLimit
+	if daily > spendMax {
+		daily = spendMax
+	}
+	return map[string]any{"id": c.ID, "last4": c.Last4, "product": c.Product, "tier": c.Tier, "physical": c.Physical, "status": c.Status,
+		"daily_limit": daily, "daily_max": spendMax, "atm_limit": atm, "atm_max": atmMax, "credit_limit": c.CreditLimit}
+}
+
+// Hàm CustomerCardLimits: danh sách thẻ và hạn mức. Đường dẫn: GET /api/v1/customer/settings/card-limits
+func (sv *Service) CustomerCardLimits(cur *models.CurrentCustomer) (map[string]any, error) {
+	list, err := sv.repo.ListCardLimits(cur.UserID)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]map[string]any, 0, len(list))
+	for _, c := range list {
+		items = append(items, cardLimitView(c))
+	}
+	return map[string]any{"items": items}, nil
+}
+
+// Struct CardLimitsInput: dữ liệu khi khách đổi hạn mức một thẻ
+type CardLimitsInput struct {
+	DailyLimit  int64  `json:"daily_limit"`
+	ATMLimit    int64  `json:"atm_limit"`
+	PIN         string `json:"pin"`           // có PIN thì xác nhận bằng PIN
+	Pass        string `json:"password"`      // chưa có PIN thì xác nhận bằng mật khẩu
+	FaceCheckID int64  `json:"face_check_id"` // U-23: tăng hạn mức thẻ thì phải có phiếu khuôn mặt đã khớp
+}
+
+// Hàm checkCardInput: tìm thẻ của khách và kiểm tra hạn mức mới có hợp lệ không
+func (sv *Service) checkCardInput(userID, cardID string, in CardLimitsInput) (*CardLimitRow, error) {
+	list, err := sv.repo.ListCardLimits(userID)
+	if err != nil {
+		return nil, err
+	}
+	var card *CardLimitRow
+	for i := range list {
+		if list[i].ID == cardID {
+			card = &list[i]
+		}
+	}
+	if card == nil {
+		return nil, utils.NewError(404, "CARD_NOT_FOUND", "Không tìm thấy thẻ")
+	}
+	if card.Status != "ACTIVE" {
+		return nil, utils.NewError(409, "CARD_NOT_ACTIVE", "Thẻ đang bị khóa, mở khóa thẻ trước khi đổi hạn mức")
+	}
+	spendMax, atmMax := cardMax(*card)
+	fe := map[string]string{}
+	if in.DailyLimit < 0 || in.DailyLimit > spendMax || in.DailyLimit%100000 != 0 {
+		fe["daily_limit"] = "Từ 0 đến " + shared.FormatVND(spendMax) + ", bội số 100.000 ₫"
+	}
+	if in.ATMLimit < 0 || in.ATMLimit > atmMax || in.ATMLimit%100000 != 0 {
+		if atmMax == 0 {
+			fe["atm_limit"] = "Thẻ phi vật lý không rút tiền ATM được"
+		} else {
+			fe["atm_limit"] = "Từ 0 đến " + shared.FormatVND(atmMax) + ", bội số 100.000 ₫"
+		}
+	}
+	if len(fe) > 0 {
+		return nil, utils.NewError(400, "VALIDATION_ERROR", "Hạn mức thẻ không hợp lệ").WithDetails(fe)
+	}
+	return card, nil
+}
+
+// Hàm isCardRaise: kiểm tra khách có đang tăng hạn mức thẻ không
+func isCardRaise(c CardLimitRow, in CardLimitsInput) bool {
+	v := cardLimitView(c)
+	return in.DailyLimit > v["daily_limit"].(int64) || in.ATMLimit > v["atm_limit"].(int64)
+}
+
+// Hàm CardLimitsFaceStart (U-23): tăng hạn mức thẻ thì tạo QR cho app quét khuôn mặt
+func (sv *Service) CardLimitsFaceStart(cur *models.CurrentCustomer, cardID string, in CardLimitsInput) (map[string]any, error) {
+	card, err := sv.checkCardInput(cur.UserID, cardID, in)
+	if err != nil {
+		return nil, err
+	}
+	if !isCardRaise(*card, in) {
+		return nil, utils.NewError(400, "FACE_NOT_NEEDED", "Giảm hạn mức chỉ cần PIN, không cần khuôn mặt")
+	}
+	last4, _ := strconv.ParseInt(card.Last4, 10, 64)
+	token := utils.RandomToken()
+	id, err := sv.securityRepo.CreateFaceCheck(utils.SHA256(token), cur.UserID, "CARD_LIMIT_UP",
+		map[string]int64{"daily_limit": in.DailyLimit, "atm_limit": in.ATMLimit, "last4": last4}, config.Cfg.HandoffTTL)
+	if err != nil {
+		return nil, err
+	}
+	exp := time.Now().Add(config.Cfg.HandoffTTL)
+	if config.Cfg.DevMode {
+		shared.DevLastFace = shared.DevQR{Token: token, Expires: exp} // để máy ảo Android lấy được QR khi dev
+	}
+	return map[string]any{"check_id": id, "qr": "daivi://face?t=" + token, "expires_in": int(config.Cfg.HandoffTTL.Seconds())}, nil
+}
+
+// Hàm CustomerSaveCardLimits (U-23): lưu hạn mức chi tiêu, rút ATM mỗi ngày của thẻ. Giảm thì chỉ cần PIN, tăng thì cần thêm khuôn mặt
+func (sv *Service) CustomerSaveCardLimits(cur *models.CurrentCustomer, cardID string, in CardLimitsInput, ci shared.ClientInfo) (map[string]any, error) {
+	card, err := sv.checkCardInput(cur.UserID, cardID, in)
+	if err != nil {
+		return nil, err
+	}
+	raise := isCardRaise(*card, in)
+	var fc *shared.FaceCheck
+	if raise {
+		last4, _ := strconv.ParseInt(card.Last4, 10, 64)
+		if in.FaceCheckID == 0 {
+			return nil, errLimitFace
+		}
+		fc, err = sv.securityRepo.GetFaceCheck(in.FaceCheckID, cur.UserID)
+		if err != nil || fc.Purpose != "CARD_LIMIT_UP" || fc.OKAt == nil || fc.UsedAt != nil || time.Since(*fc.OKAt) > 10*time.Minute ||
+			fc.Payload["daily_limit"] != in.DailyLimit || fc.Payload["atm_limit"] != in.ATMLimit || fc.Payload["last4"] != last4 {
+			return nil, errLimitFace
+		}
+	}
+	c, err := sv.customerRepo.FindCustomerByID(cur.UserID)
+	if err != nil {
+		return nil, err
+	}
+	if c.HasPIN {
+		if err := sv.customer.CheckCustomerPIN(c.ID, in.PIN); err != nil {
+			return nil, err
+		}
+	} else if !utils.CheckPassword(c.PasswordHash, in.Pass) {
+		return nil, shared.ErrCurrentPassword
+	}
+	if err := sv.repo.SaveCardLimits(c.ID, cardID, in.DailyLimit, in.ATMLimit); err != nil {
+		return nil, err
+	}
+	if fc != nil {
+		sv.securityRepo.UseFaceCheck(fc.ID)
+	}
+	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", c.ID, "CARD_LIMITS_CHANGED", cardID,
+		map[string]any{"last4": card.Last4, "daily_limit": in.DailyLimit, "atm_limit": in.ATMLimit, "raise": raise}, ci.IP, ci.UA)
+	card.DailyLimit = in.DailyLimit
+	card.ATMLimit = &in.ATMLimit
+	return cardLimitView(*card), nil
 }

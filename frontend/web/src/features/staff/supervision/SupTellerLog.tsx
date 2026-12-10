@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
 import Icon from "@/shared/ui/Icon";
-import { Alert, Pager, useFmt } from "@/shared/ui/kit";
+import { Pager, useFmt, useErrToast } from "@/shared/ui/kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
+import Select from "@/shared/ui/Select";
 
 // Kiểu Log: một dòng nhật ký của GDV
 type Log = {
@@ -45,7 +46,7 @@ function Body() {
   const [data, setData] = useState<{ items: Log[]; total: number } | null>(
     null,
   );
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   useEffect(() => {
     setStaff(new URLSearchParams(location.search).get("staff") ?? "");
     staffCall<{ items: Teller[] }>("/api/v1/ops/tellers?days=30")
@@ -85,7 +86,6 @@ function Body() {
 
   return (
     <div className="pnl">
-      {err && <Alert>{err}</Alert>}
       <div className="tbar">
         <label className="inp">
           <Icon n="search" s={18} />
@@ -95,7 +95,7 @@ function Body() {
             placeholder={O.search}
           />
         </label>
-        <select
+        <Select
           value={staff}
           onChange={(e) => {
             setStaff(e.target.value);
@@ -109,7 +109,7 @@ function Body() {
               {t.full_name} ({t.username})
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {!data ? (
         <span

@@ -1315,11 +1315,11 @@ CREATE TABLE IF NOT EXISTS reward_items (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 INSERT INTO reward_items (name, points, stock)
-SELECT * FROM (VALUES ('Voucher Grab 50.000 ₫', 500, 200), ('Thẻ quà tặng Highlands 100.000 ₫', 1000, 100), ('Giảm 50% phí thường niên thẻ tín dụng', 2000, 50)) v(n, p, s)
+SELECT * FROM (VALUES ('Voucher di chuyển 50.000 ₫', 500, 200), ('Thẻ quà tặng cà phê 100.000 ₫', 1000, 100), ('Giảm 50% phí thường niên thẻ tín dụng', 2000, 50)) v(n, p, s)
 WHERE NOT EXISTS (SELECT 1 FROM reward_items);
 INSERT INTO offers (title, description, conditions, partner, from_date, to_date)
 SELECT * FROM (VALUES
-    ('Hoàn 10% khi thanh toán Grab bằng thẻ DAIVI', 'Hoàn tối đa 50.000 ₫ mỗi tháng cho giao dịch GrabCar, GrabFood thanh toán bằng thẻ ghi nợ hoặc thẻ tín dụng DAIVI.', 'Giao dịch từ 100.000 ₫. Mỗi khách tối đa 5 lần mỗi tháng.', 'Grab', DATE '2026-11-01', DATE '2026-12-31'),
+    ('Hoàn 10% khi thanh toán ăn uống bằng thẻ DAIVI', 'Hoàn tối đa 50.000 ₫ mỗi tháng khi thanh toán ăn uống bằng thẻ ghi nợ hoặc thẻ tín dụng DAIVI.', 'Giao dịch từ 100.000 ₫. Mỗi khách tối đa 5 lần mỗi tháng.', NULL, DATE '2026-11-01', DATE '2026-12-31'),
     ('Cộng 0,3%/năm khi gửi tiết kiệm online kỳ hạn 12 tháng', 'Áp dụng cho sổ mở mới trên web / app DAIVI.', 'Số tiền gửi từ 50.000.000 ₫.', NULL, DATE '2026-11-15', DATE '2027-01-31')
 ) v(t, d, c, p, f, e) WHERE NOT EXISTS (SELECT 1 FROM offers);
 INSERT INTO system_configs (key, value) VALUES ('points_expiry_months', 12) ON CONFLICT (key) DO NOTHING;
@@ -1822,3 +1822,18 @@ UPDATE staff        SET email = regexp_replace(email, '@daivi\.vn$', '@example.c
     AND NOT EXISTS (SELECT 1 FROM staff s2 WHERE s2.email = regexp_replace(staff.email, '@daivi\.vn$', '@example.com'));
 UPDATE profiles     SET email = regexp_replace(email, '@daivi\.vn$', '@example.com') WHERE email ILIKE '%@daivi.vn';
 UPDATE applications SET email = regexp_replace(email, '@daivi\.vn$', '@example.com') WHERE email ILIKE '%@daivi.vn';
+
+-- Chốt 10/12: tên quyền hiện trên trang Vai trò không kèm mã chức năng (GD-xx, KS-xx, AD-xx). Chạy lại nhiều lần không sao.
+UPDATE permissions SET name = btrim(regexp_replace(name, '\s*\((GD|KS|AD|U)-[^)]*\)', '', 'g'))
+    WHERE name ~ '\((GD|KS|AD|U)-';
+
+-- Đổi tên ưu đãi / quà mẫu cũ có tên thương hiệu thật (CSDL đã tạo từ trước vẫn còn dữ liệu cũ)
+UPDATE reward_items SET name = 'Voucher di chuyển 50.000 ₫' WHERE name = 'Voucher Grab 50.000 ₫';
+UPDATE reward_items SET name = 'Thẻ quà tặng cà phê 100.000 ₫' WHERE name = 'Thẻ quà tặng Highlands 100.000 ₫';
+UPDATE offers SET title = 'Hoàn 10% khi thanh toán ăn uống bằng thẻ DAIVI',
+    description = 'Hoàn tối đa 50.000 ₫ mỗi tháng khi thanh toán ăn uống bằng thẻ ghi nợ hoặc thẻ tín dụng DAIVI.',
+    partner = NULL
+    WHERE title = 'Hoàn 10% khi thanh toán Grab bằng thẻ DAIVI';
+
+-- Hạn mức rút tiền ATM mỗi ngày của từng thẻ (chốt 10/12). NULL = chưa đặt, dùng mức tối đa theo hạng thẻ
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS atm_limit NUMERIC(18,0);

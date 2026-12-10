@@ -5,7 +5,13 @@ import Link from "next/link";
 import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
 import Icon from "@/shared/ui/Icon";
-import { Alert, PageBar, PageBox, useFmt, usePage } from "@/shared/ui/kit";
+import {
+  PageBar,
+  PageBox,
+  useFmt,
+  usePage,
+  useErrToast,
+} from "@/shared/ui/kit";
 import { PinField } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import "@/shared/ui/settings.css";
@@ -45,10 +51,11 @@ function Body() {
   const O = o.ul;
   const f = useFmt();
   const { fail, reloadCounts } = useStaff();
-  const [status, setStatus] = useState("PENDING");
+  // Mặc định mở tab "Tất cả" (đứng đầu)
+  const [status, setStatus] = useState("");
   const [rows, setRows] = useState<Req[] | null>(null);
   const [act, setAct] = useState<{ r: Req; approve: boolean } | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const pg = usePage(rows, 10, status);
   const load = useCallback(() => {
     setRows(null);
@@ -62,11 +69,6 @@ function Body() {
 
   return (
     <>
-      {err && (
-        <div style={{ marginBottom: 14 }}>
-          <Alert>{err}</Alert>
-        </div>
-      )}
       <div className="pnl">
         <div className="flt" style={{ marginBottom: 14 }}>
           {Object.entries(O.tabs).map(([k, v]) => (
@@ -198,7 +200,7 @@ function DecideModal({
   const { fail } = useStaff();
   const [pin, setPin] = useState("");
   const [note, setNote] = useState("");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [busy, setBusy] = useState(false);
   // Hàm go: gửi quyết định
   const go = async (e: FormEvent) => {
@@ -242,7 +244,6 @@ function DecideModal({
             />
           </label>
           <PinField label={O.pin} len={6} value={pin} onChange={setPin} />
-          <Alert>{err}</Alert>
           <div
             style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}
           >

@@ -1,17 +1,18 @@
 "use client";
-// Trang Chuyển tiền (/transfer): 3 mục Chuyển tiền / Người thụ hưởng / Lệnh chuyển (nhớ mục trên địa chỉ ?tab=).
+// Trang Chuyển tiền (/transfer): 2 mục Chuyển tiền / Lệnh chuyển (nhớ mục trên địa chỉ ?tab=).
+// Chốt 10/12: bỏ mục Người thụ hưởng, chọn người nhận ngay trong form; quản lý người thụ hưởng ở Cài đặt.
+// Từ Cài đặt bấm "Chuyển" thì mở /transfer?bank=...&acc=... để điền sẵn người nhận.
 import { useCallback, useEffect, useState } from "react";
 import { useCustomer } from "@/shared/auth/customer";
 import { useTr } from "@/shared/i18n/transfer";
-import { Alert, useErr } from "@/shared/ui/kit";
+import { useErr, useErrToast } from "@/shared/ui/kit";
 import CustomerShell from "@/features/customer/layout/CustomerShell";
 import SendForm, { type Prefill } from "./SendForm";
-import Beneficiaries from "./Beneficiaries";
 import Orders from "./Orders";
 import { rememberBanks, type BanksRes } from "./common";
 import "./transfer.css";
 
-const TABS = ["send", "ben", "orders"] as const;
+const TABS = ["send", "orders"] as const;
 // Kiểu Tab: tên các mục của trang
 type Tab = (typeof TABS)[number];
 
@@ -31,7 +32,7 @@ function Inner() {
   const errText = useErr();
   const [tab, setTab] = useState<Tab>("send");
   const [banks, setBanks] = useState<BanksRes | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useErrToast();
   const [prefill, setPrefill] = useState<Prefill | null>(null);
   const [held, setHeld] = useState(0);
 
@@ -53,8 +54,16 @@ function Inner() {
     loadHeld();
   }, [loadBanks, loadHeld]);
   useEffect(() => {
-    const m = new URLSearchParams(location.search).get("tab");
+    const q = new URLSearchParams(location.search);
+    const m = q.get("tab");
     if (m && (TABS as readonly string[]).includes(m)) setTab(m as Tab);
+    // Mở từ Cài đặt > Người thụ hưởng: điền sẵn ngân hàng và số tài khoản
+    const bank = q.get("bank");
+    const acc = q.get("acc");
+    if (bank && acc) {
+      setPrefill({ bank_code: bank, account_no: acc, key: Date.now() });
+      history.replaceState(null, "", location.pathname);
+    }
   }, []);
   // Hàm pick: chọn mục và ghi lên thanh địa chỉ
   const pick = (k: Tab) => {
@@ -65,18 +74,11 @@ function Inner() {
       location.pathname + (k === "send" ? "" : "?tab=" + k),
     );
   };
-  // Hàm sendTo: điền sẵn người nhận rồi chuyển sang mục Chuyển tiền
-  const sendTo = (p: Prefill) => {
-    setPrefill({ ...p, key: Date.now() });
-    pick("send");
-  };
-
   return (
     <div className="pg tf">
       <div className="hd">
         <div>
           <h1>{L.title}</h1>
-          <p className="st-sub">{L.sub}</p>
         </div>
       </div>
       <div className="tabs tf-tabs">
@@ -91,7 +93,6 @@ function Inner() {
           </button>
         ))}
       </div>
-      {err && <Alert>{err}</Alert>}
       {tab === "send" && (
         <SendForm
           banks={banks}
@@ -100,11 +101,7 @@ function Inner() {
             loadBanks();
             loadHeld();
           }}
-          onSeeAll={() => pick("ben")}
         />
-      )}
-      {tab === "ben" && (
-        <Beneficiaries banks={banks?.items ?? []} onSend={sendTo} />
       )}
       {tab === "orders" && <Orders onChanged={loadHeld} />}
     </div>

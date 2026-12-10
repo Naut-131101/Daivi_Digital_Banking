@@ -71,8 +71,7 @@ const _s = <String, Map<String, String>>{
     'face.noCamera':
         'Không mở được camera. Hãy cho phép DAIVI dùng camera trong Cài đặt.',
     'act.title': 'Kích hoạt tài khoản',
-    'act.sub':
-        'Đăng nhập lần đầu: đổi mật khẩu tạm, bổ sung thông tin và tạo PIN 6 số.',
+    'act.sub': 'Đổi mật khẩu tạm và bổ sung thông tin.',
     'act.newUser': 'Tên đăng nhập (có thể đổi)',
     'act.newPw': 'Mật khẩu mới',
     'act.newPw2': 'Nhập lại mật khẩu mới',
@@ -83,6 +82,8 @@ const _s = <String, Map<String, String>>{
     'act.pinRule':
         'PIN dùng chung cho thẻ và bước cuối của giao dịch. Không dùng số giống nhau, liên tiếp hay năm sinh.',
     'act.done': 'Kích hoạt thành công',
+    'pin.setTitle': 'Tạo mã PIN',
+    'pin.setSub': 'Dùng cho thẻ và xác nhận giao dịch.',
     'home.hello': 'Xin chào',
     'home.total': 'Tổng số dư khả dụng',
     'home.acc': 'Tài khoản thanh toán',
@@ -181,7 +182,11 @@ const _s = <String, Map<String, String>>{
     'ap.allowed': 'Đã cho phép đăng nhập web',
     'ap.denied': 'Đã từ chối đăng nhập web',
     // Đợt 30/11 U-36: quét khuôn mặt để tăng hạn mức chuyển tiền
-    'fc.limitTitle': 'Tăng hạn mức chuyển tiền', 'fc.perTx': 'Mỗi lần',
+    'fc.limitTitle': 'Tăng hạn mức chuyển tiền',
+    'fc.cardTitle': 'Tăng hạn mức thẻ',
+    'fc.cardSpend': 'Chi tiêu mỗi ngày',
+    'fc.cardAtm': 'Rút ATM mỗi ngày',
+    'fc.perTx': 'Mỗi lần',
     'fc.perDay': 'Mỗi ngày',
     'fc.to': 'Người nhận',
     'fc.bank': 'Ngân hàng',
@@ -329,8 +334,7 @@ const _s = <String, Map<String, String>>{
     'face.noCamera':
         'Cannot open the camera. Allow DAIVI to use the camera in Settings.',
     'act.title': 'Activate your account',
-    'act.sub':
-        'First sign-in: change the temporary password, add your details and create a 6-digit PIN.',
+    'act.sub': 'Change the temporary password and add your details.',
     'act.newUser': 'Username (you may change it)',
     'act.newPw': 'New password',
     'act.newPw2': 'Repeat new password',
@@ -342,6 +346,8 @@ const _s = <String, Map<String, String>>{
     'act.pinRule':
         'One PIN for your card and the last step of payments. No repeated or sequential digits or birth year.',
     'act.done': 'Activation complete',
+    'pin.setTitle': 'Create your PIN',
+    'pin.setSub': 'Used for your card and to confirm payments.',
     'home.hello': 'Hello',
     'home.total': 'Total available balance',
     'home.acc': 'Payment account',
@@ -440,6 +446,9 @@ const _s = <String, Map<String, String>>{
     'ap.allowed': 'Web sign-in allowed',
     'ap.denied': 'Web sign-in denied',
     'fc.limitTitle': 'Raise transfer limits',
+    'fc.cardTitle': 'Raise card limits',
+    'fc.cardSpend': 'Daily spending',
+    'fc.cardAtm': 'Daily ATM withdrawal',
     'fc.perTx': 'Per transaction',
     'fc.perDay': 'Per day',
     'fc.to': 'Recipient',

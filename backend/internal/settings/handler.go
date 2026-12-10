@@ -238,3 +238,27 @@ func (hd *Handler) HandleStaffContactVerify(c *gin.Context) {
 		shared.Reply(c, r, err)
 	}
 }
+
+// Hàm HandleCustomerCardLimits: danh sách thẻ và hạn mức. Đường dẫn: GET /api/v1/customer/settings/card-limits
+func (hd *Handler) HandleCustomerCardLimits(c *gin.Context) {
+	r, err := hd.svc.CustomerCardLimits(shared.GetCurrentCustomer(c))
+	shared.Reply(c, r, err)
+}
+
+// Hàm HandleCustomerSaveCardLimits: đổi hạn mức một thẻ. Đường dẫn: PUT /api/v1/customer/settings/card-limits/:id
+func (hd *Handler) HandleCustomerSaveCardLimits(c *gin.Context) {
+	var in CardLimitsInput
+	if shared.JsonBody(c, &in) {
+		r, err := hd.svc.CustomerSaveCardLimits(shared.GetCurrentCustomer(c), c.Param("id"), in, shared.Client(c))
+		shared.Reply(c, r, err)
+	}
+}
+
+// Hàm HandleCardLimitsFaceStart (U-23): tăng hạn mức thẻ thì tạo QR khuôn mặt. Đường dẫn: POST /api/v1/customer/settings/card-limits/:id/face
+func (hd *Handler) HandleCardLimitsFaceStart(c *gin.Context) {
+	var in CardLimitsInput
+	if shared.JsonBody(c, &in) {
+		r, err := hd.svc.CardLimitsFaceStart(shared.GetCurrentCustomer(c), c.Param("id"), in)
+		shared.Reply(c, r, err)
+	}
+}

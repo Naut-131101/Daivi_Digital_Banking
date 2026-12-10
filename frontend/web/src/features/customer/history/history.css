@@ -29,10 +29,40 @@
   width: auto;
 }
 .ux .hs-flt {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+/* Phần "Lọc thêm" mở ra bên dưới hàng lọc chính */
+.ux .hs-more {
   display: grid;
   grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr;
   gap: 12px;
   align-items: end;
+  padding-top: 14px;
+  border-top: 1px solid var(--bd);
+}
+.ux .hs-more-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ux .hs-more-b.on {
+  border-color: var(--pr);
+  color: var(--pr);
+  background: var(--pl);
+}
+.ux .hs-n {
+  font-style: normal;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 99px;
+  background: var(--pr);
+  color: #fff;
+  font-size: 11px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 5px;
 }
 .ux .hs-flt .fl {
   margin: 0;
@@ -117,7 +147,7 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 900px) {
-  .ux .hs-flt {
+  .ux .hs-more {
     grid-template-columns: 1fr 1fr;
   }
   .ux .hs-sum {

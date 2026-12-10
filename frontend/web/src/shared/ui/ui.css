@@ -552,6 +552,14 @@
 }
 
 /* Danh sách thông tin (khóa) */
+/* Khung viền đơn giản (vd. danh sách nhận thẻ ở màn kích hoạt xong), không dùng .kv vì .kv canh chữ đậm sang phải */
+.ux .box {
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 14px;
+  text-align: left;
+}
 .ux .kv {
   border: 1px solid var(--bd);
   border-radius: 14px;
@@ -669,6 +677,14 @@
   gap: 22px;
   max-width: 1040px;
   margin: 30px auto 0;
+}
+/* hai thẻ cao bằng nhau, nút luôn nằm dưới đáy thẻ */
+.ux .opts .card {
+  display: flex;
+  flex-direction: column;
+}
+.ux .opts .card > .b {
+  margin-top: auto;
 }
 .ux .opts .card h3 {
   font-size: 18px;
@@ -2352,4 +2368,322 @@
   font-family: inherit;
   color: var(--pr);
   cursor: pointer;
+}
+/* Trang đăng nhập: Tra cứu hồ sơ và Khóa khẩn cấp nằm chung một hàng liên kết nhỏ */
+.ux .hint.lg-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: 4px;
+}
+.ux .hint.lg-links .lk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Khung "Thẻ của tôi" ẩn sát mép phải trang chủ khách (CardDrawer) */
+.ux .cdw {
+  position: fixed;
+  /* tay nắm đặt cao, sát dưới thanh trên cùng (người dùng chọn phương án B) */
+  top: 88px;
+  right: 0;
+  z-index: 60;
+  width: 420px;
+  max-width: calc(100vw - 60px);
+  transform: translate(100%, 0);
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Rê chuột vào tay nắm: khung ló ra một chút */
+.ux .cdw:not(.on):hover {
+  transform: translate(calc(100% - 110px), 0);
+}
+.ux .cdw.on {
+  transform: translate(0, 0);
+}
+.ux .cdw-tab {
+  position: absolute;
+  right: 100%;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 10px;
+  border: 1px solid var(--bd);
+  border-right: 0;
+  border-radius: 14px 0 0 14px;
+  background: var(--pr);
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  box-shadow: -6px 6px 20px rgba(11, 42, 107, 0.18);
+}
+.ux .cdw-tab span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ux .cdw-tab b {
+  min-width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--pr);
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+}
+.ux .cdw-body {
+  background: var(--card);
+  border: 1px solid var(--bd);
+  border-right: 0;
+  border-radius: 18px 0 0 18px;
+  padding: 18px 22px 22px;
+  max-height: calc(100vh - 108px);
+  overflow: auto;
+  box-shadow: -12px 10px 40px rgba(11, 42, 107, 0.16);
+}
+.ux .cdw-body h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 14px;
+}
+.ux .cdw-body h3 .ib {
+  width: 34px;
+  height: 34px;
+}
+.ux .cdw-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: rgba(11, 26, 61, 0.28);
+}
+/* Khối "Tài khoản của tôi" trong khung ẩn: bỏ viền panel cho khỏi lồng 2 lớp khung */
+.ux .cdw-body > .pnl {
+  border: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  margin-bottom: 22px;
+}
+/* Trang chủ khách: chừa lề phải cho tay nắm khung "Tài khoản và thẻ" và linh vật, khỏi che số tiền */
+@media (min-width: 900px) {
+  .ux .home-pg {
+    padding-right: 96px;
+  }
+}
+/* Tên + viên thuốc vai trò dưới tên (góc trên phải cổng nhân viên) */
+.ux .who-t {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ux .who .who-tag {
+  font-size: 11px;
+  padding: 2px 10px;
+  color: var(--pr);
+}
+
+/* ---------- Ô chọn tự vẽ (shared/ui/Select.tsx) ---------- */
+.dv-sel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 40px;
+  min-width: 140px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  background: var(--in);
+  color: var(--tx);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.dv-sel > span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dv-sel > svg {
+  flex: none;
+  color: var(--mu);
+  transition: transform 0.2s;
+}
+.dv-sel.on > svg {
+  transform: rotate(180deg);
+}
+.dv-sel:hover,
+.dv-sel.on,
+.dv-sel:focus-visible {
+  border-color: var(--pr);
+  outline: 0;
+}
+.dv-sel.on,
+.dv-sel:focus-visible {
+  box-shadow: 0 0 0 3px rgba(20, 80, 168, 0.14);
+}
+.dv-sel:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Nằm trong khung ô nhập (.inp) thì khung ngoài đã có viền */
+.ux .inp .dv-sel {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 15px;
+}
+.ux .inp:has(.dv-sel.on) {
+  border-color: var(--pr);
+  box-shadow: 0 0 0 3px rgba(20, 80, 168, 0.14);
+}
+.dv-sel-pop {
+  position: fixed;
+  z-index: 1000;
+  max-height: 300px;
+  max-width: min(420px, calc(100vw - 24px));
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--card);
+  color: var(--tx);
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(11, 42, 107, 0.16);
+  font:
+    14px/1.4 "Be Vietnam Pro",
+    system-ui,
+    sans-serif;
+  animation: dvSelIn 0.14s ease-out;
+}
+.dv-sel-pop > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dv-sel-pop > div + div {
+  margin-top: 2px;
+}
+.dv-sel-pop > div.hi {
+  background: var(--bg);
+}
+.dv-sel-pop > div.on {
+  background: var(--pl);
+  color: var(--pr);
+  font-weight: 600;
+}
+.dv-sel-pop > div.off {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.dv-sel-pop > div > svg {
+  flex: none;
+}
+@keyframes dvSelIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- Trang Hạn mức > phần Thẻ (CustomerSettings.tsx: CardLimits) ---------- */
+.ux .cl-list {
+  display: flex;
+  flex-direction: column;
+}
+.ux .cl-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.1fr) 1fr 1fr auto;
+  gap: 16px;
+  align-items: start;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--bd);
+}
+.ux .cl-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.ux .cl-row:first-child {
+  padding-top: 4px;
+}
+.ux .cl-row > .b {
+  margin-top: 26px;
+  height: 46px;
+}
+.ux .cl-row .fl {
+  margin: 0;
+}
+.ux .cl-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 22px;
+}
+.ux .cl-card b {
+  display: block;
+  font-size: 14.5px;
+}
+.ux .cl-card small {
+  display: block;
+  color: var(--mu);
+  font-size: 12.5px;
+}
+.ux .cl-card .st-tag {
+  margin-top: 4px;
+  display: inline-block;
+}
+.ux .cl-face {
+  flex: none;
+  width: 52px;
+  height: 36px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(135deg, #1f66c8, #0b2a6b);
+}
+.ux .cl-face.cr {
+  background: linear-gradient(135deg, #222a45, #05070f);
+}
+.ux .cl-face.dg {
+  background: linear-gradient(135deg, #2aa7d6, #1450a8);
+}
+.ux .cl-na {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  color: var(--mu);
+  font-size: 13.5px;
+}
+@media (max-width: 1100px) {
+  .ux .cl-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ux .cl-card {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
 }
