@@ -226,7 +226,7 @@ export function Shell({
         <section>{children}</section>
       </main>
       <footer className="foot">
-        <span>© 2026 DAIVI Digital Banking System.</span>
+        <span>© 2026 DAIVI Digital Banking</span>
       </footer>
     </div>
   );

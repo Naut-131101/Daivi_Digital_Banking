@@ -29,6 +29,12 @@ func (hd *Handler) OpsLedger(c *gin.Context) {
 
 // Hàm OpsLedgerExport: xuất sổ cái ra file CSV. Đường dẫn: GET /api/v1/ops/ledger/export
 func (hd *Handler) OpsLedgerExport(c *gin.Context) {
+	// format=json: web nhận dữ liệu để tự làm file Excel
+	if c.Query("format") == "json" {
+		d, err := hd.svc.LedgerData(shared.GetCurrentUser(c), c.Query("date"), c.Query("gl"), c.ClientIP(), shared.Device(c))
+		shared.Reply(c, d, err)
+		return
+	}
 	b, name, err := hd.svc.LedgerExport(shared.GetCurrentUser(c), c.Query("date"), c.Query("gl"), c.ClientIP(), shared.Device(c))
 	if err != nil {
 		utils.Fail(c, err)

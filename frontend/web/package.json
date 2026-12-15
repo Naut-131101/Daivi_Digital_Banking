@@ -10,6 +10,7 @@
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.0",
     "@gsap/react": "^2.1.2",
+    "exceljs": "4.4.0",
     "gsap": "^3.15.1",
     "next": "^16.4.6",
     "pdfmake": "0.2.23",

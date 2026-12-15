@@ -1,9 +1,10 @@
 "use client";
 // Nhật ký hệ thống (Admin): ai đăng nhập, tạo / khóa nhân viên, đổi quyền, đổi lãi suất và tỷ giá.
 // Gọi GET /api/v1/admin/audit-logs?group=&q=&from=&to=&page=&size=10 (chia trang ở backend). Chỉ xem, không sửa, không xóa.
-// Chốt 28/11 (AD-10): thêm lọc theo khoảng ngày và nút Xuất CSV đúng các bản ghi theo bộ lọc đang chọn.
+// Chốt 28/11 (AD-10): thêm lọc theo khoảng ngày và nút Xuất Excel đúng các bản ghi theo bộ lọc đang chọn.
 import { useEffect, useState } from "react";
-import { staffCall, staffDownload } from "@/shared/auth/staff";
+import { staffCall } from "@/shared/auth/staff";
+import { downloadExcel } from "@/shared/lib/excel";
 import { useS } from "@/shared/i18n/staff";
 import Icon from "@/shared/ui/Icon";
 import { Pager, useFmt, useErrToast } from "@/shared/ui/kit";
@@ -94,15 +95,37 @@ function Body() {
         setData({ items: [], page: 1, size: SIZE, total: 0, total_pages: 1 });
       });
   }, [group, kw, from, to, page, fail]);
-  // Hàm exportCsv: xuất CSV theo đúng bộ lọc đang chọn (backend ghi nhật ký AUDIT_EXPORT)
-  const exportCsv = async () => {
+  // Hàm exportXlsx: xuất Excel theo đúng bộ lọc đang chọn (backend ghi nhật ký AUDIT_EXPORT)
+  const exportXlsx = async () => {
     setBusy(true);
     setErr("");
-    const qs = new URLSearchParams({ group, q: kw, from, to });
+    const qs = new URLSearchParams({ group, q: kw, from, to, format: "json" });
     try {
-      await staffDownload(
+      const x = await staffCall<{ cols: string[]; rows: string[][] }>(
         "/api/v1/admin/audit-logs/export?" + qs,
-        `nhat-ky-he-thong${from ? "-" + from : ""}${to ? "-" + to : ""}.csv`,
+      );
+      const w = [22, 20, 24, 26, 20, 46, 18, 30];
+      await downloadExcel(
+        `nhat-ky-he-thong${from ? "-" + from : ""}${to ? "-" + to : ""}`,
+        A.xTitle,
+        [
+          ...(from || to
+            ? [
+                {
+                  kind: "info" as const,
+                  rows: [[A.xPeriod, `${from || "…"} - ${to || "…"}`]] as [
+                    string,
+                    string,
+                  ][],
+                },
+              ]
+            : []),
+          {
+            kind: "table",
+            cols: x.cols.map((h, i) => ({ h, w: w[i] ?? 20 })),
+            rows: x.rows,
+          },
+        ],
       );
     } catch (e) {
       setErr(fail(e));
@@ -221,10 +244,10 @@ function Body() {
           <button
             className="b s o"
             disabled={busy || !data || data.total === 0}
-            onClick={exportCsv}
+            onClick={exportXlsx}
           >
             <Icon n="download" s={16} />
-            {A.csv}
+            {A.xlsx}
           </button>
         </div>
         <div className="flt">

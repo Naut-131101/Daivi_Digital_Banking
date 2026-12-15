@@ -112,7 +112,8 @@ func (sv *Service) CustomerChangePassword(cur *models.CurrentCustomer, in Change
 	}
 	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", c.ID, "PASSWORD_CHANGED", "", nil, ci.IP, ci.UA)
 	sv.notificationRepo.Notify(c.ID, "SECURITY", "Mật khẩu đã được thay đổi", "Các thiết bị khác đã được đăng xuất. Nếu không phải bạn, hãy gọi ngay 1900 xxxx.")
-	integrations.SendSMS(c.Phone, "DAIVI: Mat khau dang nhap vua duoc thay doi. Neu khong phai quy khach, goi ngay 1900 xxxx.")
+	integrations.Notify(c.Phone, "DAIVI: Mat khau dang nhap vua duoc thay doi. Neu khong phai quy khach, goi ngay 1900 xxxx.",
+		integrations.Mail{Title: "Mật khẩu đã được thay đổi", Msg: "Các thiết bị khác đã được đăng xuất.", Note: "Không phải bạn? Gọi ngay 1900 xxxx.", Link: "/login"})
 	return map[string]any{"message": "Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất."}, nil
 }
 

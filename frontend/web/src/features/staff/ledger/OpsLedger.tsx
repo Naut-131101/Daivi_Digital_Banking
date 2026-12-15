@@ -2,7 +2,8 @@
 // KS-07: Sổ cái và đối soát (KSV). Chọn ngày: bảng cân đối phát sinh, 4 kiểm tra đối soát, bút toán trong ngày (10 dòng / trang),
 // xuất file CSV, chốt đối soát bằng PIN (có chênh lệch thì bắt buộc giải trình).
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { getStaff, staffCall } from "@/shared/auth/staff";
+import { staffCall } from "@/shared/auth/staff";
+import { downloadExcel } from "@/shared/lib/excel";
 import { useL } from "@/shared/i18n/ledger";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
@@ -154,24 +155,96 @@ function Body() {
     );
   // Hàm dmy: đổi YYYY-MM-DD thành dd/mm/yyyy
   const dmy = (s: string) => s.split("-").reverse().join("/");
-  // Hàm download: tải file sổ cái
+  // Hàm download: tải file Excel đối soát sổ cái (bảng cân đối, kết quả kiểm tra, bút toán trong ngày)
   const download = async () => {
     try {
-      await staffCall("/api/v1/auth/me");
-      const r = await fetch(`/api/v1/ops/ledger/export?date=${date}&gl=${gl}`, {
-        headers: { Authorization: "Bearer " + getStaff()!.access },
-      });
-      if (!r.ok) throw new Error(String(r.status));
-      const url = URL.createObjectURL(await r.blob());
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `doi-soat-so-cai-${date}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (x) {
-      toast.err(fail(x));
+      const x = await staffCall<{
+        date: string;
+        by: string;
+        at: string;
+        balance: (string | number)[][];
+        debit: number;
+        credit: number;
+        checks: (string | number)[][];
+        issues: number;
+        lines: (string | number)[][];
+      }>(`/api/v1/ops/ledger/export?format=json&date=${date}&gl=${gl}`);
+      const w = (h: string, n: number, m = false) => ({ h, w: n, money: m });
+      // Hàm side: số dư dương là dư Nợ, âm là dư Có (giống mẫu bảng cân đối số phát sinh), bằng 0 thì để trống
+      const side = (v: number) =>
+        v > 0 ? [v, null] : v < 0 ? [null, -v] : [null, null];
+      const rows = x.balance.map((b) => [
+        b[0],
+        b[1],
+        ...side(Number(b[2])),
+        Number(b[3]),
+        Number(b[4]),
+        ...side(Number(b[5])),
+      ]);
+      // dòng Cộng: cộng từng cột số
+      const sum = [2, 3, 4, 5, 6, 7].map((i) =>
+        rows.reduce((a, r) => a + (Number(r[i]) || 0), 0),
+      );
+      await downloadExcel(`doi-soat-so-cai-${date}`, L.xTitle(x.date), [
+        {
+          kind: "info",
+          rows: [
+            [L.xBy, x.by],
+            [L.xAt, x.at],
+          ],
+        },
+        {
+          kind: "table",
+          groups: [
+            [L.xCols[0], 1],
+            [L.xCols[1], 1],
+            [L.xCols[2], 2],
+            [L.xGroup, 2],
+            [L.xCols[5], 2],
+          ],
+          cols: [
+            w(L.xCols[0], 14),
+            w(L.xCols[1], 42),
+            w(L.xNo, 19, true),
+            w(L.xCo, 19, true),
+            w(L.xNo, 18, true),
+            w(L.xCo, 18, true),
+            w(L.xNo, 19, true),
+            w(L.xCo, 19, true),
+          ],
+          rows: rows,
+          total: [L.xSum, "", ...sum],
+        },
+        {
+          kind: "table",
+          cols: [
+            w(L.xCheck[0], 16),
+            w(L.xCheck[1], 34),
+            w(L.xCheck[2], 22, true),
+          ],
+          rows: x.checks,
+          total: [L.xIssues, String(x.issues), null],
+        },
+        {
+          kind: "table",
+          cols: [
+            w(L.xLine[0], 16),
+            w(L.xLine[1], 34),
+            w(L.xLine[2], 22),
+            w(L.xLine[3], 20),
+            w(L.xLine[4], 20, true),
+            w(L.xLine[5], 22, true),
+            w(L.xLine[6], 34),
+            w(L.xLine[7], 16),
+          ],
+          rows: x.lines,
+        },
+      ]);
+    } catch (e) {
+      toast.err(fail(e));
     }
   };
+
   const diff = d ? d.total_debit - d.total_credit : 0;
 
   return (

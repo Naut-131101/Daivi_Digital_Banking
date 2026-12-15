@@ -902,59 +902,12 @@ function Receipt({
 // Kiểu Fmt: các hàm định dạng lấy từ useFmt
 type Fmt = ReturnType<typeof useFmt>;
 // Hàm receiptImage: vẽ ảnh biên lai lên canvas rồi trả về file ảnh PNG
-function receiptImage(
+// Mẫu chốt 11/12: tờ giấy trắng có logo, dấu tích xanh, số tiền, các dòng thông tin, mép dưới răng cưa
+async function receiptImage(
   t: TransferRes["transfer"],
   L: ReturnType<typeof useTr>,
   f: Fmt,
 ): Promise<Blob> {
-  const W = 720,
-    H = 980,
-    c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d")!;
-  // Hàm font: tạo chuỗi phông chữ cho canvas
-  const font = (w: number, s: number) =>
-    `${w} ${s}px Arial, Helvetica, sans-serif`;
-  g.fillStyle = "#F2F5FA";
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = "#0B2A6B";
-  g.fillRect(0, 0, W, 150);
-  g.fillStyle = "#fff";
-  g.font = font(700, 34);
-  g.fillText("DAIVI", 48, 72);
-  g.font = font(400, 18);
-  g.fillStyle = "rgba(255,255,255,.8)";
-  g.fillText("Digital Banking", 48, 102);
-  g.textAlign = "right";
-  g.font = font(700, 18);
-  g.fillStyle = "#fff";
-  g.fillText(L.receiptTitle, W - 48, 86);
-  g.textAlign = "left";
-  g.fillStyle = "#fff";
-  g.beginPath();
-  g.roundRect(32, 120, W - 64, H - 200, 24);
-  g.fill();
-  g.fillStyle = "#E7F6EE";
-  g.beginPath();
-  g.arc(W / 2, 210, 42, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = "#13A05A";
-  g.lineWidth = 7;
-  g.lineCap = "round";
-  g.beginPath();
-  g.moveTo(W / 2 - 18, 210);
-  g.lineTo(W / 2 - 4, 225);
-  g.lineTo(W / 2 + 20, 196);
-  g.stroke();
-  g.textAlign = "center";
-  g.fillStyle = "#14213D";
-  g.font = font(700, 26);
-  g.fillText(L.doneTitle, W / 2, 290);
-  g.fillStyle = "#1450A8";
-  g.font = font(800, 46);
-  g.fillText(f.money(t.amount), W / 2, 356);
-  g.textAlign = "left";
   const rows: [string, string][] = [
     [L.to, t.to_name],
     [L.at, t.bank_name],
@@ -968,30 +921,121 @@ function receiptImage(
     [L.ref, t.ref],
     [L.time, f.dt(t.done_at ?? t.created_at)],
   ];
-  let y = 420;
-  rows.forEach(([k, v]) => {
-    g.strokeStyle = "#E3E8F0";
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(64, y - 30);
-    g.lineTo(W - 64, y - 30);
-    g.stroke();
-    g.fillStyle = "#6B7690";
-    g.font = font(400, 19);
-    g.fillText(k, 64, y);
-    g.fillStyle = "#14213D";
-    g.font = font(700, 20);
-    g.textAlign = "right";
-    let s = v;
-    while (g.measureText(s).width > 380 && s.length > 4) s = s.slice(0, -2);
-    g.fillText(s === v ? v : s + "…", W - 64, y);
-    g.textAlign = "left";
-    y += 58;
+  const FONT = '"Be Vietnam Pro", Arial, sans-serif';
+  // Hàm font: tạo chuỗi phông chữ cho canvas
+  const font = (w: number, s: number) => `${w} ${s}px ${FONT}`;
+  // chờ phông và logo tải xong rồi mới vẽ
+  await Promise.all([
+    document.fonts?.load(font(700, 20)),
+    document.fonts?.load(font(400, 20)),
+  ]).catch(() => null);
+  const logo = await new Promise<HTMLImageElement | null>((ok) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = () => ok(null);
+    im.src = "/images/logo-mark.png";
   });
-  g.fillStyle = "#6B7690";
-  g.font = font(400, 16);
+  const S = 2; // vẽ gấp đôi cho ảnh nét
+  const W = 720,
+    X = 44, // lề trái tờ giấy
+    PW = W - X * 2, // chiều rộng tờ giấy
+    ROW = 47,
+    top = 40,
+    listY = 320,
+    H = listY + rows.length * ROW + 120;
+  const c = document.createElement("canvas");
+  c.width = W * S;
+  c.height = H * S;
+  const g = c.getContext("2d")!;
+  g.scale(S, S);
+  g.fillStyle = "#E8EDF5";
+  g.fillRect(0, 0, W, H);
+  // tờ giấy trắng, mép dưới răng cưa
+  const bottom = H - 40;
+  g.fillStyle = "#fff";
+  g.beginPath();
+  g.roundRect(X, top, PW, bottom - top, [18, 18, 0, 0]);
+  g.fill();
+  const n = Math.round(PW / 20),
+    step = PW / n;
+  for (let i = 0; i < n; i++) {
+    g.beginPath();
+    g.arc(X + step * (i + 0.5), bottom, step / 2, 0, Math.PI);
+    g.fill();
+  }
+  // logo
+  if (logo) {
+    const lh = 52,
+      lw = (logo.width / logo.height) * lh;
+    g.drawImage(logo, (W - lw) / 2, top + 36, lw, lh);
+  } else {
+    g.fillStyle = "#0B2A6B";
+    g.font = font(700, 34);
+    g.textAlign = "center";
+    g.fillText("DAIVI", W / 2, top + 76);
+  }
+  // dấu tích xanh lá
+  const cy = top + 136;
+  g.fillStyle = "#13A05A";
+  g.beginPath();
+  g.arc(W / 2, cy, 27, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "#fff";
+  g.lineWidth = 3.4;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.beginPath();
+  g.moveTo(W / 2 - 10, cy + 1);
+  g.lineTo(W / 2 - 3, cy + 8);
+  g.lineTo(W / 2 + 11, cy - 7);
+  g.stroke();
   g.textAlign = "center";
-  g.fillText("© 2026 DAIVI Digital Banking System.", W / 2, H - 36);
+  g.fillStyle = "#13A05A";
+  g.font = font(600, 17);
+  g.fillText(L.receiptOk, W / 2, cy + 52);
+  g.fillStyle = "#0B2A6B";
+  g.font = font(700, 44);
+  g.fillText(f.money(t.amount), W / 2, cy + 106);
+  // Hàm dash: kẻ đường nét đứt ngang hết tờ giấy
+  const dash = (y: number) => {
+    g.save();
+    g.strokeStyle = "#D5DDEA";
+    g.lineWidth = 2;
+    g.setLineDash([6, 5]);
+    g.beginPath();
+    g.moveTo(X, y);
+    g.lineTo(X + PW, y);
+    g.stroke();
+    g.restore();
+  };
+  dash(listY - 12);
+  rows.forEach(([k, v], i) => {
+    const y = listY + i * ROW + 26;
+    if (i) {
+      g.strokeStyle = "#EEF1F6";
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(X + 40, listY + i * ROW);
+      g.lineTo(X + PW - 40, listY + i * ROW);
+      g.stroke();
+    }
+    g.textAlign = "left";
+    g.fillStyle = "#6B7690";
+    g.font = font(400, 16);
+    g.fillText(k, X + 40, y);
+    g.textAlign = "right";
+    g.fillStyle = "#14213D";
+    g.font = font(600, 16);
+    let s = v || "";
+    while (g.measureText(s).width > 360 && s.length > 4) s = s.slice(0, -2);
+    g.fillText(s === v ? v : s + "…", X + PW - 40, y);
+  });
+  const end = listY + rows.length * ROW + 10;
+  dash(end);
+  g.textAlign = "center";
+  g.fillStyle = "#9AA6BC";
+  g.font = font(400, 12);
+  g.fillText("© 2026 DAIVI Digital Banking", W / 2, end + 38);
   return new Promise((ok) => c.toBlob((b) => ok(b!), "image/png"));
 }
 // Hàm save: tải ảnh biên lai về máy

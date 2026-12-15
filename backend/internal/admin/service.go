@@ -65,7 +65,8 @@ func (sv *Service) ResetStaffPassword(admin *models.CurrentUser, targetID, otp s
 	if err := sv.repo.ResetStaffPasswordRepo(target.ID, hash, expires); err != nil {
 		return nil, err
 	}
-	integrations.SendSMS(target.Phone, "DAIVI: Mat khau tam moi cua ban la "+temp+". Dang nhap va doi mat khau truoc "+expires.Format("15:04 02/01/2006")+".")
+	integrations.Notify(target.Phone, "DAIVI: Mat khau tam moi cua ban la "+temp+". Dang nhap va doi mat khau truoc "+expires.Format("15:04 02/01/2006")+".",
+		integrations.Mail{Title: "Mật khẩu tạm mới", Msg: "Admin vừa cấp mật khẩu tạm cho bạn.", Rows: [][2]string{{"Mật khẩu tạm", temp}, {"Đổi trước", expires.Format("15:04 02/01/2006")}}, Note: "Không chia sẻ mật khẩu cho bất kỳ ai.", Link: "/staff/login"})
 	r := map[string]any{"id": target.ID, "username": target.Username, "status": models.StatusPending, "temp_password_expires_at": expires,
 		"message": "Đã gửi mật khẩu tạm mới qua SMS tới " + utils.MaskPhone(target.Phone)}
 	if config.Cfg.DevMode {
@@ -93,7 +94,8 @@ func (sv *Service) ResetStaffPIN(admin *models.CurrentUser, targetID, otp string
 	if err := sv.repo.ResetStaffPINRepo(target.ID); err != nil {
 		return nil, err
 	}
-	integrations.SendSMS(target.Phone, "DAIVI: PIN cua ban da duoc Admin dat lai. Dang nhap va tao PIN 6 so moi truoc khi lam nghiep vu.")
+	integrations.Notify(target.Phone, "DAIVI: PIN cua ban da duoc Admin dat lai. Dang nhap va tao PIN 6 so moi truoc khi lam nghiep vu.",
+		integrations.Mail{Title: "Mã PIN đã được đặt lại", Msg: "Admin vừa đặt lại PIN của bạn.", Note: "Đăng nhập và tạo PIN 6 số mới trước khi làm nghiệp vụ.", Link: "/staff/login"})
 	return map[string]any{"id": target.ID, "username": target.Username,
 		"message": "Đã đặt lại PIN. Nhân viên tạo PIN mới ở lần đăng nhập sau"}, nil
 }
@@ -659,7 +661,8 @@ func (sv *Service) LockStaff(admin *models.CurrentUser, targetID, reason, otp st
 		return nil, err
 	}
 	// Chốt 28/11 (AD-06): báo cho nhân viên qua SMS (tin SMS cũng gửi kèm email công ty, xem integrations/email.go)
-	integrations.SendSMS(target.Phone, "DAIVI: Tai khoan nhan vien "+target.Username+" da bi khoa. Ly do: "+strings.TrimSpace(reason)+". Lien he Admin neu can.")
+	integrations.Notify(target.Phone, "DAIVI: Tai khoan nhan vien "+target.Username+" da bi khoa. Ly do: "+strings.TrimSpace(reason)+". Lien he Admin neu can.",
+		integrations.Mail{Title: "Tài khoản nhân viên bị khóa", Rows: [][2]string{{"Tên đăng nhập", target.Username}, {"Lý do", strings.TrimSpace(reason)}}, Note: "Liên hệ Admin nếu cần.", Link: "/staff/login"})
 	return map[string]any{
 		"id":               target.ID,
 		"username":         target.Username,
@@ -686,7 +689,8 @@ func (sv *Service) UnlockStaff(admin *models.CurrentUser, targetID, reason, otp 
 	if err != nil {
 		return nil, err
 	}
-	integrations.SendSMS(target.Phone, "DAIVI: Tai khoan nhan vien "+target.Username+" da duoc mo khoa. Ly do: "+strings.TrimSpace(reason)+".")
+	integrations.Notify(target.Phone, "DAIVI: Tai khoan nhan vien "+target.Username+" da duoc mo khoa. Ly do: "+strings.TrimSpace(reason)+".",
+		integrations.Mail{Title: "Tài khoản nhân viên đã mở khóa", Rows: [][2]string{{"Tên đăng nhập", target.Username}, {"Lý do", strings.TrimSpace(reason)}}, Link: "/staff/login"})
 	return map[string]any{
 		"id":       target.ID,
 		"username": target.Username,

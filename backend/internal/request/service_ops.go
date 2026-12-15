@@ -196,7 +196,8 @@ func (sv *Service) DecideUnlock(user *models.CurrentUser, id int64, in shared.Un
 		act = "UNLOCK_APPROVE"
 		sv.notificationRepo.Notify(r.UserID, "SECURITY", "Tài khoản đã được mở khóa", "Bạn có thể đăng nhập lại. Nên đổi mật khẩu trong Cài đặt nếu nghi bị lộ.")
 		if c, err := sv.customerRepo.FindCustomerByID(r.UserID); err == nil {
-			integrations.SendSMS(c.Phone, "DAIVI: Tai khoan cua quy khach da duoc mo khoa. Hotline 1900 xxxx.")
+			integrations.Notify(c.Phone, "DAIVI: Tai khoan cua quy khach da duoc mo khoa. Hotline 1900 xxxx.",
+				integrations.Mail{Title: "Tài khoản đã được mở khóa", Msg: "Bạn có thể đăng nhập lại.", Note: "Nên đổi mật khẩu nếu nghi bị lộ.", Link: "/login"})
 		}
 	}
 	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", user.StaffID, act, r.UserID, map[string]any{"request_id": id, "name": r.CustomerName, "note": in.Note}, ip, ua)

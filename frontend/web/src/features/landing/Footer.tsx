@@ -7,7 +7,12 @@ const SOCIAL: IconName[] = ["mail", "call", "pin"];
 const HREFS = [
   ["#features", "#cards", "#savings", "#features"],
   ["#faq", "#cta", "#atm", "#security"],
-  ["#top", "#top", "#top", "#top"],
+  [
+    "/legal/dieu-khoan-su-dung.pdf",
+    "/legal/chinh-sach-bao-mat.pdf",
+    "/legal/bieu-phi",
+    "/legal/quy-dinh-sinh-trac-hoc.pdf",
+  ],
 ];
 
 // Component Footer: chân trang
@@ -38,7 +43,13 @@ export default function Footer() {
             <ul>
               {c.links.map((l, j) => (
                 <li key={j}>
-                  <a href={HREFS[i][j]}>{l}</a>
+                  {/* cột Pháp lý mở file PDF ở tab mới */}
+                  <a
+                    href={HREFS[i][j]}
+                    {...(i === 2 ? { target: "_blank", rel: "noopener" } : {})}
+                  >
+                    {l}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -46,7 +57,7 @@ export default function Footer() {
         ))}
       </div>
       <div className="fb">
-        <span>© 2026 DAIVI Digital Banking System.</span>
+        <span>© 2026 DAIVI Digital Banking</span>
       </div>
     </footer>
   );

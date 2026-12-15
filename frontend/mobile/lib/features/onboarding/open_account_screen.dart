@@ -189,6 +189,10 @@ class _OpenAccountScreenState extends State<OpenAccountScreen> {
       ? ''
       : s.substring(0, 10).split('-').reversed.join('/');
 
+  // Hàm _doc: mở file PDF điều khoản / chính sách trên web DAIVI
+  void _doc(String name) => launchUrl(Uri.parse('${Api.web}/legal/$name.pdf'),
+      mode: LaunchMode.externalApplication);
+
   @override
   Widget build(BuildContext context) {
     final back = () => Navigator.of(context).pop();
@@ -257,6 +261,11 @@ class _OpenAccountScreenState extends State<OpenAccountScreen> {
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(tr(context, 'open.agreeTerms'),
                     style: const TextStyle(fontSize: 13)),
+                // bấm biểu tượng tài liệu để đọc file PDF trên web
+                secondary: IconButton(
+                    icon: const Icon(Icons.description_outlined,
+                        color: C.primary),
+                    onPressed: () => _doc('dieu-khoan-mo-tai-khoan')),
               ),
               Note(_err),
               Btn(tr(context, 'open.submit'), busy: _busy, onTap: _submit),
@@ -300,6 +309,11 @@ class _OpenAccountScreenState extends State<OpenAccountScreen> {
                 controlAffinity: ListTileControlAffinity.leading,
                 title: Text(tr(context, 'open.agree'),
                     style: const TextStyle(fontSize: 13)),
+                // bấm biểu tượng tài liệu để đọc file PDF trên web
+                secondary: IconButton(
+                    icon: const Icon(Icons.description_outlined,
+                        color: C.primary),
+                    onPressed: () => _doc('chinh-sach-bao-mat')),
               ),
               Note(_err),
               Btn(tr(context, 'open.sendOtp'), busy: _busy, onTap: _start),

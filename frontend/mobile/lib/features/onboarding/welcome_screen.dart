@@ -81,7 +81,7 @@ class WelcomeScreen extends StatelessWidget {
                     child: Text(l.t('welcome.hotline'),
                         style: const TextStyle(color: Colors.white70)),
                   ),
-                  const Text('© 2026 DAIVI Digital Banking System.',
+                  const Text('© 2026 DAIVI Digital Banking',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white54, fontSize: 12)),
                 ]),

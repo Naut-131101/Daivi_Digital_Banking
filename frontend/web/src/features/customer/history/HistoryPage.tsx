@@ -1,6 +1,7 @@
 "use client";
 // U-16 Lịch sử giao dịch và sao kê (/history): lọc theo tài khoản, khoảng ngày (tối đa 12 tháng), tiền vào / ra, số tiền, từ khóa;
-// máy chủ chia trang 10 dòng; bấm một dòng để xem chi tiết (có nút khiếu nại); tải sao kê PDF (dùng pdfmake) hoặc CSV (mở bằng Excel).
+// máy chủ chia trang 10 dòng; bấm một dòng để xem chi tiết (có nút khiếu nại); tải sao kê PDF (dùng pdfmake) hoặc Excel (dùng exceljs).
+import { downloadExcel } from "@/shared/lib/excel";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCustomer } from "@/shared/auth/customer";
@@ -132,74 +133,70 @@ function Body() {
 
   // Hàm stmt: lấy dữ liệu sao kê theo bộ lọc đang chọn
   const stmt = () => call<Stmt>(`/api/v1/customer/history/statement?${qs()}`);
-  // Hàm save: tải file về máy
-  const save = (blob: Blob, name: string) => {
-    const u = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = u;
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(u);
-  };
   // Hàm fname: đặt tên file sao kê theo số tài khoản và khoảng ngày
   const fname = (s: Stmt, ext: string) =>
     `SaoKe_${s.account_no}_${s.from.replace(/-/g, "")}_${s.to.replace(/-/g, "")}.${ext}`;
-  // Hàm csv: tải sao kê dạng CSV
-  const csv = async () => {
-    setBusy("csv");
+  // Hàm xlsx: tải sao kê dạng Excel (thông tin chủ TK, 4 ô số dư, bảng giao dịch, dòng tổng)
+  const xlsx = async () => {
+    setBusy("xlsx");
     setErr("");
     try {
       const s = await stmt();
-      // Hàm esc: bọc giá trị trong dấu nháy kép cho đúng định dạng CSV
-      const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const rows = [
-        [
-          H.stmt + " " + s.account_no,
-          `${dmy(s.from)} - ${dmy(s.to)}`,
-          `${H.holder}: ${s.customer}`,
-        ],
-        [
-          H.opening,
-          s.opening,
-          H.tin,
-          s.total_in,
-          H.tout,
-          s.total_out,
-          H.closing,
-          s.closing,
-        ],
-        [
-          H.time,
-          H.ref,
-          H.dir.CREDIT,
-          H.dir.DEBIT,
-          H.balance,
-          H.party,
-          H.partyAcc,
-          H.bank,
-          H.content,
-          H.channel,
-        ],
-        ...s.items.map((t) => [
-          f.dt(t.created_at),
-          t.ref,
-          t.direction === "CREDIT" ? t.amount : "",
-          t.direction === "DEBIT" ? t.amount : "",
-          t.balance_after,
-          t.counterparty_name,
-          t.counterparty_account,
-          t.counterparty_bank,
-          t.description,
-          H.ch[t.channel] ?? t.channel,
-        ]),
-      ];
-      save(
-        new Blob(
-          ["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\r\n")],
-          { type: "text/csv;charset=utf-8" },
-        ),
-        fname(s, "csv"),
-      );
+      await downloadExcel(fname(s, "xlsx"), H.stmt, [
+        {
+          kind: "head",
+          rows: [
+            [H.holder, s.customer],
+            [H.account, s.account_no],
+            [H.period, `${dmy(s.from)} - ${dmy(s.to)}`],
+          ],
+          items: [
+            [H.opening, s.opening],
+            [H.tin, s.total_in],
+            [H.tout, s.total_out],
+            [H.closing, s.closing],
+          ],
+        },
+        {
+          kind: "table",
+          cols: [
+            { h: H.time, w: 22 },
+            { h: H.ref, w: 24 },
+            { h: H.dir.CREDIT, w: 18, money: true },
+            { h: H.dir.DEBIT, w: 18, money: true },
+            { h: H.balance, w: 19, money: true },
+            { h: H.party, w: 30 },
+            { h: H.partyAcc, w: 20 },
+            { h: H.bank, w: 15 },
+            { h: H.content, w: 38 },
+            { h: H.channel, w: 16 },
+          ],
+          rows: s.items.map((t) => [
+            f.dt(t.created_at),
+            t.ref,
+            t.direction === "CREDIT" ? t.amount : null,
+            t.direction === "DEBIT" ? t.amount : null,
+            t.balance_after,
+            t.counterparty_name,
+            t.counterparty_account,
+            t.counterparty_bank,
+            t.description,
+            H.ch[t.channel] ?? t.channel,
+          ]),
+          total: [
+            H.total,
+            "",
+            s.total_in,
+            s.total_out,
+            s.closing,
+            "",
+            "",
+            "",
+            "",
+            "",
+          ],
+        },
+      ]);
     } catch (e) {
       setErr(errText(e));
     } finally {
@@ -223,87 +220,126 @@ function Body() {
       (pdfMake as unknown as { vfs: unknown }).vfs = vfs;
       // Hàm m: số tiền có dấu chấm (0 thì để trống)
       const m = (n: number) => (n ? f.num(n) : "");
+      // logo lấy từ ảnh của web, đổi sang dạng data URL cho pdfmake
+      const logo = await fetch("/images/logo-mark.png")
+        .then((r) => r.blob())
+        .then(
+          (b) =>
+            new Promise<string>((ok) => {
+              const fr = new FileReader();
+              fr.onload = () => ok(String(fr.result));
+              fr.readAsDataURL(b);
+            }),
+        )
+        .catch(() => "");
+      const NAVY = "#0B2A6B",
+        GREY = "#6B7690",
+        LINE = "#DCE3EE";
+      // Hàm box: một ô số dư (nhãn nhỏ, số to)
+      const box = (k: string, v: number) => ({
+        stack: [
+          { text: k, color: GREY, fontSize: 8 },
+          {
+            text: m(v) || "0",
+            bold: true,
+            fontSize: 13,
+            color: "#1450A8",
+            margin: [0, 2, 0, 0],
+          },
+        ],
+        alignment: "center",
+        fillColor: "#EEF4FF",
+        margin: [0, 6, 0, 6],
+      });
       pdfMake
         .createPdf({
           pageSize: "A4",
           pageOrientation: "landscape",
-          pageMargins: [28, 28, 28, 36],
-          defaultStyle: { fontSize: 8 },
-          footer: (p: number, n: number) => ({
-            text: `© 2026 DAIVI Digital Banking System. · ${p}/${n}`,
+          pageMargins: [36, 30, 36, 40],
+          defaultStyle: { fontSize: 8.5, color: "#14213D" },
+          footer: () => ({
+            text: "© 2026 DAIVI Digital Banking",
             alignment: "center",
-            fontSize: 7,
-            color: "#777",
+            fontSize: 7.5,
+            color: "#9AA6BC",
+            margin: [0, 12, 0, 0],
           }),
           content: [
-            {
-              columns: [
-                { text: "DAIVI", bold: true, fontSize: 20, color: "#0B2A6B" },
-                {
-                  text: H.stmt,
+            logo
+              ? { image: logo, width: 130, alignment: "center" }
+              : {
+                  text: "DAIVI",
                   bold: true,
-                  fontSize: 14,
-                  alignment: "right",
-                  margin: [0, 4, 0, 0],
+                  fontSize: 22,
+                  color: NAVY,
+                  alignment: "center",
                 },
-              ],
+            {
+              text: H.stmt,
+              bold: true,
+              fontSize: 15,
+              color: NAVY,
+              alignment: "center",
+              margin: [0, 10, 0, 12],
             },
             {
-              margin: [0, 10, 0, 8],
               columns: [
                 {
-                  stack: [
-                    `${H.holder}: ${s.customer}`,
-                    `CIF: ${s.cif}`,
-                    s.address,
-                  ],
+                  width: "*",
+                  table: {
+                    widths: [80, "*"],
+                    body: [
+                      [H.holder, s.customer],
+                      [H.account, s.account_no],
+                      [H.period, `${dmy(s.from)} - ${dmy(s.to)}`],
+                    ].map(([k, v]) => [
+                      { text: k, color: GREY },
+                      { text: v, bold: true },
+                    ]),
+                  },
+                  layout: "noBorders",
                 },
                 {
-                  stack: [
-                    `${H.account}: ${s.account_no}`,
-                    `${H.period}: ${dmy(s.from)} - ${dmy(s.to)}`,
-                    `${H.printed}: ${f.dt(s.generated_at)}`,
-                  ],
-                  alignment: "right",
+                  width: 430,
+                  table: {
+                    widths: ["*", "*", "*", "*"],
+                    body: [
+                      [
+                        box(H.opening, s.opening),
+                        box(H.tin, s.total_in),
+                        box(H.tout, s.total_out),
+                        box(H.closing, s.closing),
+                      ],
+                    ],
+                  },
+                  layout: {
+                    hLineColor: () => LINE,
+                    vLineColor: () => LINE,
+                  },
                 },
               ],
-            },
-            {
-              table: {
-                widths: ["*", "*", "*", "*"],
-                body: [
-                  [H.opening, H.tin, H.tout, H.closing].map((t) => ({
-                    text: t,
-                    bold: true,
-                    fillColor: "#EEF2FA",
-                  })),
-                  [
-                    m(s.opening) || "0",
-                    m(s.total_in) || "0",
-                    m(s.total_out) || "0",
-                    m(s.closing) || "0",
-                  ],
-                ],
-              },
-              margin: [0, 0, 0, 10],
+              columnGap: 20,
+              margin: [0, 0, 0, 14],
             },
             {
               table: {
                 headerRows: 1,
-                widths: [70, 90, "*", 70, 70, 75],
+                widths: [72, 92, "*", 70, 70, 76],
                 body: [
                   H.pcols.map((t) => ({
                     text: t,
                     bold: true,
-                    fillColor: "#0B2A6B",
-                    color: "#fff",
+                    color: NAVY,
+                    fillColor: "#DCE6F7",
+                    alignment: "center",
+                    margin: [0, 3, 0, 3],
                   })),
                   ...s.items
                     .slice()
                     .reverse()
                     .map((t) => [
-                      f.dt(t.created_at),
-                      t.ref,
+                      { text: f.dt(t.created_at), alignment: "center" },
+                      { text: t.ref, alignment: "center" },
                       t.description +
                         (t.counterparty_name
                           ? ` (${t.counterparty_name})`
@@ -318,9 +354,42 @@ function Body() {
                       },
                       { text: m(t.balance_after) || "0", alignment: "right" },
                     ]),
+                  [
+                    {
+                      text: H.total,
+                      bold: true,
+                      colSpan: 3,
+                      fillColor: "#FFF4D6",
+                    },
+                    {},
+                    {},
+                    {
+                      text: m(s.total_in) || "0",
+                      bold: true,
+                      alignment: "right",
+                      fillColor: "#FFF4D6",
+                    },
+                    {
+                      text: m(s.total_out) || "0",
+                      bold: true,
+                      alignment: "right",
+                      fillColor: "#FFF4D6",
+                    },
+                    {
+                      text: m(s.closing) || "0",
+                      bold: true,
+                      alignment: "right",
+                      fillColor: "#FFF4D6",
+                    },
+                  ],
                 ],
               },
-              layout: "lightHorizontalLines",
+              layout: {
+                hLineColor: () => LINE,
+                vLineColor: () => LINE,
+                paddingTop: () => 4,
+                paddingBottom: () => 4,
+              },
             },
           ],
         })
@@ -355,9 +424,9 @@ function Body() {
           <h1>{H.title}</h1>
         </div>
         <div className="hs-dl">
-          <button className="b o" onClick={csv} disabled={!!busy || !d?.total}>
+          <button className="b o" onClick={xlsx} disabled={!!busy || !d?.total}>
             <Icon n="download" s={17} />
-            {busy === "csv" ? H.making : H.csv}
+            {busy === "xlsx" ? H.making : H.xlsx}
           </button>
           <button className="b" onClick={pdf} disabled={!!busy || !d?.total}>
             <Icon n="download" s={17} />

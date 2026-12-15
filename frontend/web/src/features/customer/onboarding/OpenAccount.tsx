@@ -265,7 +265,7 @@ function Intro({ onStart }: { onStart: () => void }) {
         </div>
       </main>
       <footer className="foot">
-        <span>© 2026 DAIVI Digital Banking System.</span>
+        <span>© 2026 DAIVI Digital Banking</span>
       </footer>
     </div>
   );
@@ -337,7 +337,14 @@ function Contact({ onSent }: { onSent: (a: Saved, o: OtpInfo) => void }) {
         />
         <Captcha c={cap} />
         <Check checked={agree} onChange={setAgree}>
-          {t.ui.f.agreePrivacy} <a href="#">{t.ui.f.privacy}</a>
+          {t.ui.f.agreePrivacy}{" "}
+          <a
+            href="/legal/chinh-sach-bao-mat.pdf"
+            target="_blank"
+            rel="noopener"
+          >
+            {t.ui.f.privacy}
+          </a>
         </Check>
         <button
           className="b"
@@ -861,7 +868,14 @@ function Review({
           <small className="hint">{O.cardNote}</small>
         </label>
         <Check checked={agree} onChange={setAgree}>
-          {O.agreeOpen} <a href="#">{O.termsOpen}</a>
+          {O.agreeOpen}{" "}
+          <a
+            href="/legal/dieu-khoan-mo-tai-khoan.pdf"
+            target="_blank"
+            rel="noopener"
+          >
+            {O.termsOpen}
+          </a>
         </Check>
         <button className="b" disabled={busy || !occupation.trim() || !agree}>
           {O.submit}

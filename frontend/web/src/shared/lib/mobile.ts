@@ -1,6 +1,7 @@
 // Chặn web trên điện thoại / máy tính bảng (chốt 10/12):
 // - Khách hàng mở trên điện thoại hoặc iPad thì chỉ xem được trang chủ (landing). Mọi trang khác chuyển sang /app (tải ứng dụng)
 // - Trang nhân viên (/staff/...) cũng chuyển sang /app, kèm ?from=staff để báo "chỉ dùng trên máy tính"
+// - /legal/bieu-phi (biểu phí PDF) mở được để đọc từ chân trang landing
 // - /vneid vẫn mở được: đây là màn VNeID giả lập, điện thoại mở nó khi quét QR ở bước mở tài khoản trên máy tính
 // Dùng ở 2 chỗ: src/proxy.ts (máy chủ, xem User-Agent) và MOBILE_SCRIPT bên dưới (trình duyệt, bắt iPad đang giả làm máy Mac)
 
@@ -9,7 +10,7 @@ export const MOBILE_UA =
   /iPhone|iPod|iPad|Android|Mobile|Silk|Kindle|Opera Mini|IEMobile/i;
 
 /** Trang vẫn mở được trên điện thoại */
-const ALLOWED = ["/", "/app", "/vneid"];
+const ALLOWED = ["/", "/app", "/vneid", "/legal/bieu-phi"];
 
 /** Hàm mobileTarget: trả về địa chỉ cần chuyển tới (null là được ở lại trang) */
 export function mobileTarget(path: string): string | null {

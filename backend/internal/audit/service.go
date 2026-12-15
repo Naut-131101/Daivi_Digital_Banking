@@ -65,36 +65,47 @@ func cutQ(q string) string {
 // Hàm AuditCSV: AD-10 xuất CSV đúng các bản ghi theo bộ lọc đang chọn.
 // Thêm BOM (EF BB BF) ở đầu để Excel đọc đúng tiếng Việt. Trả về nội dung file và số dòng.
 func (sv *Service) AuditCSV(group, q, fromS, toS string) ([]byte, int, error) {
-	prefix, ok := shared.AuditGroups[group]
-	if !ok {
-		return nil, 0, utils.NewError(400, "VALIDATION_ERROR", "group không hợp lệ")
-	}
-	from, to, err := shared.AuditRange(fromS, toS)
-	if err != nil {
-		return nil, 0, err
-	}
-	items, _, err := sv.repo.ListAuditLogs("HE_THONG", prefix, cutQ(q), from, to, 0, 0)
+	head, rows, err := sv.AuditRows(group, q, fromS, toS)
 	if err != nil {
 		return nil, 0, err
 	}
 	var buf bytes.Buffer
 	buf.Write([]byte{0xEF, 0xBB, 0xBF})
 	w := csv.NewWriter(&buf)
-	w.Write([]string{"Thời gian", "Tên đăng nhập", "Họ tên", "Hành động", "Đối tượng", "Chi tiết", "IP", "Thiết bị"})
+	w.Write(head)
+	w.WriteAll(rows)
+	w.Flush()
+	return buf.Bytes(), len(rows), w.Error()
+}
+
+// Hàm AuditRows: lấy dòng nhật ký theo bộ lọc dạng bảng chữ (web dùng để làm file Excel)
+func (sv *Service) AuditRows(group, q, fromS, toS string) ([]string, [][]string, error) {
+	prefix, ok := shared.AuditGroups[group]
+	if !ok {
+		return nil, nil, utils.NewError(400, "VALIDATION_ERROR", "group không hợp lệ")
+	}
+	from, to, err := shared.AuditRange(fromS, toS)
+	if err != nil {
+		return nil, nil, err
+	}
+	items, _, err := sv.repo.ListAuditLogs("HE_THONG", prefix, cutQ(q), from, to, 0, 0)
+	if err != nil {
+		return nil, nil, err
+	}
 	str := func(p *string) string {
 		if p == nil {
 			return ""
 		}
 		return *p
 	}
+	rows := [][]string{}
 	for _, r := range items {
 		detail := ""
 		if r.Detail != nil {
 			b, _ := json.Marshal(r.Detail)
 			detail = string(b)
 		}
-		w.Write([]string{r.CreatedAt.In(shared.VnZone).Format("2006-01-02 15:04:05"), str(r.Actor), str(r.ActorName), r.Action, str(r.Target), detail, str(r.IP), str(r.Device)})
+		rows = append(rows, []string{r.CreatedAt.In(shared.VnZone).Format("02/01/2006 15:04:05"), str(r.Actor), str(r.ActorName), r.Action, str(r.Target), detail, str(r.IP), str(r.Device)})
 	}
-	w.Flush()
-	return buf.Bytes(), len(items), w.Error()
+	return []string{"Thời gian", "Tên đăng nhập", "Họ tên", "Hành động", "Đối tượng", "Chi tiết", "IP", "Thiết bị"}, rows, nil
 }

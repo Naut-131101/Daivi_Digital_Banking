@@ -76,8 +76,32 @@ func MailProvider() string {
 
 var reOTP = regexp.MustCompile(`(?i)ma (?:otp|xac thuc)[^0-9]*?(\d{6})`)
 
-// Hàm mailFromSMS: gửi nội dung tin nhắn sang email của chủ số điện thoại (chạy ngầm, lỗi thì chỉ ghi log)
+// Kiểu Mail: nội dung email thông báo có dấu (mẫu n2: tiêu đề, 1 câu, bảng thông tin, nút Mở DAIVI, 1 dòng nhắc)
+type Mail struct {
+	Title string
+	Msg   string
+	Rows  [][2]string
+	Note  string
+	Link  string // đường dẫn của nút, để trống thì về trang chủ
+}
+
+// Hàm Notify: gửi SMS không dấu (log) và email có dấu tới chủ số điện thoại
+func Notify(phone, sms string, m Mail) {
+	log.Printf("[SMS] → %s: %s", phone, sms)
+	mailTo(phone, "DAIVI - "+m.Title, noticePage(m))
+}
+
+// Hàm mailFromSMS: tin OTP thì gửi kèm email mẫu OTP (chạy ngầm, lỗi thì chỉ ghi log)
 func mailFromSMS(phone, content string) {
+	m := reOTP.FindStringSubmatch(content)
+	if m == nil {
+		return
+	}
+	mailTo(phone, "DAIVI - Mã xác thực OTP", otpPage(m[1]))
+}
+
+// Hàm mailTo: tìm email của số điện thoại rồi gửi ngầm
+func mailTo(phone, subject, page string) {
 	if EmailOf == nil || !MailEnabled() {
 		return
 	}
@@ -85,14 +109,10 @@ func mailFromSMS(phone, content string) {
 	if to == "" {
 		return
 	}
-	subject := "DAIVI - Thông báo"
-	if reOTP.MatchString(content) {
-		subject = "DAIVI - Mã xác thực OTP"
-	}
 	go func() {
 		if IsTestEmail(to) {
 			log.Printf("[EMAIL] bỏ qua địa chỉ thử nghiệm %s", to)
-		} else if err := SendEmail(to, subject, content); err != nil {
+		} else if err := SendEmail(to, subject, page); err != nil {
 			log.Printf("[EMAIL] lỗi gửi tới %s: %v", to, err)
 		} else {
 			log.Printf("[EMAIL] đã gửi tới %s: %s", to, subject)
@@ -126,14 +146,13 @@ func IsTestEmail(to string) bool {
 	return false
 }
 
-// Hàm SendEmail: gửi một email dạng HTML. Có Resend thì gửi qua Resend, lỗi thì thử lại bằng SMTP (nếu có).
+// Hàm SendEmail: gửi một email HTML. Có Resend thì gửi qua Resend, lỗi thì thử lại bằng SMTP (nếu có).
 // Email của tài khoản mẫu / thử nghiệm thì bỏ qua, không gửi
-func SendEmail(to, subject, text string) error {
+func SendEmail(to, subject, page string) error {
 	if IsTestEmail(to) {
 		log.Printf("[EMAIL] bỏ qua địa chỉ thử nghiệm %s", to)
 		return nil
 	}
-	page := mailPage(text)
 	if key, from, ok := resendCfg(); ok {
 		err := sendResend(key, from, to, subject, page)
 		if err == nil {
@@ -147,19 +166,52 @@ func SendEmail(to, subject, text string) error {
 	return sendSMTP(to, subject, page)
 }
 
-// Hàm mailPage: dựng nội dung HTML của thư. Mã OTP trong thư được in to cho dễ nhìn
-func mailPage(text string) string {
-	body := html.EscapeString(text)
-	otp := ""
-	if m := reOTP.FindStringSubmatch(text); m != nil {
-		otp = `<div style="font-size:32px;font-weight:700;letter-spacing:8px;color:#1450A8;margin:18px 0">` + m[1] + `</div>`
+// Hàm webURL: địa chỉ web, bỏ dấu / ở cuối
+func webURL() string { return strings.TrimRight(os.Getenv("WEB_URL"), "/") }
+
+// Hàm mailShell: khung chung của thư (đầu xanh có logo, chân thư chỉ có dòng ©)
+func mailShell(body string) string {
+	logo := webURL() + "/images/logo-white.png"
+	return `<!doctype html><html><body style="margin:0;background:#E9EDF3;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:560px;margin:24px auto;background:#fff;border-radius:18px;overflow:hidden">
+<div style="background:#0B2A6B;background-image:linear-gradient(135deg,#1450A8,#0B2A6B);padding:26px;text-align:center">` +
+		`<img src="` + html.EscapeString(logo) + `" alt="DAIVI" height="42" style="height:42px;border:0;color:#fff;font-size:24px;font-weight:700"></div>
+` + body + `
+<div style="background:#0B2A6B;color:#B9C6E4;padding:14px;font-size:12px;text-align:center">© 2026 DAIVI Digital Banking</div></div></body></html>`
+}
+
+// Hàm otpPage: thư mã OTP (mẫu I)
+func otpPage(code string) string {
+	return mailShell(`<div style="padding:30px 32px;text-align:center">` +
+		`<div style="font-size:20px;font-weight:700;color:#14213D">Mã xác thực OTP</div>` +
+		`<div style="margin:18px auto 14px;display:inline-block;background:#EEF4FF;border:1px dashed #1450A8;border-radius:999px;padding:12px 30px;font-size:36px;font-weight:800;letter-spacing:10px;color:#1450A8">` + code + `</div>` +
+		`<div style="font-size:14px;color:#586A8A">Không chia sẻ mã cho bất kỳ ai.</div></div>`)
+}
+
+// Hàm noticePage: thư thông báo (mẫu n2)
+func noticePage(m Mail) string {
+	e := html.EscapeString
+	b := `<div style="padding:30px 32px"><div style="font-size:20px;font-weight:700;color:#14213D">` + e(m.Title) + `</div>`
+	if m.Msg != "" {
+		b += `<div style="margin-top:8px;font-size:15px;line-height:1.5;color:#586A8A">` + e(m.Msg) + `</div>`
 	}
-	return `<!doctype html><html><body style="margin:0;background:#F2F5FA;font-family:Arial,Helvetica,sans-serif">
-<div style="max-width:520px;margin:24px auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E3E8F0">
-<div style="background:#0B2A6B;color:#fff;padding:18px 24px;font-size:18px;font-weight:700">DAIVI Digital Banking</div>
-<div style="padding:24px;color:#14213D;font-size:15px;line-height:1.6">` + otp + `<p style="margin:0">` + body + `</p>
-<p style="margin:18px 0 0;color:#6B7690;font-size:12px">Email gửi tự động, vui lòng không trả lời. DAIVI không bao giờ hỏi mã OTP qua điện thoại.</p></div>
-<div style="padding:14px 24px;background:#F7F9FC;color:#6B7690;font-size:12px">© 2026 DAIVI Digital Banking System.</div></div></body></html>`
+	if len(m.Rows) > 0 {
+		b += `<div style="background:#F4F7FB;border-radius:12px;padding:4px 18px;margin-top:18px"><table style="width:100%;border-collapse:collapse">`
+		for i, r := range m.Rows {
+			line := "border-top:1px solid #E3E9F2;"
+			if i == 0 {
+				line = ""
+			}
+			b += `<tr><td style="padding:10px 0;color:#6B7A99;font-size:14px;` + line + `">` + e(r[0]) + `</td>` +
+				`<td style="padding:10px 0 10px 12px;font-weight:700;color:#14213D;font-size:14px;text-align:right;` + line + `">` + e(r[1]) + `</td></tr>`
+		}
+		b += `</table></div>`
+	}
+	b += `<div style="text-align:center;margin-top:22px"><a href="` + e(webURL()+m.Link) + `" style="display:inline-block;background:#1450A8;color:#fff;font-weight:700;padding:12px 30px;border-radius:999px;font-size:15px;text-decoration:none">Mở DAIVI</a></div>`
+	if m.Note != "" {
+		b += `<div style="margin-top:16px;font-size:13px;color:#586A8A;text-align:center">` + e(m.Note) + `</div>`
+	}
+	return mailShell(b + `</div>`)
 }
 
 // Hàm sendResend: gửi thư qua API HTTPS của Resend (dùng được trên Render vì không cần cổng SMTP)

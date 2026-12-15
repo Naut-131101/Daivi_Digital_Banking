@@ -548,7 +548,8 @@ func (sv *Service) SubmitApplication(in SubmitInput, ip string) (map[string]any,
 	if err := sv.repo.SubmitApplicationRepo(a.ID, code, username, strings.TrimSpace(in.Occupation), strings.TrimSpace(in.Purpose), strings.TrimSpace(in.Branch)); err != nil {
 		return nil, err
 	}
-	integrations.SendSMS(a.Phone, fmt.Sprintf("DAIVI: Da nhan ho so mo tai khoan %s. Ket qua se gui qua SMS trong 1 ngay lam viec.", code))
+	integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Da nhan ho so mo tai khoan %s. Ket qua se gui qua SMS trong 1 ngay lam viec.", code),
+		integrations.Mail{Title: "Đã nhận hồ sơ mở tài khoản", Msg: "Kết quả sẽ gửi cho bạn trong 1 ngày làm việc.", Rows: [][2]string{{"Mã hồ sơ", code}}, Link: "/application-lookup"})
 	sv.auditRepo.Audit("KHACH_HANG", "GUEST", "", "APPLICATION_SUBMITTED", a.ID, map[string]string{"code": code}, ip, "")
 	return map[string]any{"code": code, "username": username, "status": models.AppPendingReview, "branch": in.Branch}, nil
 }

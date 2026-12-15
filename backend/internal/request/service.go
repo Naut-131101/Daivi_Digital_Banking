@@ -321,8 +321,10 @@ func (sv *Service) DecideChangeRequest(user *models.CurrentUser, id int64, in sh
 		act = "CHANGE_APPROVE"
 		sv.notificationRepo.Notify(r.UserID, "SECURITY", "Thông tin cá nhân đã được cập nhật", "Yêu cầu "+r.Code+" tại quầy đã được duyệt. Nếu không phải bạn yêu cầu, gọi ngay 1900 xxxx.")
 		if ph, ok := r.Changes["phone"]; ok {
-			integrations.SendSMS(ph.Old, "DAIVI: So dien thoai nhan OTP cua quy khach da doi sang so moi. Neu khong phai quy khach yeu cau, goi 1900 xxxx.")
-			integrations.SendSMS(ph.New, "DAIVI: So nay da duoc dang ky nhan OTP cho tai khoan DAIVI. Vui long dang nhap lai.")
+			integrations.Notify(ph.Old, "DAIVI: So dien thoai nhan OTP cua quy khach da doi sang so moi. Neu khong phai quy khach yeu cau, goi 1900 xxxx.",
+				integrations.Mail{Title: "Đã đổi số điện thoại nhận OTP", Msg: "Số nhận OTP của bạn đã đổi sang số mới.", Note: "Không phải bạn yêu cầu? Gọi 1900 xxxx."})
+			integrations.Notify(ph.New, "DAIVI: So nay da duoc dang ky nhan OTP cho tai khoan DAIVI. Vui long dang nhap lai.",
+				integrations.Mail{Title: "Số điện thoại nhận OTP mới", Msg: "Số này đã được đăng ký nhận OTP cho tài khoản DAIVI.", Note: "Vui lòng đăng nhập lại.", Link: "/login"})
 		}
 	} else {
 		sv.notificationRepo.Notify(r.UserID, "SECURITY", "Yêu cầu cập nhật thông tin chưa được duyệt", "Yêu cầu "+r.Code+": "+note)

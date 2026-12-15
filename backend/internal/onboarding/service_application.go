@@ -135,9 +135,11 @@ func (sv *Service) ReviewApplication(staff *models.CurrentUser, id string, in Re
 	}
 	switch status {
 	case models.AppNeedsInfo:
-		integrations.SendSMS(a.Phone, fmt.Sprintf("DAIVI: Ho so %s can bo sung: %s. Tra cuu ho so tren web/app DAIVI de gui bo sung.", shared.Strv(a.Code), note))
+		integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Ho so %s can bo sung: %s. Tra cuu ho so tren web/app DAIVI de gui bo sung.", shared.Strv(a.Code), note),
+			integrations.Mail{Title: "Hồ sơ cần bổ sung", Rows: [][2]string{{"Mã hồ sơ", shared.Strv(a.Code)}, {"Cần bổ sung", note}}, Note: "Tra cứu hồ sơ để gửi bổ sung.", Link: "/application-lookup"})
 	case models.AppRejected:
-		integrations.SendSMS(a.Phone, fmt.Sprintf("DAIVI: Ho so %s chua duoc chap thuan. Vui long lien he 1900 xxxx hoac den quay giao dich.", shared.Strv(a.Code)))
+		integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Ho so %s chua duoc chap thuan. Vui long lien he 1900 xxxx hoac den quay giao dich.", shared.Strv(a.Code)),
+			integrations.Mail{Title: "Hồ sơ chưa được chấp thuận", Rows: [][2]string{{"Mã hồ sơ", shared.Strv(a.Code)}}, Note: "Liên hệ 1900 xxxx hoặc đến quầy giao dịch."})
 	}
 	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", staff.StaffID, "APPLICATION_REVIEW", a.ID, map[string]string{"decision": in.Decision, "code": shared.Strv(a.Code)}, ip, "")
 	return map[string]any{"status": status}, nil
@@ -194,7 +196,8 @@ func (sv *Service) DecideApplication(staff *models.CurrentUser, id string, in De
 		if err := sv.repo.SetApplicationReview(a.ID, models.AppRejected, notePtr); err != nil {
 			return nil, err
 		}
-		integrations.SendSMS(a.Phone, fmt.Sprintf("DAIVI: Ho so %s chua duoc chap thuan. Vui long lien he 1900 xxxx hoac den quay giao dich.", shared.Strv(a.Code)))
+		integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Ho so %s chua duoc chap thuan. Vui long lien he 1900 xxxx hoac den quay giao dich.", shared.Strv(a.Code)),
+			integrations.Mail{Title: "Hồ sơ chưa được chấp thuận", Rows: [][2]string{{"Mã hồ sơ", shared.Strv(a.Code)}}, Note: "Liên hệ 1900 xxxx hoặc đến quầy giao dịch."})
 		sv.auditRepo.Audit("NGHIEP_VU", "STAFF", staff.StaffID, "APPLICATION_DENY", a.ID, map[string]string{"code": shared.Strv(a.Code)}, ip, "")
 		return map[string]any{"status": models.AppRejected}, nil
 	}
@@ -248,8 +251,10 @@ func (sv *Service) DecideApplication(staff *models.CurrentUser, id string, in De
 	if err := sv.repo.SetApplicationApproved(a.ID, username, devTemp); err != nil {
 		return nil, err
 	}
-	integrations.SendSMS(a.Phone, fmt.Sprintf("DAIVI: Ho so %s da duoc duyet. Ten dang nhap: %s. Mat khau tam: %s (dung 1 lan, het han sau 30 ngay). So TK: %s. Khong chia se cho bat ky ai.",
-		shared.Strv(a.Code), username, tempPassword, accountNo))
+	integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Ho so %s da duoc duyet. Ten dang nhap: %s. Mat khau tam: %s (dung 1 lan, het han sau 30 ngay). So TK: %s. Khong chia se cho bat ky ai.",
+		shared.Strv(a.Code), username, tempPassword, accountNo),
+		integrations.Mail{Title: "Hồ sơ đã được duyệt", Msg: "Tài khoản DAIVI của bạn đã sẵn sàng.", Rows: [][2]string{{"Mã hồ sơ", shared.Strv(a.Code)}, {"Số tài khoản", accountNo}, {"Tên đăng nhập", username}, {"Mật khẩu tạm", tempPassword}},
+			Note: "Mật khẩu tạm dùng 1 lần, hết hạn sau 30 ngày. Không chia sẻ cho bất kỳ ai.", Link: "/login"})
 	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", staff.StaffID, "APPLICATION_APPROVE", a.ID, map[string]string{"code": shared.Strv(a.Code), "cif": cif}, ip, "")
 	r := map[string]any{"status": models.AppApproved, "username": username, "account_no": accountNo, "cif": cif}
 	return r, nil // KSV không được xem mật khẩu tạm, mật khẩu chỉ gửi cho khách qua SMS

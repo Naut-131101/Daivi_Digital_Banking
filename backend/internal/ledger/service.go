@@ -130,58 +130,99 @@ func (sv *Service) LedgerDay(date, gl, q string, page, size int) (map[string]any
 	return r, nil
 }
 
-// Hàm LedgerExport: xuất file CSV (mở bằng Excel được) gồm bảng cân đối phát sinh và toàn bộ bút toán trong ngày
-func (sv *Service) LedgerExport(user *models.CurrentUser, date, gl, ip, ua string) ([]byte, string, error) {
+// Struct LedgerSheet: dữ liệu file đối soát sổ cái trong ngày (dùng cho CSV và cho web làm Excel)
+type LedgerSheet struct {
+	Date    string  `json:"date"`
+	By      string  `json:"by"`
+	At      string  `json:"at"`
+	Balance [][]any `json:"balance"` // tài khoản, tên, số dư đầu, phát sinh nợ, phát sinh có, số dư cuối
+	Debit   int64   `json:"debit"`
+	Credit  int64   `json:"credit"`
+	Checks  [][]any `json:"checks"` // nội dung kiểm tra, khớp / lệch, số tiền
+	Issues  int     `json:"issues"`
+	Lines   [][]any `json:"lines"` // số bút toán, thời gian, tài khoản, số TK khách, nợ, có, diễn giải, nguồn
+}
+
+// Hàm LedgerData: gom bảng cân đối, kết quả kiểm tra và bút toán trong ngày, có ghi nhật ký LEDGER_EXPORT
+func (sv *Service) LedgerData(user *models.CurrentUser, date, gl, ip, ua string) (*LedgerSheet, error) {
 	from, to, date, err := dayRange(date)
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 	rows, err := sv.repo.TrialBalance(from, to)
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 	checks, dr, cr, issues, err := sv.ledgerChecks(from, to, rows)
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 	lines, _, err := sv.repo.LedgerLines(gl, "", from, to, 0, 0)
 	if err != nil {
-		return nil, "", err
+		return nil, err
 	}
 	gls, _ := sv.repo.GLAccounts()
 	name := map[string]string{}
 	for _, g := range gls {
 		name[g.Code] = g.Name
 	}
-	var b bytes.Buffer
-	b.WriteString("\uFEFF") // thêm ký tự BOM để Excel đọc đúng tiếng Việt
-	w := csv.NewWriter(&b)
-	w.Write([]string{"BÁO CÁO ĐỐI SOÁT SỔ CÁI NGÀY " + strings.Join(reverse(strings.Split(date, "-")), "/")})
-	w.Write([]string{"Người xuất", user.Username, "Lúc", time.Now().In(shared.VnZone).Format("15:04 02/01/2006")})
-	w.Write([]string{})
-	w.Write([]string{"Tài khoản", "Tên", "Số dư đầu ngày (Nợ - Có)", "Phát sinh Nợ", "Phát sinh Có", "Số dư cuối ngày (Nợ - Có)"})
+	out := &LedgerSheet{Date: strings.Join(reverse(strings.Split(date, "-")), "/"), By: user.Username,
+		At: time.Now().In(shared.VnZone).Format("15:04 02/01/2006"), Debit: dr, Credit: cr, Issues: issues,
+		Balance: [][]any{}, Checks: [][]any{}, Lines: [][]any{}}
 	for _, r := range rows {
-		w.Write([]string{r.Code, name[r.Code], fmt.Sprint(r.Opening), fmt.Sprint(r.Debit), fmt.Sprint(r.Credit), fmt.Sprint(r.Closing)})
+		out.Balance = append(out.Balance, []any{r.Code, name[r.Code], r.Opening, r.Debit, r.Credit, r.Closing})
 	}
-	w.Write([]string{"Cộng", "", "", fmt.Sprint(dr), fmt.Sprint(cr), ""})
-	w.Write([]string{})
 	label := map[string]string{"DAY_BALANCED": "Tổng Nợ = tổng Có", "ENTRIES_BALANCED": "Từng bút toán cân", "INTERNAL_ZERO": "5191 chuyển nội bộ về 0", "SUBLEDGER": "Số dư TK khách khớp sổ 4211"}
 	for _, c := range checks {
-		w.Write([]string{"Kiểm tra", label[c.Code], map[bool]string{true: "Khớp", false: "Lệch"}[c.OK], fmt.Sprint(c.Amount)})
+		out.Checks = append(out.Checks, []any{label[c.Code], map[bool]string{true: "Khớp", false: "Lệch"}[c.OK], c.Amount})
 	}
-	w.Write([]string{"Số lỗi", fmt.Sprint(issues)})
-	w.Write([]string{})
-	w.Write([]string{"Số bút toán", "Thời gian", "Tài khoản", "Số TK khách", "Nợ", "Có", "Diễn giải", "Nguồn"})
 	for _, l := range lines {
 		acc := ""
 		if l.AccountNo != nil {
 			acc = *l.AccountNo
 		}
-		w.Write([]string{l.EntryNo, l.PostedAt.In(shared.VnZone).Format("15:04:05 02/01/2006"), l.GL, acc, fmt.Sprint(l.Debit), fmt.Sprint(l.Credit), l.Description, l.Source})
+		out.Lines = append(out.Lines, []any{l.EntryNo, l.PostedAt.In(shared.VnZone).Format("15:04:05 02/01/2006"), l.GL, acc, l.Debit, l.Credit, l.Description, l.Source})
+	}
+	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", user.StaffID, "LEDGER_EXPORT", date, map[string]any{"gl": gl, "entries": len(lines)}, ip, ua)
+	return out, nil
+}
+
+// Hàm LedgerExport: xuất file CSV gồm bảng cân đối phát sinh và toàn bộ bút toán trong ngày
+func (sv *Service) LedgerExport(user *models.CurrentUser, date, gl, ip, ua string) ([]byte, string, error) {
+	d, err := sv.LedgerData(user, date, gl, ip, ua)
+	if err != nil {
+		return nil, "", err
+	}
+	row := func(v []any) []string {
+		out := make([]string, len(v))
+		for i, x := range v {
+			out[i] = fmt.Sprint(x)
+		}
+		return out
+	}
+	var b bytes.Buffer
+	b.WriteString("\uFEFF") // thêm ký tự BOM để Excel đọc đúng tiếng Việt
+	w := csv.NewWriter(&b)
+	w.Write([]string{"BÁO CÁO ĐỐI SOÁT SỔ CÁI NGÀY " + d.Date})
+	w.Write([]string{"Người xuất", d.By, "Lúc", d.At})
+	w.Write([]string{})
+	w.Write([]string{"Tài khoản", "Tên", "Số dư đầu ngày (Nợ - Có)", "Phát sinh Nợ", "Phát sinh Có", "Số dư cuối ngày (Nợ - Có)"})
+	for _, r := range d.Balance {
+		w.Write(row(r))
+	}
+	w.Write([]string{"Cộng", "", "", fmt.Sprint(d.Debit), fmt.Sprint(d.Credit), ""})
+	w.Write([]string{})
+	for _, c := range d.Checks {
+		w.Write(append([]string{"Kiểm tra"}, row(c)...))
+	}
+	w.Write([]string{"Số lỗi", fmt.Sprint(d.Issues)})
+	w.Write([]string{})
+	w.Write([]string{"Số bút toán", "Thời gian", "Tài khoản", "Số TK khách", "Nợ", "Có", "Diễn giải", "Nguồn"})
+	for _, l := range d.Lines {
+		w.Write(row(l))
 	}
 	w.Flush()
-	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", user.StaffID, "LEDGER_EXPORT", date, map[string]any{"gl": gl, "entries": len(lines)}, ip, ua)
-	return b.Bytes(), "doi-soat-so-cai-" + date + ".csv", nil
+	return b.Bytes(), "doi-soat-so-cai-" + strings.Join(reverse(strings.Split(d.Date, "/")), "-") + ".csv", nil
 }
 
 // Hàm reverse: đảo ngược thứ tự mảng chuỗi

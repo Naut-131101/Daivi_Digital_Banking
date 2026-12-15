@@ -55,8 +55,17 @@ func (hd *Handler) HandleAuditLogs(c *gin.Context) {
 	shared.Reply(c, r, err)
 }
 
-// Hàm AuditExport: AD-10 xuất CSV theo bộ lọc. Đường dẫn: GET /api/v1/admin/audit-logs/export?group=&q=&from=&to=
+// Hàm AuditExport: AD-10 xuất nhật ký theo bộ lọc (CSV, hoặc format=json cho web làm Excel). Đường dẫn: GET /api/v1/admin/audit-logs/export?group=&q=&from=&to=
 func (hd *Handler) AuditExport(c *gin.Context) {
+	// format=json: web nhận dữ liệu dạng bảng để tự làm file Excel
+	if c.Query("format") == "json" {
+		head, rows, err := hd.svc.AuditRows(c.Query("group"), c.Query("q"), c.Query("from"), c.Query("to"))
+		if err == nil {
+			hd.StaffAudit(c, "AUDIT_EXPORT", "", map[string]any{"group": c.Query("group"), "q": c.Query("q"), "from": c.Query("from"), "to": c.Query("to"), "rows": len(rows)})
+		}
+		shared.Reply(c, map[string]any{"cols": head, "rows": rows}, err)
+		return
+	}
 	b, n, err := hd.svc.AuditCSV(c.Query("group"), c.Query("q"), c.Query("from"), c.Query("to"))
 	if err != nil {
 		utils.Fail(c, err)

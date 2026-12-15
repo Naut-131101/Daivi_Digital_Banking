@@ -647,7 +647,9 @@ func (sv *Service) ConfirmTransfer(cur *models.CurrentCustomer, id string, in Co
 			sv.notificationRepo.Notify(cur.UserID, "SECURITY", "Giao dịch đang tạm giữ",
 				fmt.Sprintf("Lệnh %s chuyển %s ₫ tới %s có dấu hiệu bất thường nên được tạm giữ để kiểm tra. Có phải bạn thực hiện? Nếu không phải, bấm Không phải tôi để khóa tài khoản.", t.Ref, shared.MoneyText(t.Amount), t.ToName))
 			if c, err := sv.customerRepo.FindCustomerByID(cur.UserID); err == nil {
-				integrations.SendSMS(c.Phone, fmt.Sprintf("DAIVI: Lenh chuyen %s VND toi %s dang tam giu de kiem tra. Neu khong phai quy khach, chon Khong phai toi tren ung dung hoac goi 1900 xxxx.", shared.MoneyText(t.Amount), t.ToName))
+				integrations.Notify(c.Phone, fmt.Sprintf("DAIVI: Lenh chuyen %s VND toi %s dang tam giu de kiem tra. Neu khong phai quy khach, chon Khong phai toi tren ung dung hoac goi 1900 xxxx.", shared.MoneyText(t.Amount), t.ToName),
+					integrations.Mail{Title: "Giao dịch đang tạm giữ", Msg: "Lệnh chuyển tiền có dấu hiệu bất thường nên được tạm giữ để kiểm tra.", Rows: [][2]string{{"Số tiền", shared.MoneyText(t.Amount) + " ₫"}, {"Người nhận", t.ToName}, {"Mã giao dịch", t.Ref}},
+						Note: "Không phải bạn? Chọn Không phải tôi trên ứng dụng hoặc gọi 1900 xxxx."})
 			}
 			sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", cur.UserID, "RISK_HOLD", t.Ref, map[string]any{"amount": t.Amount}, ci.IP, ci.UA)
 		}

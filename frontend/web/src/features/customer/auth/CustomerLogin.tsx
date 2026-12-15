@@ -374,7 +374,14 @@ export default function CustomerLogin() {
             </a>
           </div>
           <Check checked={agree} onChange={setAgree}>
-            {L.agree} <a href="#">{L.terms}</a>
+            {L.agree}{" "}
+            <a
+              href="/legal/dieu-khoan-su-dung.pdf"
+              target="_blank"
+              rel="noopener"
+            >
+              {L.terms}
+            </a>
           </Check>
           {/* Chưa tích đồng ý điều khoản thì nút Đăng nhập mờ, chưa bấm được */}
           <button

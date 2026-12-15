@@ -1067,7 +1067,8 @@ html.pin .lp .tx > div {
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   padding: 22px 0;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
+  text-align: center;
   gap: 12px;
   flex-wrap: wrap;
   font-size: 13px;

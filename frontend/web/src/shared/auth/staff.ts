@@ -64,38 +64,3 @@ export async function staffCall<T>(
     throw e;
   }
 }
-
-/** Hàm staffDownload: tải một file (ví dụ CSV nhật ký, AD-10) bằng token nhân viên rồi lưu về máy.
- *  Token hết hạn thì gọi staffCall một API nhẹ để làm mới rồi tải lại. */
-export async function staffDownload(path: string, filename: string) {
-  const get = async () => {
-    const s = getStaff();
-    if (!s) throw new ApiError(401, "UNAUTHENTICATED", "Chưa đăng nhập");
-    return fetch(path, {
-      headers: { Authorization: "Bearer " + s.access },
-      cache: "no-store",
-    });
-  };
-  let res = await get();
-  if (res.status === 401) {
-    await staffCall("/api/v1/auth/me");
-    res = await get();
-  }
-  if (!res.ok) {
-    const d = await res.json().catch(() => null);
-    throw new ApiError(
-      res.status,
-      d?.error?.code ?? "NETWORK_ERROR",
-      d?.error?.message ?? "Không tải được file",
-      d?.error?.details,
-    );
-  }
-  const url = URL.createObjectURL(await res.blob());
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}

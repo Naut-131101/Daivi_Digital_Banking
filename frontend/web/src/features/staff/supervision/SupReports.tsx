@@ -1,5 +1,6 @@
 "use client";
 // KS-11: báo cáo tổng hợp hồ sơ mở tài khoản theo ngày. Chọn khoảng ngày, xem chỉ số, biểu đồ cột, bảng chi tiết, xuất CSV.
+import { downloadExcel } from "@/shared/lib/excel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
@@ -106,35 +107,33 @@ function Body() {
       Math.max(d.submitted, d.approved, d.rejected, d.needs_info),
     ),
   );
-  // Hàm csv: tải báo cáo dạng CSV
-  const csv = () => {
-    const head = O.cols.join(",");
-    const lines = days.map((d) =>
-      [
-        dmy(d.day),
-        d.submitted,
-        d.approved,
-        d.rejected,
-        d.needs_info,
-        d.ekyc,
-        d.vneid,
-        d.loans,
-        d.cards,
-        d.savings,
-        d.tickets,
-        d.tickets_overdue,
-        d.holds,
-      ].join(","),
-    );
-    const blob = new Blob(["﻿" + [head, ...lines].join("\r\n")], {
-      type: "text/csv;charset=utf-8",
-    }); // ﻿: Excel đọc đúng tiếng Việt
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `DAIVI_bao-cao_${from}_${to}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+  // Hàm xlsx: tải báo cáo dạng Excel (bảng theo ngày và dòng tổng)
+  const xlsx = () => {
+    const keys: (keyof Day)[] = [
+      "submitted",
+      "approved",
+      "rejected",
+      "needs_info",
+      "ekyc",
+      "vneid",
+      "loans",
+      "cards",
+      "savings",
+      "tickets",
+      "tickets_overdue",
+      "holds",
+    ];
+    void downloadExcel(`DAIVI_bao-cao_${from}_${to}`, O.xlsxTitle, [
+      { kind: "info", rows: [[O.period, `${dmy(from)} - ${dmy(to)}`]] },
+      {
+        kind: "table",
+        cols: O.cols.map((h, i) => ({ h, w: i === 0 ? 16 : 13 })),
+        rows: days.map((d) => [dmy(d.day), ...keys.map((k) => Number(d[k]))]),
+        total: [O.total, ...keys.map((k) => tot(k))],
+      },
+    ]);
   };
+
   const ek = tot("ekyc"),
     vn = tot("vneid");
   const busy = useMemo(
@@ -198,9 +197,9 @@ function Body() {
           />
         </label>
         <span className="sp" />
-        <button className="b s o" onClick={csv} disabled={!r}>
+        <button className="b s o" onClick={xlsx} disabled={!r}>
           <Icon n="bill" s={16} />
-          {O.csv}
+          {O.xlsx}
         </button>
       </div>
       {!r ? (
