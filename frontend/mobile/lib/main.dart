@@ -14,6 +14,7 @@ import 'core/l10n/l10n.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/common.dart';
 import 'features/ai_assistant/ai_assistant.dart';
+import 'features/splash/splash_screen.dart';
 
 final navKey = GlobalKey<NavigatorState>();
 
@@ -87,12 +88,14 @@ class _DaiviAppState extends State<DaiviApp> with WidgetsBindingObserver {
         title: 'DAIVI',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: const WelcomeScreen(),
+        home: const SplashScreen(
+            next: WelcomeScreen()), // màn logo khi mở app rồi mới tới màn chào
         builder: (context, child) => Stack(children: [
           child!,
           AiOverlay(
               navKey: navKey), // robot DAIVI AI trên mọi màn, kéo thả được
           if (auth.warning) const _IdleDialog(),
+          if (auth.replaced) const _ReplacedDialog(),
         ]),
       ),
     );
@@ -148,4 +151,55 @@ class _IdleDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Widget _ReplacedDialog: tài khoản vừa đăng nhập trên điện thoại khác → popup giữa màn hình,
+/// 3 giây sau tự về màn đăng nhập (bấm "Đăng nhập lại" thì về ngay)
+class _ReplacedDialog extends StatefulWidget {
+  const _ReplacedDialog();
+  @override
+  State<_ReplacedDialog> createState() => _ReplacedDialogState();
+}
+
+// State của _ReplacedDialog: hẹn giờ 3 giây
+class _ReplacedDialogState extends State<_ReplacedDialog> {
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(seconds: 3), _go);
+  }
+
+  // Hàm _go: kết thúc phiên trên máy (main._onAuth sẽ đưa về màn đăng nhập)
+  void _go() {
+    if (mounted) context.read<Auth>().endReplaced();
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.black54,
+        child: Center(
+          child: Container(
+            margin: const EdgeInsets.all(28),
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+                color: Colors.white, borderRadius: BorderRadius.circular(20)),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const CircleAvatar(
+                  backgroundColor: C.pale,
+                  child: Icon(Icons.lock_outline, color: C.primary)),
+              const SizedBox(height: 12),
+              Text(tr(context, 'bye.title'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              Text(tr(context, 'bye.text'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: C.muted)),
+              const SizedBox(height: 16),
+              Btn(tr(context, 'bye.go'), onTap: _go),
+            ]),
+          ),
+        ),
+      );
 }

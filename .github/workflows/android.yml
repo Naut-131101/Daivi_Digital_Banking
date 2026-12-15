@@ -1,0 +1,45 @@
+# Build app Android (APK) trên GitHub: mỗi lần push có sửa thư mục frontend/mobile (hoặc bấm chạy tay trong tab Actions).
+# Xong thì vào tab Actions → bấm lần chạy "App Android - build APK" → kéo xuống mục Artifacts → tải "DAIVI-android-apk".
+# Giải nén ra file app-release.apk, chép sang điện thoại Android rồi mở để cài (cho phép "Cài ứng dụng không rõ nguồn gốc").
+# Bản build này gọi backend thật https://api.daivi.io.vn và web https://daivi.io.vn (không sửa file .env trong repo).
+name: App Android - build APK
+
+on:
+  push:
+    paths:
+      - "frontend/mobile/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Ghi file .env cho bản cài lên điện thoại thật
+        run: printf 'API_URL=https://api.daivi.io.vn\nWEB_URL=https://daivi.io.vn\nDEV_TOOLS=false\nCHIP_SIM=true\n' > .env
+      - name: Lấy thư viện
+        run: flutter pub get
+      - name: Kiểm tra lỗi code (flutter analyze)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build APK
+        run: flutter build apk --release
+      - name: Đổi tên file APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/DAIVI-${{ github.run_number }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DAIVI-android-apk
+          path: frontend/mobile/build/app/outputs/flutter-apk/DAIVI-${{ github.run_number }}.apk
+          retention-days: 30

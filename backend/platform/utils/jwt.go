@@ -66,3 +66,15 @@ func CreateCustomerToken(secret, userID, sessionID, scope string, tokenVersion i
 	signed, err := token.SignedString([]byte(secret))
 	return signed, expiresAt, err
 }
+
+// Hàm ParseTokenAnyTime: kiểm tra chữ ký rồi đọc token, không xét hạn dùng (chỉ để hỏi phiên còn hay đã bị thay)
+func ParseTokenAnyTime(secret, tokenString string) (*TokenClaims, error) {
+	claims := &TokenClaims{}
+	_, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (any, error) {
+		return []byte(secret), nil
+	}, jwt.WithValidMethods([]string{"HS256"}), jwt.WithoutClaimsValidation())
+	if err != nil {
+		return nil, err
+	}
+	return claims, nil
+}

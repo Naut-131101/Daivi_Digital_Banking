@@ -2,9 +2,11 @@ package auth
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/daivi/daivi-backend/internal/audit"
 	"github.com/daivi/daivi-backend/internal/shared"
+	"github.com/daivi/daivi-backend/platform/config"
 	"github.com/daivi/daivi-backend/platform/utils"
 	"github.com/gin-gonic/gin"
 )
@@ -239,6 +241,16 @@ func (hd *Handler) HandleCustomerRefresh(c *gin.Context) {
 		shared.SetWebRefresh(c, r, web)
 	}
 	shared.Reply(c, r, err)
+}
+
+// Hàm SessionStatus: hỏi phiên còn sống không, không gia hạn phiên. Đường dẫn: GET /api/v1/session/status (khách và nhân viên dùng chung)
+func (hd *Handler) HandleSessionStatus(c *gin.Context) {
+	claims, err := utils.ParseTokenAnyTime(config.Cfg.JWTSecret, strings.TrimPrefix(c.GetHeader("Authorization"), "Bearer "))
+	if err != nil {
+		utils.Fail(c, utils.ErrTokenInvalid)
+		return
+	}
+	shared.Reply(c, gin.H{"alive": true}, hd.svc.PeekSession(claims))
 }
 
 // Hàm CustomerLogout: khách đăng xuất. Đường dẫn: POST /api/v1/customer/auth/logout

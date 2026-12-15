@@ -6,7 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/session/auth.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/widgets/common.dart';
-import '../home/home_screen.dart';
+import '../shell/main_shell.dart';
 
 // Màn PinSetupScreen: tạo PIN lần đầu
 class PinSetupScreen extends StatefulWidget {
@@ -44,7 +44,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
       auth.customer?['has_pin'] = true;
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const HomeScreen()), (_) => false);
+          MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
     } catch (e) {
       if (mounted) setState(() => _err = errText(context, e));
     } finally {

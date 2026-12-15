@@ -23,6 +23,11 @@ dependencies:
   local_auth: ^2.3.0             # vân tay / Face ID (U-11)
   cryptography: ^2.7.0           # khóa Ed25519 ký thử thách đăng nhập sinh trắc học
   flutter_svg: ^2.0.10           # ảnh mã xác thực (captcha) dạng SVG
+  qr_flutter: ^4.1.0             # vẽ mã QR nhận tiền (QR của tôi)
+  path_provider: ^2.1.5          # thư mục tạm để ghi file biên lai, sao kê trước khi chia sẻ
+  share_plus: ">=11.0.0 <13.0.0" # mở hộp chia sẻ / lưu file của điện thoại
+  pdf: ^3.11.3                   # tạo file PDF sao kê
+  archive: ">=3.6.1 <5.0.0"      # nén file Excel (.xlsx là file zip)
 
 dev_dependencies:
   flutter_lints: ^4.0.0
@@ -32,3 +37,4 @@ flutter:
   assets:
     - .env
     - assets/images/
+    - assets/fonts/

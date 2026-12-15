@@ -79,14 +79,14 @@ export default function CustomerLogin() {
         ? L.outLocked
         : out === "expired"
           ? L.outExpired
-          : out === "replaced"
-            ? L.outReplaced
-            : "";
+          : "";
   const activated = !!q.get("activated");
   useEffect(() => {
     if (activated) toast.ok(TT.activatedOk);
     else if (out === "user") toast.info(TT.logoutOk);
-  }, [activated, out, TT]);
+    // đăng nhập ở thiết bị khác: đã báo bằng popup, ở đây chỉ hiện thông báo nổi góc phải
+    else if (out === "replaced") toast.warn(L.outReplaced);
+  }, [activated, out, TT, L]);
 
   // Hàm finish: đăng nhập xong thì lưu phiên rồi chuyển trang (lần đầu thì sang trang kích hoạt)
   const finish = (r: LoginResult) => {

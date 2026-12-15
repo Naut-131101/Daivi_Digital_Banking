@@ -107,6 +107,7 @@ func (rt *Router) Setup(r *gin.Engine) {
 	api.POST("/customer/auth/login/approval", rt.authHandler.CustomerLoginApproval)              // U-05 web chờ cho phép trên app
 	api.POST("/customer/auth/login/approval/dev-allow", rt.authHandler.CustomerLoginApprovalDev) // chỉ dev
 	api.POST("/customer/auth/refresh", rt.authHandler.HandleCustomerRefresh)
+	api.GET("/session/status", rt.authHandler.HandleSessionStatus) // hỏi phiên còn sống (không gia hạn phiên)
 	// U-08 quên mật khẩu, U-11 đăng nhập bằng sinh trắc học (app)
 	api.POST("/customer/auth/forgot/start", rt.authHandler.ForgotStart)
 	api.POST("/customer/auth/forgot/resend-otp", rt.authHandler.ForgotResend)

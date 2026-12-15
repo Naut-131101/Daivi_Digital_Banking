@@ -56,7 +56,6 @@ export default function StaffLogin() {
   const SI = useS().idle;
   const TT = useTT();
   const [outWhy, setOutWhy] = useState("");
-  const [outMsg, setOutMsg] = useState("");
   useEffect(() => {
     // Trình duyệt này đã đăng nhập (ở tab khác) thì vào thẳng cổng nhân viên, không cho đăng nhập chồng
     const s = getStaff();
@@ -66,13 +65,18 @@ export default function StaffLogin() {
     }
     setOutWhy(new URLSearchParams(location.search).get("out") ?? "");
     // lý do Admin nhập khi buộc đăng xuất (AD-11) hoặc báo đổi quyền (AD-08), đọc xong thì xóa
+    let msg = "";
     try {
-      setOutMsg(sessionStorage.getItem("daivi-out-msg") ?? "");
+      msg = sessionStorage.getItem("daivi-out-msg") ?? "";
       sessionStorage.removeItem("daivi-out-msg");
     } catch {
       /* không có thì thôi */
     }
-  }, [router]);
+    // Đăng nhập nơi khác / bị buộc đăng xuất: đã báo bằng popup, ở đây chỉ hiện thông báo nổi góc phải
+    const why = new URLSearchParams(location.search).get("out");
+    if (why === "replaced") toast.warn(SI.replaced);
+    else if (why === "kicked" || why === "role") toast.warn(msg || SI.kicked);
+  }, [router, SI]);
 
   // Hàm done: đăng nhập xong thì lưu phiên và vào trang chủ
   const done = (r: LoginRes) => {
@@ -238,17 +242,7 @@ export default function StaffLogin() {
             <>
               <CardHead title={S.login} />
               <form onSubmit={login}>
-                {outWhy && (
-                  <Alert kind="i">
-                    {(outWhy === "kicked" || outWhy === "role") && outMsg
-                      ? outMsg
-                      : outWhy === "replaced"
-                        ? SI.replaced
-                        : outWhy === "kicked"
-                          ? SI.kicked
-                          : SI.out}
-                  </Alert>
-                )}
+                {outWhy === "idle" && <Alert kind="i">{SI.out}</Alert>}
                 <Field
                   label={t.ui.f.username}
                   icon="user"

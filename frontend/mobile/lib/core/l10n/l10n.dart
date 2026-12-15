@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n_more.dart';
+
 // Lớp L10n: giữ ngôn ngữ đang chọn
 class L10n extends ChangeNotifier {
   String lang = 'vi';
@@ -23,7 +25,12 @@ class L10n extends ChangeNotifier {
   }
 
   // Hàm t: lấy chữ theo khóa (không có bản tiếng Anh thì dùng tiếng Việt)
-  String t(String key) => (_s[lang] ?? _s['vi']!)[key] ?? _s['vi']![key] ?? key;
+  String t(String key) =>
+      (_s[lang] ?? _s['vi']!)[key] ??
+      more[lang]?[key] ??
+      _s['vi']![key] ??
+      more['vi']![key] ??
+      key;
 }
 
 // Hàm tr: lấy chữ và vẽ lại khi đổi ngôn ngữ (dùng trong build)

@@ -13,6 +13,11 @@ String errText(BuildContext context, Object e) {
   final l = context.read<L10n>();
   if (e is ApiException) {
     if (e.code == 'NETWORK_ERROR') return l.t('err.network');
+    // lỗi ô nhập: hiện câu của ô đầu tiên cho rõ (ví dụ "Tiêu đề từ 5 đến 120 ký tự")
+    if (l.lang == 'vi' &&
+        e.details.isNotEmpty &&
+        e.details.values.first is String)
+      return e.details.values.first as String;
     if (l.lang == 'vi' && e.message.isNotEmpty) return e.message;
     return e.message.isNotEmpty && l.lang == 'vi'
         ? e.message

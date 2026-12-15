@@ -391,8 +391,10 @@ const vi = {
     logout: "Đăng xuất",
     cont: "Tiếp tục làm việc",
     out: "Bạn đã được đăng xuất vì không thao tác quá lâu.",
-    replaced: "Tài khoản vừa đăng nhập ở nơi khác nên phiên này đã kết thúc.",
+    replaced: "Tài khoản của bạn vừa đăng nhập ở thiết bị khác.",
     kicked: "Admin đã buộc đăng xuất phiên của bạn.",
+    byeTitle: "Phiên đăng nhập đã kết thúc",
+    byeGo: "Đăng nhập lại",
   },
 };
 
@@ -772,8 +774,10 @@ const en: typeof vi = {
     logout: "Sign out",
     cont: "Keep working",
     out: "You were signed out after a period of inactivity.",
-    replaced: "This account signed in elsewhere, so this session ended.",
+    replaced: "Your account just signed in on another device.",
     kicked: "An admin signed you out.",
+    byeTitle: "Your session has ended",
+    byeGo: "Sign in again",
   },
 };
 

@@ -16,7 +16,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/camera_capture.dart';
 import '../../core/widgets/common.dart';
-import '../home/home_screen.dart';
+import '../shell/main_shell.dart';
 import '../auth/login_screen.dart';
 import '../auth/otp_screen.dart';
 
@@ -333,7 +333,7 @@ class _QrPayScreenState extends State<QrPayScreen> {
         const SizedBox(height: 16),
         Btn(tr(context, 'qp.home'),
             onTap: () => Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const HomeScreen()),
+                MaterialPageRoute(builder: (_) => const MainShell()),
                 (_) => false)),
       ]);
     }

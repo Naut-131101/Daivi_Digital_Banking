@@ -33,7 +33,11 @@ class Auth extends ChangeNotifier {
   bool mustActivate = false;
   bool firstTxFace = false;
   bool warning = false; // đang hiện hộp "Phiên sắp hết hạn"
-  String? outReason; // idle | user | activated: để màn đăng nhập hiện thông báo
+  String?
+      outReason; // idle | user | activated | replaced: để màn đăng nhập hiện thông báo
+  bool replaced =
+      false; // tài khoản vừa đăng nhập trên điện thoại khác: đang hiện popup trước khi về màn đăng nhập
+  Timer? _sess; // hẹn giờ hỏi máy chủ phiên còn sống không
   DateTime _lastActive = DateTime.now();
   Timer? _timer;
   DateTime _lastPing = DateTime.now();
@@ -99,7 +103,11 @@ class Auth extends ChangeNotifier {
       final rt = r['refresh_token'] as String?;
       if (rt != null) await _store.write(key: 'refresh_token', value: rt);
       outReason = null;
-      if (!mustActivate) _startIdle();
+      replaced = false;
+      if (!mustActivate) {
+        _startIdle();
+        _startSession();
+      }
       notifyListeners();
     }
     return step;
@@ -124,6 +132,7 @@ class Auth extends ChangeNotifier {
         await _refresh();
         return Api.call(path, method: method, body: body, token: _access);
       }
+      if (e.code == 'SESSION_REPLACED') _replaced();
       if ([
         'SESSION_IDLE_TIMEOUT',
         'SESSION_REVOKED',
@@ -147,8 +156,12 @@ class Auth extends ChangeNotifier {
       _access = r['access_token'] as String?;
       await _store.write(
           key: 'refresh_token', value: r['refresh_token'] as String);
-    } on ApiException {
-      await _clear('user');
+    } on ApiException catch (e) {
+      if (e.code == 'SESSION_REPLACED') {
+        _replaced();
+      } else {
+        await _clear('user');
+      }
       rethrow;
     }
   }
@@ -165,6 +178,8 @@ class Auth extends ChangeNotifier {
   // Hàm _clear: xóa phiên trên máy và báo cho giao diện
   Future<void> _clear(String reason) async {
     _timer?.cancel();
+    _sess?.cancel();
+    replaced = false;
     _access = null;
     customer = null;
     warning = false;
@@ -198,9 +213,47 @@ class Auth extends ChangeNotifier {
 
   /// Hàm resumed: app quay lại từ nền, quá 5 phút thì đăng xuất
   void resumed() {
-    if (loggedIn && DateTime.now().difference(_lastActive) >= idleLimit)
+    if (loggedIn && DateTime.now().difference(_lastActive) >= idleLimit) {
       logout(reason: 'IDLE');
+    } else {
+      _checkSession();
+    }
   }
+
+  // ---------- Phiên bị thay (đăng nhập trên điện thoại khác) ----------
+
+  // Hàm _startSession: cứ 5 giây hỏi máy chủ phiên còn sống không (không tính là thao tác, không gia hạn phiên)
+  void _startSession() {
+    _sess?.cancel();
+    _sess = Timer.periodic(const Duration(seconds: 5), (_) => _checkSession());
+  }
+
+  // Hàm _checkSession: hỏi GET /session/status; phiên bị thay thì hiện popup, bị thu hồi / khóa thì về màn đăng nhập
+  Future<void> _checkSession() async {
+    if (_access == null || replaced) return;
+    try {
+      await Api.call('/session/status', method: 'GET', token: _access);
+    } on ApiException catch (e) {
+      if (e.code == 'SESSION_REPLACED') {
+        _replaced();
+      } else if (e.code == 'SESSION_REVOKED' || e.code == 'ACCOUNT_LOCKED') {
+        await _clear('user');
+      }
+    }
+  }
+
+  // Hàm _replaced: dừng theo dõi và bật popup "Phiên đăng nhập đã kết thúc"
+  void _replaced() {
+    if (replaced) return;
+    replaced = true;
+    warning = false;
+    _timer?.cancel();
+    _sess?.cancel();
+    notifyListeners();
+  }
+
+  /// Hàm endReplaced: popup hết 3 giây hoặc khách bấm "Đăng nhập lại" thì xóa phiên và về màn đăng nhập
+  Future<void> endReplaced() => _clear('replaced');
 
   // Hàm _startIdle: mỗi giây kiểm tra thời gian không thao tác
   void _startIdle() {

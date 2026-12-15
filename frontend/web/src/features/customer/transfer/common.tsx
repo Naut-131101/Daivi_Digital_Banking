@@ -115,7 +115,9 @@ export function rememberBanks(list: Bank[]) {
 // Component BankMark: logo ngân hàng (không có ảnh thì hiện chữ viết tắt)
 export function BankMark({ code, s = 36 }: { code: string; s?: number }) {
   const [bad, setBad] = useState(false);
-  const src = LOGO[code];
+  // DAIVI chưa có logo trong danh sách thì dùng logo chữ D của web
+  const src =
+    LOGO[code] ?? (code === "DAIVI" ? "/images/logo-d.png" : undefined);
   if (src && !bad)
     return (
       <i className="tf-bm img" style={{ width: s, height: s }}>

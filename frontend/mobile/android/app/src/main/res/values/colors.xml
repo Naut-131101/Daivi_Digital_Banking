@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Màu nền màn khởi động (trùng màu nền màn logo trong Flutter để không bị nháy) -->
+    <color name="daivi_splash">#0F3D8A</color>
+    <!-- Nền trắng của icon app -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>

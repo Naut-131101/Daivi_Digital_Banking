@@ -26,6 +26,8 @@ workflows:
       - name: Ghi file .env cho bản phát cho người thử
         script: |
           printf 'API_URL=%s\nWEB_URL=%s\nDEV_TOOLS=false\nCHIP_SIM=true\n' "$API_URL" "$WEB_URL" > .env
+      - name: Tạo thư mục ios và thêm quyền camera / NFC / Face ID, icon, màn khởi động
+        script: bash tool/ios_setup.sh
       - name: Lấy thư viện Flutter
         script: flutter pub get
       - name: Cài thư viện iOS (CocoaPods)

@@ -9,7 +9,9 @@ class ApiException implements Exception {
   final int status;
   final String code;
   final String message;
-  ApiException(this.status, this.code, this.message);
+  final Map<String, dynamic>
+      details; // lỗi từng ô nhập (VALIDATION_ERROR), ví dụ {"subject": "Tiêu đề từ 5 đến 120 ký tự"}
+  ApiException(this.status, this.code, this.message, [this.details = const {}]);
   @override
   String toString() => message;
 }
@@ -70,10 +72,12 @@ class Api {
     } catch (_) {}
     if (res.statusCode >= 400 || json == null || json['data'] == null) {
       final e = (json?['error'] as Map<String, dynamic>?) ?? {};
+      final det = e['details'];
       throw ApiException(
           res.statusCode,
           (e['code'] ?? 'INTERNAL_ERROR').toString(),
-          (e['message'] ?? '').toString());
+          (e['message'] ?? '').toString(),
+          det is Map<String, dynamic> ? det : const {});
     }
     final d = json['data'];
     return d is Map<String, dynamic> ? d : {'value': d};

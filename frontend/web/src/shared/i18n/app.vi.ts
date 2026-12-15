@@ -90,8 +90,10 @@ const appVi = {
       "Tài khoản đã được khóa khẩn cấp. Mang CCCD gốc đến quầy giao dịch DAIVI để mở lại.",
     outUser: "Bạn đã đăng xuất an toàn.",
     outExpired: "Phiên đăng nhập đã kết thúc, vui lòng đăng nhập lại.",
-    outReplaced:
-      "Tài khoản của bạn vừa đăng nhập ở thiết bị hoặc trình duyệt khác nên phiên này đã kết thúc. Nếu không phải bạn, hãy đổi mật khẩu ngay.",
+    outReplaced: "Tài khoản vừa đăng nhập ở thiết bị khác.",
+    byeTitle: "Phiên đăng nhập đã kết thúc",
+    byeText: "Tài khoản của bạn vừa đăng nhập ở thiết bị khác.",
+    byeGo: "Đăng nhập lại",
     activated: "Kích hoạt thành công. Vui lòng đăng nhập bằng mật khẩu mới.",
   },
   open: {

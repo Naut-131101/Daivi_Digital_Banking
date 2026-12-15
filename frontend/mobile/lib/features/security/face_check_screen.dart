@@ -13,7 +13,9 @@ import '../../core/widgets/common.dart';
 // Màn FaceCheckScreen: xác thực khuôn mặt cho giao dịch trên web
 class FaceCheckScreen extends StatefulWidget {
   final String token;
-  const FaceCheckScreen({super.key, required this.token});
+  final bool
+      inApp; // true: giao dịch làm ngay trên app (quét xong thì quay lại màn trước)
+  const FaceCheckScreen({super.key, required this.token, this.inApp = false});
   @override
   State<FaceCheckScreen> createState() => _FaceCheckScreenState();
 }
@@ -56,7 +58,12 @@ class _FaceCheckScreenState extends State<FaceCheckScreen> {
     try {
       await Api.call('/face-check/submit',
           body: {'token': widget.token, 'face_image': img});
-      if (mounted) setState(() => _done = true);
+      if (!mounted) return;
+      if (widget.inApp) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+      setState(() => _done = true);
     } catch (e) {
       if (mounted) setState(() => _err = errText(context, e));
     }
@@ -90,7 +97,7 @@ class _FaceCheckScreenState extends State<FaceCheckScreen> {
     }
     return StepPage(
         title: tr(context, 'fc.title'),
-        sub: tr(context, 'fc.sub'),
+        sub: tr(context, widget.inApp ? 'fc.subApp' : 'fc.sub'),
         children: [
           Note(_err),
           if (tx == null && _err.isEmpty)

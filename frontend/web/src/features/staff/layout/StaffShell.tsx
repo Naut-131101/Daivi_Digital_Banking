@@ -11,7 +11,8 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ApiError } from "@/shared/api/client";
+import { api, ApiError } from "@/shared/api/client";
+import { SessionEnded } from "@/shared/ui/SessionEnded";
 import {
   getStaff,
   setStaff,
@@ -132,9 +133,32 @@ export default function StaffShell({
     },
     [router],
   );
+  // bye: phiên bị thay (đăng nhập nơi khác) hoặc bị Admin buộc đăng xuất, đang hiện popup trước khi về trang đăng nhập
+  const [bye, setBye] = useState<{ why: string; text: string } | null>(null);
+  const byeOn = useRef(false);
   const fail = useCallback(
     (e: unknown) => {
       if (e instanceof ApiError && e.status === 401) {
+        if (byeOn.current) return "";
+        // Đăng nhập nơi khác / Admin buộc đăng xuất / đổi quyền: hiện popup giữa màn hình, 3 giây sau tự về trang đăng nhập
+        if (
+          e.code === "SESSION_REPLACED" ||
+          e.code === "SESSION_KICKED" ||
+          e.code === "SESSION_ROLE_CHANGED"
+        ) {
+          byeOn.current = true;
+          const why =
+            e.code === "SESSION_REPLACED"
+              ? "replaced"
+              : e.code === "SESSION_KICKED"
+                ? "kicked"
+                : "role";
+          setBye({
+            why,
+            text: why === "replaced" ? S.idle.replaced : e.message,
+          });
+          return "";
+        }
         // AD-11 / AD-08: lưu câu báo của máy chủ (có lý do Admin nhập) để trang đăng nhập hiện lại
         if (e.code === "SESSION_KICKED" || e.code === "SESSION_ROLE_CHANGED") {
           try {
@@ -158,8 +182,10 @@ export default function StaffShell({
       }
       return errText(e);
     },
-    [out, errText],
+    [out, errText, S],
   );
+  // Hàm byeGo: rời popup, về trang đăng nhập
+  const byeGo = useCallback(() => out(bye?.why), [out, bye]);
 
   useEffect(() => {
     const s = getStaff();
@@ -179,6 +205,28 @@ export default function StaffShell({
     return () => removeEventListener("storage", onStorage);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Hỏi máy chủ phiên còn sống không: mỗi 5 giây và khi quay lại tab (không gia hạn phiên)
+  useEffect(() => {
+    if (!me) return;
+    // Hàm check: phiên đã kết thúc thì xử lý như lỗi 401
+    const check = () => {
+      const tk = getStaff()?.access;
+      if (!tk || byeOn.current) return;
+      api("/api/v1/session/status", { token: tk }).catch((e) => {
+        if (e instanceof ApiError && e.code !== "TOKEN_INVALID") fail(e);
+      });
+    };
+    const id = setInterval(check, 5000);
+    const onShow = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("focus", onShow);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("focus", onShow);
+    };
+  }, [me, fail]);
 
   const canApps =
     !!me &&
@@ -799,6 +847,14 @@ export default function StaffShell({
           </div>
         )}
       </div>
+      {bye && (
+        <SessionEnded
+          title={S.idle.byeTitle}
+          text={bye.text}
+          go={S.idle.byeGo}
+          onGo={byeGo}
+        />
+      )}
     </StaffCtx.Provider>
   );
 }

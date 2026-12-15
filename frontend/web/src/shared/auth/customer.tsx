@@ -7,6 +7,8 @@
 // - Nhiều tab cùng trình duyệt dùng chung 1 phiên (chung cookie refresh). Các tab báo cho nhau qua
 //   BroadcastChannel "daivi-customer": tab này đăng xuất thì tab kia cũng đăng xuất, tab này có
 //   thao tác thì tab kia cũng tính là có thao tác (để không bị tab bỏ quên tự đăng xuất cả phiên).
+// - Cứ 5 giây hỏi máy chủ phiên còn sống không (không tính là thao tác). Tài khoản vừa đăng nhập ở thiết bị khác
+//   thì hiện popup giữa màn hình rồi tự về trang đăng nhập.
 import {
   createContext,
   useCallback,
@@ -19,6 +21,8 @@ import {
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/shared/api/client";
 import type { CustomerView } from "@/shared/api/types";
+import { useT } from "@/shared/i18n";
+import { SessionEnded } from "@/shared/ui/SessionEnded";
 
 // Kiểu Ctx: dữ liệu và hàm dùng chung của phiên khách
 type Ctx = {
@@ -106,6 +110,9 @@ export function CustomerSession({
   fallback: ReactNode;
 }) {
   const router = useRouter();
+  const { t } = useT();
+  // bye: phiên bị thay ở thiết bị khác, đang hiện popup trước khi về trang đăng nhập
+  const [bye, setBye] = useState(false);
   const token = useRef<string | null>(memo.token);
   const [customer, setCustomer] = useState<CustomerView | null>(
     () => memo.customer,
@@ -141,7 +148,9 @@ export function CustomerSession({
           /* kênh đã đóng */
         }
       }
-      router.replace("/login?out=" + out);
+      // Đăng nhập ở thiết bị khác: hiện popup giữa màn hình, popup tự chuyển trang sau 3 giây
+      if (out === "replaced") setBye(true);
+      else router.replace("/login?out=" + out);
     },
     [router],
   );
@@ -311,6 +320,36 @@ export function CustomerSession({
     };
   }, [customer, call, logout, idleSec]);
 
+  // Hàm byeGo: rời popup, về trang đăng nhập
+  const byeGo = useCallback(
+    () => router.replace("/login?out=replaced"),
+    [router],
+  );
+
+  // Hỏi máy chủ phiên còn sống không: mỗi 5 giây và khi quay lại tab (không gia hạn phiên)
+  useEffect(() => {
+    if (!customer) return;
+    // Hàm check: phiên đã bị thay / thu hồi / tài khoản bị khóa thì kết thúc phiên trên máy
+    const check = () => {
+      if (!token.current || ended.current) return;
+      api("/api/v1/session/status", { token: token.current }).catch((e) => {
+        if (!(e instanceof ApiError)) return;
+        if (e.code === "SESSION_REPLACED") goLogin("replaced");
+        else if (e.code === "ACCOUNT_LOCKED") goLogin("locked");
+        else if (e.code === "SESSION_REVOKED") goLogin("expired");
+      });
+    };
+    const id = setInterval(check, 5000);
+    const onShow = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("focus", onShow);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("focus", onShow);
+    };
+  }, [customer, goLogin]);
+
   const stayActive = useCallback(() => {
     lastAct.current = Date.now();
     try {
@@ -335,6 +374,14 @@ export function CustomerSession({
       }}
     >
       {customer ? children : fallback}
+      {bye && (
+        <SessionEnded
+          title={t.ui.login.byeTitle}
+          text={t.ui.login.byeText}
+          go={t.ui.login.byeGo}
+          onGo={byeGo}
+        />
+      )}
     </C.Provider>
   );
 }

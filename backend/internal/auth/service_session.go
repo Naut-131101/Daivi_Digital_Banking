@@ -109,3 +109,35 @@ func (sv *Service) CheckCustomerSession(claims *utils.TokenClaims, allowActivati
 		UserID: cust.ID, Username: cust.Username, SessionID: s.ID, Scope: s.Scope, Channel: s.Channel, DeviceID: s.DeviceID,
 	}, nil
 }
+
+// Hàm PeekSession: hỏi phiên còn sống không mà KHÔNG tính là một lần thao tác (không gia hạn phiên).
+// Trình duyệt hỏi mỗi vài giây để biết ngay khi tài khoản vừa đăng nhập ở nơi khác hoặc bị Admin buộc đăng xuất.
+func (sv *Service) PeekSession(claims *utils.TokenClaims) error {
+	if claims.Kind == "customer" {
+		cust, err := sv.customerRepo.FindCustomerByID(claims.Subject)
+		if err != nil || cust.TokenVersion != claims.TokenVersion {
+			return utils.ErrSessionRevoked
+		}
+		if cust.Status == models.StatusLocked {
+			return utils.ErrAccountLocked
+		}
+		if _, err := sv.repo.FindUserSession(claims.SessionID); err != nil {
+			if sv.repo.UserSessionEndReason(claims.SessionID) == "REPLACED" {
+				return utils.ErrSessionReplaced
+			}
+			return utils.ErrSessionRevoked
+		}
+		return nil
+	}
+	staff, err := sv.staffRepo.FindStaffByID(claims.Subject)
+	if err != nil || staff.TokenVersion != claims.TokenVersion {
+		return utils.ErrSessionRevoked
+	}
+	if staff.Status == models.StatusLocked {
+		return utils.ErrAccountLocked
+	}
+	if _, err := sv.repo.FindSession(claims.SessionID); err != nil {
+		return sv.EndedError(claims.SessionID)
+	}
+	return nil
+}

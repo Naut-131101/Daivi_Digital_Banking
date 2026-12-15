@@ -1140,6 +1140,8 @@ UPDATE banks b SET logo = v.logo, vietqr_code = v.code FROM (VALUES
     ('970441', 'https://cdn.vietqr.io/img/VIB.png', 'VIB'),
     ('970443', 'https://cdn.vietqr.io/img/SHB.png', 'SHB')
 ) v(bin, logo, code) WHERE b.bin = v.bin AND b.logo IS NULL;
+-- DAIVI dùng logo chữ D của web (đường dẫn tương đối, app tự ghép địa chỉ web)
+UPDATE banks SET logo = '/images/logo-d.png' WHERE code = 'DAIVI' AND logo IS NULL;
 INSERT INTO banks (code, bin, short_name, name, sort, logo, vietqr_code) VALUES
     ('VCCB', '970454', 'VietCapitalBank', 'Ngân hàng TMCP Bản Việt', 100, 'https://cdn.vietqr.io/img/VCCB.png', 'VCCB'),
     ('SCB', '970429', 'SCB', 'Ngân hàng TMCP Sài Gòn', 100, 'https://cdn.vietqr.io/img/SCB.png', 'SCB'),

@@ -11,8 +11,12 @@ import '../../core/session/auth.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../notifications/notifications_screen.dart';
 import '../payment/scan_screen.dart';
-import '../security/security_screen.dart';
+import '../settings/limits_screen.dart';
+import '../transfer/beneficiaries_screen.dart';
+import '../transfer/my_qr_screen.dart';
+import '../transfer/transfer_screen.dart';
 
 // Màn HomeScreen: trang chủ của khách
 class HomeScreen extends StatefulWidget {
@@ -24,6 +28,7 @@ class HomeScreen extends StatefulWidget {
 // State của HomeScreen: giữ dữ liệu trang chủ và nút ẩn số dư
 class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _d;
+  int _unread = 0; // số thông báo chưa đọc (chấm đỏ trên chuông)
   List<dynamic> _rates = [];
   String _err = '';
   bool _hide = false;
@@ -91,6 +96,12 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // Hàm _open: mở màn khác, quay về thì tải lại số dư / thông báo
+  Future<void> _open(Widget w) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    if (mounted) _load();
+  }
+
   // Hàm _load: tải dữ liệu trang chủ từ backend
   Future<void> _load() async {
     try {
@@ -103,6 +114,11 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (mounted) setState(() => _err = errText(context, e));
     }
+    try {
+      final n = await context.read<Auth>().call('/customer/notifications');
+      if (mounted)
+        setState(() => _unread = (n['unread'] as num?)?.toInt() ?? 0);
+    } catch (_) {}
     try {
       final r = await Api.call('/public/rates', method: 'GET');
       if (mounted)
@@ -142,17 +158,13 @@ class _HomeScreenState extends State<HomeScreen> {
             style: const TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
-              onPressed: context.read<L10n>().toggle,
-              icon: const Icon(Icons.language)),
-          IconButton(
-              tooltip: tr(context, 'home.security'),
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const SecurityScreen())),
-              icon: const Icon(Icons.fingerprint)),
-          IconButton(
-              tooltip: tr(context, 'home.logout'),
-              onPressed: () => auth.logout(),
-              icon: const Icon(Icons.logout)),
+            tooltip: tr(context, 'nt.title'),
+            onPressed: () => _open(const NotificationsScreen()),
+            icon: Badge(
+                isLabelVisible: _unread > 0,
+                label: Text(_unread > 99 ? '99+' : '$_unread'),
+                child: const Icon(Icons.notifications_none)),
+          ),
         ],
       ),
       body: RefreshIndicator(
@@ -199,13 +211,14 @@ class _HomeScreenState extends State<HomeScreen> {
                               color: Color(0xFFCFE2F5), fontSize: 13)),
                       const SizedBox(height: 16),
                       Row(children: [
-                        _Act(Icons.send, tr(context, 'home.transfer')),
+                        _Act(Icons.send, tr(context, 'home.transfer'),
+                            onTap: () => _open(const TransferScreen())),
                         _Act(Icons.qr_code_scanner, tr(context, 'home.scan'),
-                            onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                    builder: (_) => const ScanScreen()))),
-                        _Act(Icons.qr_code, tr(context, 'home.myQr')),
-                        _Act(Icons.credit_card, tr(context, 'home.cards')),
+                            onTap: () => _open(const ScanScreen())),
+                        _Act(Icons.qr_code, tr(context, 'home.myQr'),
+                            onTap: () => _open(const MyQrScreen())),
+                        _Act(Icons.people_outline, tr(context, 'ben.short'),
+                            onTap: () => _open(const BeneficiariesScreen())),
                       ]),
                     ]),
               ),
@@ -219,7 +232,54 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _Stat(tr(context, 'home.monthOut'),
                         vnd((month['out'] as num?) ?? 0), C.primary)),
               ]),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
+              for (final c in ((_d?['cards'] as List?) ?? [])
+                  .cast<Map<String, dynamic>>())
+                InkWell(
+                  onTap: () => _open(const LimitsScreen()),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: C.line)),
+                    child: Row(children: [
+                      Container(
+                        width: 46,
+                        height: 30,
+                        decoration: BoxDecoration(
+                            gradient: C.blueGradient,
+                            borderRadius: BorderRadius.circular(6)),
+                        child: const Icon(Icons.credit_card,
+                            color: Colors.white, size: 18),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                  '${tr(context, 'home.cards')} •••• ${c['last4']}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700)),
+                              Text(
+                                  '${tr(context, 'lim.spend')}: ${vnd((c['daily_limit'] as num?) ?? 0)}',
+                                  style: const TextStyle(
+                                      color: C.muted, fontSize: 12)),
+                            ]),
+                      ),
+                      Text(tr(context, 'lim.title'),
+                          style: const TextStyle(
+                              color: C.primary,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5)),
+                      const Icon(Icons.chevron_right, color: C.primary),
+                    ]),
+                  ),
+                ),
+              const SizedBox(height: 10),
               Text(tr(context, 'home.recent'),
                   style: const TextStyle(
                       fontSize: 17, fontWeight: FontWeight.w700)),

@@ -12,7 +12,7 @@ import '../../core/widgets/camera_capture.dart';
 import '../../core/widgets/common.dart';
 import 'activate_screen.dart';
 import 'pin_setup_screen.dart';
-import '../home/home_screen.dart';
+import '../shell/main_shell.dart';
 import 'forgot_screen.dart';
 import 'otp_screen.dart';
 import '../payment/qr_pay_screen.dart';
@@ -41,6 +41,14 @@ class _LoginScreenState extends State<LoginScreen> {
     SharedPreferences.getInstance()
         .then((p) => _user.text = p.getString('username') ?? '');
     Biometric.enabled().then((v) => mounted ? setState(() => _bio = v) : null);
+    // Vừa bị đăng nhập ở điện thoại khác: đã báo bằng popup, ở đây chỉ hiện thông báo nổi
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && context.read<Auth>().outReason == 'replaced') {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(trr(context, 'out.replaced')),
+            behavior: SnackBarBehavior.floating));
+      }
+    });
   }
 
   /// Hàm _loginBio: U-11 đăng nhập bằng vân tay / khuôn mặt
@@ -137,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ? ActivateScreen(tempPassword: _pw.text)
         : noPin
             ? PinSetupScreen(password: _pw.text)
-            : const HomeScreen();
+            : const MainShell();
     Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => next), (_) => false);
   }

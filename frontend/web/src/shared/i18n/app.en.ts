@@ -91,8 +91,10 @@ const appEn: Widen<typeof appVi> = {
       "Your account has been locked. Bring your original ID card to a DAIVI branch to unlock it.",
     outUser: "You have signed out safely.",
     outExpired: "Your session has ended, please sign in again.",
-    outReplaced:
-      "Your account just signed in on another device or browser, so this session ended. If it was not you, change your password now.",
+    outReplaced: "Your account signed in on another device.",
+    byeTitle: "Your session has ended",
+    byeText: "Your account just signed in on another device.",
+    byeGo: "Sign in again",
     activated: "Activation complete. Please sign in with your new password.",
   },
   open: {
