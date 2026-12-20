@@ -102,12 +102,15 @@ export default function AtmFinder() {
         attributionControl: true,
       });
       m.attributionControl.setPrefix(false);
+      // Có khóa CARTO (biến NEXT_PUBLIC_CARTO_KEY) thì dùng nền Voyager của CARTO, chưa có thì dùng nền OpenStreetMap (không cần khóa)
+      const key = process.env.NEXT_PUBLIC_CARTO_KEY;
       L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        key
+          ? `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${key}`
+          : "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
           maxZoom: 19,
-          subdomains: "abcd",
-          attribution: "© OpenStreetMap © CARTO",
+          attribution: key ? "© OpenStreetMap © CARTO" : "© OpenStreetMap",
         },
       ).addTo(m);
       pins.current = L.layerGroup().addTo(m);
