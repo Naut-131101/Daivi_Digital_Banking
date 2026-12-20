@@ -319,10 +319,10 @@ func (sv *Service) DecideChangeRequest(user *models.CurrentUser, id int64, in sh
 	act := "CHANGE_REJECT"
 	if in.Approve {
 		act = "CHANGE_APPROVE"
-		sv.notificationRepo.Notify(r.UserID, "SECURITY", "Thông tin cá nhân đã được cập nhật", "Yêu cầu "+r.Code+" tại quầy đã được duyệt. Nếu không phải bạn yêu cầu, gọi ngay 1900 xxxx.")
+		sv.notificationRepo.Notify(r.UserID, "SECURITY", "Thông tin cá nhân đã được cập nhật", "Yêu cầu "+r.Code+" tại quầy đã được duyệt. Nếu không phải bạn yêu cầu, gọi ngay 1900 6868.")
 		if ph, ok := r.Changes["phone"]; ok {
-			integrations.Notify(ph.Old, "DAIVI: So dien thoai nhan OTP cua quy khach da doi sang so moi. Neu khong phai quy khach yeu cau, goi 1900 xxxx.",
-				integrations.Mail{Title: "Đã đổi số điện thoại nhận OTP", Msg: "Số nhận OTP của bạn đã đổi sang số mới.", Note: "Không phải bạn yêu cầu? Gọi 1900 xxxx."})
+			integrations.Notify(ph.Old, "DAIVI: So dien thoai nhan OTP cua quy khach da doi sang so moi. Neu khong phai quy khach yeu cau, goi 1900 6868.",
+				integrations.Mail{Title: "Đã đổi số điện thoại nhận OTP", Msg: "Số nhận OTP của bạn đã đổi sang số mới.", Note: "Không phải bạn yêu cầu? Gọi 1900 6868."})
 			integrations.Notify(ph.New, "DAIVI: So nay da duoc dang ky nhan OTP cho tai khoan DAIVI. Vui long dang nhap lai.",
 				integrations.Mail{Title: "Số điện thoại nhận OTP mới", Msg: "Số này đã được đăng ký nhận OTP cho tài khoản DAIVI.", Note: "Vui lòng đăng nhập lại.", Link: "/login"})
 		}
@@ -386,7 +386,7 @@ func (sv *Service) RegisterFaceAtCounter(user *models.CurrentUser, customerID st
 	if err := sv.customerRepo.SaveCounterFace(c.ID, imgs[0], mime, user.StaffID); err != nil { // ảnh nhìn thẳng làm mẫu
 		return nil, err
 	}
-	sv.notificationRepo.Notify(c.ID, "SECURITY", "Đã đăng ký khuôn mặt tại quầy", "Khuôn mặt mới dùng cho đăng nhập trên điện thoại mới và giao dịch lớn. Nếu không phải bạn, gọi ngay 1900 xxxx.")
+	sv.notificationRepo.Notify(c.ID, "SECURITY", "Đã đăng ký khuôn mặt tại quầy", "Khuôn mặt mới dùng cho đăng nhập trên điện thoại mới và giao dịch lớn. Nếu không phải bạn, gọi ngay 1900 6868.")
 	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", user.StaffID, "FACE_REGISTER_COUNTER", c.ID, map[string]any{"cif": c.CIF, "name": c.FullName}, ip, ua)
 	return map[string]any{"message": "Đã lưu khuôn mặt cho khách " + c.FullName, "face": sv.customerRepo.GetFaceInfo(c.ID)}, nil
 }

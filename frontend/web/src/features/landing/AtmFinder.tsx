@@ -1,9 +1,12 @@
 "use client";
 // Mục "Tìm ATM và chi nhánh": chọn tỉnh, quận, lọc loại điểm; danh sách và bản đồ đồng bộ với nhau.
-// Dữ liệu các điểm được em tạo từ tên quận + tên đường thật. Sau này sẽ lấy từ API backend.
-import { useEffect, useMemo, useState } from "react";
+// Bản đồ thật (Leaflet + nền OpenStreetMap), còn các điểm ATM / chi nhánh là điểm giả lập: tên đường thật, số nhà và vị trí ghim do em đặt.
+// Sau này sẽ lấy danh sách điểm từ API backend.
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Map as LMap, LayerGroup } from "leaflet";
+import "leaflet/dist/leaflet.css";
 import Icon from "@/shared/ui/Icon";
-import { PROVINCES, STREETS } from "./landing-data";
+import { DISTRICT_CENTER, PROVINCES, STREETS } from "./landing-data";
 import { useLanding } from "./LandingState";
 import { useT } from "@/shared/i18n";
 import type { Dict } from "@/shared/i18n/vi";
@@ -16,9 +19,17 @@ export type AtmPoint = {
   name: string;
   addr: string;
   hours: string;
-  x: number;
-  y: number;
+  lat: number;
+  lng: number;
 };
+
+// Độ lệch của 4 điểm so với tâm quận (độ), để các ghim không chồng lên nhau
+const OFFSETS: [number, number][] = [
+  [0, 0],
+  [0.0042, 0.0051],
+  [-0.0036, 0.0062],
+  [0.0049, -0.0047],
+];
 
 // Hàm atmPoints: tạo danh sách điểm ATM / chi nhánh của một quận
 export function atmPoints(
@@ -27,6 +38,7 @@ export function atmPoints(
   a: Dict["atm"],
 ): AtmPoint[] {
   const streets = STREETS[district] ?? [];
+  const [clat, clng] = DISTRICT_CENTER[district] ?? [21.028, 105.854];
   return [0, 1, 2, 3].map((i) => ({
     branch: i === 0,
     type: i === 0 ? a.branch : a.atm,
@@ -38,9 +50,9 @@ export function atmPoints(
       province,
     ),
     hours: i === 1 ? a.open24 : a.hours,
-    // vị trí ghim trên bản đồ: cố định theo tên để lần nào mở cũng giống nhau
-    x: 16 + ((province.length * 7 + i * 31) % 66),
-    y: 22 + ((district.length * 13 + i * 29) % 56),
+    // vị trí ghim: cố định theo quận để lần nào mở cũng giống nhau
+    lat: clat + OFFSETS[i][0],
+    lng: clng + OFFSETS[i][1],
   }));
 }
 
@@ -74,6 +86,79 @@ export default function AtmFinder() {
     [province, district, filter, a],
   );
   const cur = list[pick] ?? list[0];
+  const mapEl = useRef<HTMLDivElement>(null);
+  const map = useRef<LMap | null>(null);
+  const pins = useRef<LayerGroup | null>(null);
+  const [ready, setReady] = useState(false);
+
+  // Tạo bản đồ một lần (Leaflet chỉ chạy trên trình duyệt nên nạp động)
+  useEffect(() => {
+    let off = false;
+    import("leaflet").then((L) => {
+      if (off || !mapEl.current || map.current) return;
+      const m = L.map(mapEl.current, {
+        zoomControl: true,
+        scrollWheelZoom: false,
+        attributionControl: true,
+      });
+      m.attributionControl.setPrefix(false);
+      L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        {
+          maxZoom: 19,
+          subdomains: "abcd",
+          attribution: "© OpenStreetMap © CARTO",
+        },
+      ).addTo(m);
+      pins.current = L.layerGroup().addTo(m);
+      map.current = m;
+      setReady(true);
+    });
+    return () => {
+      off = true;
+      map.current?.remove();
+      map.current = null;
+    };
+  }, []);
+
+  // Vẽ lại ghim khi đổi quận, bộ lọc hoặc điểm đang chọn
+  useEffect(() => {
+    if (!ready || !map.current || !pins.current) return;
+    import("leaflet").then((L) => {
+      const g = pins.current!;
+      g.clearLayers();
+      list.forEach((l, i) => {
+        const icon = L.divIcon({
+          className: "pnw",
+          html: `<div class="pn${i === pick ? " on" : ""}${blink ? " blink" : ""}"><i></i></div>`,
+          iconSize: [34, 34],
+          iconAnchor: [17, 34],
+        });
+        L.marker([l.lat, l.lng], {
+          icon,
+          title: l.name,
+          zIndexOffset: i === pick ? 1000 : 0,
+        })
+          .on("click", () => setPick(i))
+          .addTo(g);
+      });
+    });
+  }, [ready, list, pick, blink]);
+
+  // Đổi quận / bộ lọc thì canh cho thấy hết các điểm; chọn điểm thì dời bản đồ tới điểm đó
+  useEffect(() => {
+    if (!ready || !map.current || !list.length) return;
+    map.current.fitBounds(
+      list.map((l) => [l.lat, l.lng] as [number, number]),
+      { maxZoom: 16, paddingTopLeft: [50, 50], paddingBottomRight: [50, 130] },
+    );
+  }, [ready, list]);
+  useEffect(() => {
+    if (!ready || !map.current || !cur) return;
+    // chỉ dời khi điểm đang chọn nằm sát mép hoặc ngoài khung nhìn
+    if (!map.current.getBounds().pad(-0.2).contains([cur.lat, cur.lng]))
+      map.current.panTo([cur.lat, cur.lng], { animate: true });
+  }, [ready, cur]);
   // Hàm changed: đổi bộ lọc thì chọn lại điểm đầu tiên và cho ghim nhấp nháy
   const changed = () => {
     setPick(0);
@@ -139,14 +224,16 @@ export default function AtmFinder() {
                   <small>
                     {l.type} · {l.addr}
                   </small>
-                  <small>{l.hours} · 1900 xxxx</small>
+                  <small>{l.hours} · 1900 6868</small>
                   <a
                     className="btn o"
                     target="_blank"
                     rel="noopener"
                     href={
                       "https://www.google.com/maps/search/?api=1&query=" +
-                      encodeURIComponent(l.addr)
+                      l.lat +
+                      "," +
+                      l.lng
                     }
                   >
                     {a.directions}
@@ -157,58 +244,7 @@ export default function AtmFinder() {
           </div>
         </div>
         <div className="mp">
-          <svg
-            className="rd"
-            viewBox="0 0 400 300"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <rect
-              x="20"
-              y="30"
-              width="90"
-              height="60"
-              rx="6"
-              fill="#cfe8d5"
-              opacity=".7"
-            />
-            <rect
-              x="250"
-              y="190"
-              width="110"
-              height="70"
-              rx="6"
-              fill="#cfe8d5"
-              opacity=".7"
-            />
-            <path
-              d="M0 220C80 200 140 250 220 230S340 150 400 170"
-              fill="none"
-              stroke="#bfe0f5"
-              strokeWidth="22"
-              opacity=".8"
-            />
-            <g fill="none" stroke="var(--card)" strokeLinecap="round">
-              <path d="M0 120H400" strokeWidth="9" />
-              <path d="M130 0V300" strokeWidth="9" />
-              <path d="M0 40L400 260" strokeWidth="7" />
-              <path d="M290 0V300" strokeWidth="6" />
-              <path d="M0 190H260" strokeWidth="5" />
-              <path d="M200 0L260 300" strokeWidth="5" />
-            </g>
-          </svg>
-          {list.map((l, i) => (
-            <div
-              key={i}
-              className={
-                "pn" + (i === pick ? " on" : "") + (blink ? " blink" : "")
-              }
-              style={{ left: l.x + "%", top: l.y + "%" }}
-              onClick={() => setPick(i)}
-            >
-              <i></i>
-            </div>
-          ))}
+          <div className="lmap" ref={mapEl} aria-label={a.map} />
           <div className="tp">
             {cur && (
               <>

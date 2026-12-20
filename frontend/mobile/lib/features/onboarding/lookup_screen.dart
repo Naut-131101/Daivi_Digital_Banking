@@ -129,7 +129,7 @@ class _LookupScreenState extends State<LookupScreen> {
           ],
           Note(_err),
           const SizedBox(height: 8),
-          const Text('Hotline 1900 xxxx',
+          const Text('Hotline 1900 6868',
               textAlign: TextAlign.center, style: TextStyle(color: C.muted)),
         ]);
   }

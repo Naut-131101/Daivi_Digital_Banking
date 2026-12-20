@@ -28,7 +28,7 @@ const vi = {
     confirm: "Khóa tài khoản",
     doneTitle: "Tài khoản đã bị khóa",
     back: "Về trang đăng nhập",
-    hotline: "Hỗ trợ 24/7: 1900 xxxx",
+    hotline: "Hỗ trợ 24/7: 1900 6868",
     noToken:
       "Đường link không hợp lệ hoặc đã dùng. Bạn vẫn có thể khóa bằng số điện thoại và CCCD.",
   },
@@ -97,7 +97,7 @@ const en: typeof vi = {
     confirm: "Lock account",
     doneTitle: "Your account is locked",
     back: "Back to sign in",
-    hotline: "24/7 support: 1900 xxxx",
+    hotline: "24/7 support: 1900 6868",
     noToken:
       "This link is invalid or already used. You can still lock with your phone number and ID card.",
   },

@@ -177,7 +177,7 @@ export default function BankCard({
             </div>
           </div>
           <div className="bf">
-            <span>24/7 HOTLINE 1900 xxxx · daivi.io.vn</span>
+            <span>24/7 HOTLINE 1900 6868 · daivi.io.vn</span>
             <span>ISSUED BY DAIVI</span>
           </div>
         </div>

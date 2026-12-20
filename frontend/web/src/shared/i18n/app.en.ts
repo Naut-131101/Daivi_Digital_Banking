@@ -138,9 +138,9 @@ const appEn: Widen<typeof appVi> = {
     qrTitle: "Scan with your phone",
     qrSub: "Open the DAIVI app, tap Scan QR and scan this code.",
     qrSteps: [
-      ["Photograph both sides of your ID", "Good light, no glare"],
-      ["Scan the NFC chip", "Hold the card to the back of your phone"],
-      ["Scan your face", "Matched with the chip photo"],
+      "Photograph both sides of your ID",
+      "Scan the NFC chip",
+      "Scan your face",
     ],
     qrExp: "QR code expires in",
     qrNoShare: "Do not share this code with anyone.",
@@ -155,12 +155,9 @@ const appEn: Widen<typeof appVi> = {
     vnTitle: "Verify with VNeID",
     vnSub: "Scan with your phone camera, sign in to VNeID and agree to share.",
     vnSteps: [
-      ["Scan with your phone camera", "VNeID opens on your phone"],
-      ["Agree to share", "Your ID card details"],
-      [
-        "DAIVI checks the digital signature",
-        "Signed by the Ministry of Public Security",
-      ],
+      "Scan with your phone camera",
+      "Agree to share",
+      "DAIVI checks the digital signature",
     ],
     vnWait: "Waiting for your consent on VNeID…",
     vnDenied: "VNeID was not shared (declined, or the account is not level 2).",
@@ -268,7 +265,7 @@ const appEn: Widen<typeof appVi> = {
     approvedNote: "Your temporary password was sent by SMS.",
     devPw: "Temporary password (dev only):",
     firstLogin: "First sign-in",
-    rejectedNote: "Call 1900 xxxx or visit a branch for help.",
+    rejectedNote: "Call 1900 6868 or visit a branch for help.",
   },
   act: {
     heroTitle: "Activate your account",
@@ -578,9 +575,9 @@ const appEn: Widen<typeof appVi> = {
     OTP_RESEND_TOO_SOON: "Please wait 60 seconds before resending.",
     INVALID_CREDENTIALS: "Incorrect username or password.",
     ACCOUNT_TEMP_LOCKED: "5 wrong attempts: sign-in is locked for 30 minutes.",
-    ACCOUNT_LOCKED: "This account is locked. Call 1900 xxxx or visit a branch.",
+    ACCOUNT_LOCKED: "This account is locked. Call 1900 6868 or visit a branch.",
     TEMP_PASSWORD_EXPIRED:
-      "The temporary password expired (30 days). Call 1900 xxxx to get a new one.",
+      "The temporary password expired (30 days). Call 1900 6868 to get a new one.",
     MFA_EXPIRED: "Verification timed out, please sign in again.",
     PHONE_ALREADY_CUSTOMER:
       "This phone number is already registered with DAIVI. Please sign in or visit a branch.",

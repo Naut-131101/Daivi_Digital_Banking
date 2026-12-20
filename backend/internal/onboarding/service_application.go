@@ -138,8 +138,8 @@ func (sv *Service) ReviewApplication(staff *models.CurrentUser, id string, in Re
 		integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Ho so %s can bo sung: %s. Tra cuu ho so tren web/app DAIVI de gui bo sung.", shared.Strv(a.Code), note),
 			integrations.Mail{Title: "Hồ sơ cần bổ sung", Rows: [][2]string{{"Mã hồ sơ", shared.Strv(a.Code)}, {"Cần bổ sung", note}}, Note: "Tra cứu hồ sơ để gửi bổ sung.", Link: "/application-lookup"})
 	case models.AppRejected:
-		integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Ho so %s chua duoc chap thuan. Vui long lien he 1900 xxxx hoac den quay giao dich.", shared.Strv(a.Code)),
-			integrations.Mail{Title: "Hồ sơ chưa được chấp thuận", Rows: [][2]string{{"Mã hồ sơ", shared.Strv(a.Code)}}, Note: "Liên hệ 1900 xxxx hoặc đến quầy giao dịch."})
+		integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Ho so %s chua duoc chap thuan. Vui long lien he 1900 6868 hoac den quay giao dich.", shared.Strv(a.Code)),
+			integrations.Mail{Title: "Hồ sơ chưa được chấp thuận", Rows: [][2]string{{"Mã hồ sơ", shared.Strv(a.Code)}}, Note: "Liên hệ 1900 6868 hoặc đến quầy giao dịch."})
 	}
 	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", staff.StaffID, "APPLICATION_REVIEW", a.ID, map[string]string{"decision": in.Decision, "code": shared.Strv(a.Code)}, ip, "")
 	return map[string]any{"status": status}, nil
@@ -196,8 +196,8 @@ func (sv *Service) DecideApplication(staff *models.CurrentUser, id string, in De
 		if err := sv.repo.SetApplicationReview(a.ID, models.AppRejected, notePtr); err != nil {
 			return nil, err
 		}
-		integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Ho so %s chua duoc chap thuan. Vui long lien he 1900 xxxx hoac den quay giao dich.", shared.Strv(a.Code)),
-			integrations.Mail{Title: "Hồ sơ chưa được chấp thuận", Rows: [][2]string{{"Mã hồ sơ", shared.Strv(a.Code)}}, Note: "Liên hệ 1900 xxxx hoặc đến quầy giao dịch."})
+		integrations.Notify(a.Phone, fmt.Sprintf("DAIVI: Ho so %s chua duoc chap thuan. Vui long lien he 1900 6868 hoac den quay giao dich.", shared.Strv(a.Code)),
+			integrations.Mail{Title: "Hồ sơ chưa được chấp thuận", Rows: [][2]string{{"Mã hồ sơ", shared.Strv(a.Code)}}, Note: "Liên hệ 1900 6868 hoặc đến quầy giao dịch."})
 		sv.auditRepo.Audit("NGHIEP_VU", "STAFF", staff.StaffID, "APPLICATION_DENY", a.ID, map[string]string{"code": shared.Strv(a.Code)}, ip, "")
 		return map[string]any{"status": models.AppRejected}, nil
 	}

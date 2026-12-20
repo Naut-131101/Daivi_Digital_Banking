@@ -1,14 +1,7 @@
 "use client";
 // Tab "Chi tiêu và tiết kiệm" trên trang Tổng quan của khách gồm:
-// A. tiền vào / ra 6 tháng, B. chi tiêu tháng này theo danh mục, C. mục tiêu tiết kiệm, D. máy tính lãi tiết kiệm.
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type FormEvent,
-} from "react";
-import { apiGet } from "@/shared/api/client";
+// A. tiền vào / ra 6 tháng, B. chi tiêu tháng này theo danh mục, C. mục tiêu tiết kiệm.
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useCustomer } from "@/shared/auth/customer";
 import { useT } from "@/shared/i18n";
 import Icon from "@/shared/ui/Icon";
@@ -17,7 +10,6 @@ import { Modal, fieldErrors } from "@/shared/ui/settings-kit";
 import { toast } from "@/shared/toast";
 import { useTT } from "@/shared/i18n/toast";
 import "./spending.css";
-import Select from "@/shared/ui/Select";
 
 // Kiểu Month: tiền vào / ra của một tháng
 type Month = { month: string; in: number; out: number };
@@ -38,8 +30,6 @@ type Insights = {
   spent: number;
   goals: Goal[];
 };
-// Kiểu Rate: lãi suất của một kỳ hạn
-type Rate = { term_months: number; rate: number };
 
 const COLORS: Record<string, string> = {
   TRANSFER: "#1F4FB0",
@@ -89,14 +79,6 @@ const vi = {
   cancel: "Hủy",
   save: "Lưu",
   max5: "Tối đa 5 mục tiêu",
-  calcTitle: "Tính lãi gửi tiết kiệm",
-  calcSub: "Theo lãi suất DAIVI đang niêm yết",
-  deposit: "Số tiền gửi",
-  term: "Kỳ hạn",
-  termOpt: (m: number, r: string) => `${m} tháng · ${r}%/năm`,
-  interest: "Tiền lãi nhận cuối kỳ",
-  receive: (n: string) => `Nhận về ${n}`,
-  calcNote: "Lãi đơn, trả cuối kỳ, năm tính 365 ngày.",
 };
 const en: typeof vi = {
   flowTitle: "Money in / out, last 6 months",
@@ -136,14 +118,6 @@ const en: typeof vi = {
   cancel: "Cancel",
   save: "Save",
   max5: "Up to 5 goals",
-  calcTitle: "Savings interest calculator",
-  calcSub: "Using DAIVI's current rates",
-  deposit: "Deposit amount",
-  term: "Term",
-  termOpt: (m, r) => `${m} months · ${r}%/yr`,
-  interest: "Interest at maturity",
-  receive: (n) => `You receive ${n}`,
-  calcNote: "Simple interest paid at maturity, 365-day year.",
 };
 
 // Hàm monthsLeft: còn bao nhiêu tháng nữa tới hạn của hũ
@@ -215,7 +189,6 @@ export default function Spending({
           <Goals L={L} goals={d.goals} reload={load} />
         </>
       )}
-      <Calculator L={L} />
     </div>
   );
 }
@@ -640,73 +613,5 @@ function AddModal({
         </div>
       </form>
     </Modal>
-  );
-}
-
-// Component Calculator: máy tính lãi tiết kiệm
-function Calculator({ L }: { L: typeof vi }) {
-  const f = useFmt();
-  const [rates, setRates] = useState<Rate[]>([]);
-  const [amt, setAmt] = useState("50000000");
-  const [term, setTerm] = useState(12);
-  useEffect(() => {
-    apiGet<{ deposits: Rate[] }>("/api/v1/public/rates")
-      .then((r) => setRates(r.deposits))
-      .catch(() => setRates([]));
-  }, []);
-  const rate = useMemo(
-    () => rates.find((r) => r.term_months === term)?.rate ?? 0,
-    [rates, term],
-  );
-  const money = digits(amt);
-  // Lãi đơn, trả cuối kỳ: lãi = gốc × lãi suất × số ngày thực gửi / 365
-  const start = new Date();
-  const end = new Date(start);
-  end.setMonth(end.getMonth() + term);
-  const days = Math.round((end.getTime() - start.getTime()) / 864e5);
-  const interest = Math.round((money * rate * days) / 100 / 365);
-  return (
-    <section className="pnl">
-      <h3>
-        {L.calcTitle}
-        <small className="sp-mu">{L.calcSub}</small>
-      </h3>
-      <div className="sp-calc">
-        <Field
-          label={L.deposit}
-          icon="coins"
-          inputMode="numeric"
-          value={money ? f.num(money) : ""}
-          onChange={(e) => setAmt(e.target.value)}
-          right={<b style={{ color: "var(--mu)" }}>₫</b>}
-        />
-        <label className="fl">
-          <span>{L.term}</span>
-          <div className="inp">
-            <Icon n="clock" s={18} />
-            <Select
-              value={term}
-              onChange={(e) => setTerm(Number(e.target.value))}
-            >
-              {rates.map((r) => (
-                <option key={r.term_months} value={r.term_months}>
-                  {L.termOpt(r.term_months, f.num(r.rate, 1))}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </label>
-      </div>
-      <div className="sp-res">
-        <div>
-          <small>{L.interest}</small>
-          <b>{f.money(interest)}</b>
-        </div>
-        <div>
-          <span>{L.receive(f.money(money + interest))}</span>
-          <small>{L.calcNote}</small>
-        </div>
-      </div>
-    </section>
   );
 }

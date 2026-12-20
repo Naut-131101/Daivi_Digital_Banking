@@ -746,8 +746,8 @@ func (sv *Service) CustomerRefresh(refreshToken, deviceKey string, ci shared.Cli
 			sv.notificationRepo.Notify(info.UserID, "SECURITY", "Phiên đăng nhập đã bị thu hồi",
 				"Hệ thống phát hiện một mã đăng nhập cũ bị dùng lại (có thể bị đánh cắp) nên đã đăng xuất mọi thiết bị. Hãy đăng nhập lại và đổi mật khẩu nếu thấy lạ.")
 			if c, e := sv.customerRepo.FindCustomerByID(info.UserID); e == nil {
-				integrations.Notify(c.Phone, "DAIVI: Phat hien ma dang nhap cu bi dung lai, moi thiet bi da duoc dang xuat. Neu khong phai quy khach, goi 1900 xxxx.",
-					integrations.Mail{Title: "Phiên đăng nhập đã bị thu hồi", Msg: "Phát hiện mã đăng nhập cũ bị dùng lại, mọi thiết bị đã được đăng xuất.", Note: "Không phải bạn? Gọi 1900 xxxx.", Link: "/login"})
+				integrations.Notify(c.Phone, "DAIVI: Phat hien ma dang nhap cu bi dung lai, moi thiet bi da duoc dang xuat. Neu khong phai quy khach, goi 1900 6868.",
+					integrations.Mail{Title: "Phiên đăng nhập đã bị thu hồi", Msg: "Phát hiện mã đăng nhập cũ bị dùng lại, mọi thiết bị đã được đăng xuất.", Note: "Không phải bạn? Gọi 1900 6868.", Link: "/login"})
 			}
 		} else {
 			sv.repo.DeleteUserSession(sid)
@@ -886,8 +886,8 @@ func (sv *Service) CustomerActivate(cur *models.CurrentCustomer, in CustomerActi
 	}
 	sv.repo.DeleteAllUserSessions(c.ID) // xóa hết phiên để khách đăng nhập lại bằng mật khẩu mới
 	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", c.ID, "ACTIVATED", "", map[string]any{"username_changed": username != c.Username, "pin_set": pinHash != ""}, ci.IP, cur.Channel)
-	integrations.Notify(c.Phone, "DAIVI: Tai khoan da kich hoat thanh cong. Neu khong phai quy khach thuc hien, goi ngay 1900 xxxx.",
-		integrations.Mail{Title: "Tài khoản đã kích hoạt", Msg: "Tài khoản DAIVI của bạn đã sẵn sàng.", Note: "Không phải bạn? Gọi ngay 1900 xxxx.", Link: "/login"})
+	integrations.Notify(c.Phone, "DAIVI: Tai khoan da kich hoat thanh cong. Neu khong phai quy khach thuc hien, goi ngay 1900 6868.",
+		integrations.Mail{Title: "Tài khoản đã kích hoạt", Msg: "Tài khoản DAIVI của bạn đã sẵn sàng.", Note: "Không phải bạn? Gọi ngay 1900 6868.", Link: "/login"})
 	// U-03 bước 6: báo hạn mức chung cho khách (500 triệu / lần, 1,5 tỷ / ngày; khách tự hạ ở U-36)
 	return map[string]any{"status": models.StatusActive, "username": username, "pin_set": pinHash != "",
 		"limits": map[string]int64{"per_tx": shared.ConfigValue("transfer_max_per_tx", 500000000), "per_day": shared.ConfigValue("transfer_max_per_day", 1500000000)}}, nil
@@ -1056,9 +1056,9 @@ func (sv *Service) ForgotPasswordReset(in ForgotTokenInput, ci shared.ClientInfo
 	}
 	sv.repo.SetPasswordResetStage(r.ID, "DONE")
 	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", c.ID, "PASSWORD_RESET", "", map[string]string{"channel": r.Channel}, ci.IP, ci.UA)
-	sv.notificationRepo.Notify(c.ID, "SECURITY", "Mật khẩu đã được đặt lại", "Bạn vừa đặt lại mật khẩu bằng OTP. Mọi thiết bị đã đăng xuất, đăng nhập sinh trắc học đã tắt. Nếu không phải bạn, gọi ngay 1900 xxxx.")
-	integrations.Notify(c.Phone, "DAIVI: Mat khau dang nhap vua duoc dat lai. Neu khong phai quy khach, goi ngay 1900 xxxx.",
-		integrations.Mail{Title: "Mật khẩu đã được đặt lại", Msg: "Mật khẩu đăng nhập vừa được đặt lại.", Note: "Không phải bạn? Gọi ngay 1900 xxxx.", Link: "/login"})
+	sv.notificationRepo.Notify(c.ID, "SECURITY", "Mật khẩu đã được đặt lại", "Bạn vừa đặt lại mật khẩu bằng OTP. Mọi thiết bị đã đăng xuất, đăng nhập sinh trắc học đã tắt. Nếu không phải bạn, gọi ngay 1900 6868.")
+	integrations.Notify(c.Phone, "DAIVI: Mat khau dang nhap vua duoc dat lai. Neu khong phai quy khach, goi ngay 1900 6868.",
+		integrations.Mail{Title: "Mật khẩu đã được đặt lại", Msg: "Mật khẩu đăng nhập vừa được đặt lại.", Note: "Không phải bạn? Gọi ngay 1900 6868.", Link: "/login"})
 	return map[string]any{"message": "Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.", "username": c.Username}, nil
 }
 
@@ -1119,9 +1119,9 @@ func (sv *Service) ForgotPINReset(cur *models.CurrentCustomer, in ForgotPINInput
 		return nil, err
 	}
 	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", c.ID, "PIN_RESET", "", nil, ci.IP, ci.UA)
-	sv.notificationRepo.Notify(c.ID, "SECURITY", "Mã PIN giao dịch đã được đặt lại", "Bạn vừa đặt lại PIN bằng mật khẩu và OTP. Nếu không phải bạn, hãy khóa tài khoản trong Cài đặt hoặc gọi ngay 1900 xxxx.")
-	integrations.Notify(c.Phone, "DAIVI: Ma PIN giao dich vua duoc dat lai. Neu khong phai quy khach, goi ngay 1900 xxxx.",
-		integrations.Mail{Title: "Mã PIN đã được đặt lại", Msg: "Mã PIN giao dịch vừa được đặt lại.", Note: "Không phải bạn? Gọi ngay 1900 xxxx.", Link: "/login"})
+	sv.notificationRepo.Notify(c.ID, "SECURITY", "Mã PIN giao dịch đã được đặt lại", "Bạn vừa đặt lại PIN bằng mật khẩu và OTP. Nếu không phải bạn, hãy khóa tài khoản trong Cài đặt hoặc gọi ngay 1900 6868.")
+	integrations.Notify(c.Phone, "DAIVI: Ma PIN giao dich vua duoc dat lai. Neu khong phai quy khach, goi ngay 1900 6868.",
+		integrations.Mail{Title: "Mã PIN đã được đặt lại", Msg: "Mã PIN giao dịch vừa được đặt lại.", Note: "Không phải bạn? Gọi ngay 1900 6868.", Link: "/login"})
 	return map[string]any{"message": "Đã đặt lại mã PIN"}, nil
 }
 
@@ -1199,7 +1199,7 @@ func (sv *Service) BiometricEnable(cur *models.CurrentCustomer, in BiometricInpu
 		return nil, err
 	}
 	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", cur.UserID, "BIOMETRIC_ON", *cur.DeviceID, nil, ci.IP, ci.UA)
-	sv.notificationRepo.Notify(cur.UserID, "SECURITY", "Đã bật đăng nhập sinh trắc học", "Trên điện thoại "+ci.UA+". Nếu không phải bạn, tắt ngay trong Cài đặt hoặc gọi 1900 xxxx.")
+	sv.notificationRepo.Notify(cur.UserID, "SECURITY", "Đã bật đăng nhập sinh trắc học", "Trên điện thoại "+ci.UA+". Nếu không phải bạn, tắt ngay trong Cài đặt hoặc gọi 1900 6868.")
 	return sv.BiometricStatus(cur)
 }
 

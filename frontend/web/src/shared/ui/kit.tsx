@@ -147,9 +147,9 @@ export function TopBar({
           <path d={dark ? SUN : MOON} />
         </svg>
       </button>
-      <a className="chip" href="tel:1900xxxx" aria-label={t.ui.shell.support}>
+      <a className="chip" href="tel:19006868" aria-label={t.ui.shell.support}>
         <Icon n="call" s={15} />
-        <span className="t">1900 xxxx</span>
+        <span className="t">1900 6868</span>
       </a>
       {extra}
     </header>

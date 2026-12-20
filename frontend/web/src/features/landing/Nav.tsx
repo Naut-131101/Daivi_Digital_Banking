@@ -132,11 +132,11 @@ export default function Nav() {
               <path d={dark ? SUN : MOON} />
             </svg>
           </button>
-          <a className="tpl" href="tel:1900xxxx" aria-label={n.support}>
+          <a className="tpl" href="tel:19006868" aria-label={n.support}>
             <span>
               <Icon n="call" s={18} />
             </span>
-            <span className="hl">1900 xxxx</span>
+            <span className="hl">1900 6868</span>
           </a>
           <a className="btn o" href="/open-account">
             {n.open}

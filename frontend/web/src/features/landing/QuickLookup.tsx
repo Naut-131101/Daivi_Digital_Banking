@@ -1,13 +1,15 @@
 "use client";
-// Thanh tra cứu nhanh bên trái màn hình: 3 nút (lãi suất, tỷ giá, ATM), bấm để mở bảng nhỏ.
-// Đóng khi bấm Esc, bấm ra ngoài, hoặc bấm vào liên kết trong bảng.
-import { useEffect, useRef, useState } from "react";
+// Thanh tra cứu nhanh: 3 nút (lãi suất, tỷ giá, ATM), bấm để mở bảng nhỏ.
+// Máy tính: thanh dọc bên trái, bảng mở cạnh thanh. Điện thoại: thanh ngang góc dưới trái, bảng trượt lên từ đáy màn hình.
+// Đóng khi bấm Esc, bấm ra ngoài, bấm nút X hoặc bấm vào liên kết trong bảng.
+import { useEffect, useState } from "react";
 import Icon, { type IconName } from "@/shared/ui/Icon";
 import { PROVINCES } from "./landing-data";
 import { useT } from "@/shared/i18n";
 import { useLanding } from "./LandingState";
 import { AnimatedNumber, Chips } from "./ui";
 import { atmPoints } from "./AtmFinder";
+import Flag from "./Flag";
 import { Skeleton } from "@/shared/app/Loading";
 
 const TOOLS: [string, IconName][] = [
@@ -26,7 +28,6 @@ export default function QuickLookup() {
   const [term, setTerm] = useState(4); // mặc định kỳ hạn 12 tháng
   const [cur, setCur] = useState(0);
   const [amt, setAmt] = useState("100");
-  const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -36,7 +37,7 @@ export default function QuickLookup() {
     };
     // Hàm out: bấm ra ngoài thì đóng bảng
     const out = (e: PointerEvent) => {
-      if (!(e.target as Element).closest?.(".lkp,.pl2")) setOpen(null);
+      if (!(e.target as Element).closest?.(".qk,.pl2")) setOpen(null);
     };
     addEventListener("keydown", esc);
     document.addEventListener("pointerdown", out);
@@ -76,8 +77,37 @@ export default function QuickLookup() {
     buy = q?.buy ?? 0,
     sell = q?.sell ?? 0,
     dg = q && q.central < 1000 ? 2 : 0;
+  // tiền lãi (triệu đồng) khi gửi 100 triệu: lãi đơn, trả cuối kỳ
   const interest = (((100 * rate) / 100) * months) / 12;
-  const count = atmPoints(province, PROVINCES[province][0], t.atm).length;
+  const district = PROVINCES[province][0];
+  const points = atmPoints(province, district, t.atm);
+
+  // Hàm head: phần đầu bảng (icon, tiêu đề, nút đóng)
+  const head = (ic: IconName, title: string, sub: string) => (
+    <div className="qk-h">
+      <span className="qk-ic">
+        <Icon n={ic} s={22} />
+      </span>
+      <div>
+        <h3>{title}</h3>
+        <small>{sub}</small>
+      </div>
+      <button
+        type="button"
+        className="qk-x"
+        aria-label={L.close}
+        onClick={close}
+      >
+        <Icon n="close" s={18} />
+      </button>
+    </div>
+  );
+  // Hàm foot: nút dẫn tới mục chi tiết trên trang
+  const foot = (href: string, text: string) => (
+    <a className="btn qk-go" href={href} onClick={close}>
+      {text} →
+    </a>
+  );
 
   return (
     <>
@@ -87,6 +117,7 @@ export default function QuickLookup() {
             key={k}
             className={open === k ? "on" : undefined}
             aria-label={L.tools[i]}
+            aria-expanded={open === k}
             onClick={() => toggle(k)}
           >
             <span>
@@ -96,142 +127,153 @@ export default function QuickLookup() {
           </button>
         ))}
       </div>
+      <div className={"qk-bd" + (open ? " open" : "")} aria-hidden="true" />
       <div
-        className={"lkp" + (open ? " open" : "")}
-        ref={panel}
+        className={"qk" + (open ? " open" : "")}
         role="dialog"
         aria-label={L.panel}
       >
-        <div className={"lkc" + (shown === "k1" ? " on" : "")}>
-          <div className="lkh">
-            <span className="ic">
-              <Icon n="percent" s={22} />
-            </span>
-            <div>
-              <h3>{L.rateTitle}</h3>
-              <small>{L.rateSub}</small>
-            </div>
-          </div>
-          <div className="lbl">{L.chooseTerm}</div>
-          <Chips
-            className="chp sm g3"
-            items={deposits.map((d) => t.rates.months(d.term_months))}
-            value={term}
-            onChange={setTerm}
-          />
-          <div className="rcard">
-            <small>{L.rateCard}</small>
-            <div className="rbig">
-              {dep ? (
-                <AnimatedNumber value={rate} digits={2} unit="%" />
-              ) : (
-                wait(110, 34)
-              )}
-              <span>{L.perYear}</span>
-            </div>
-            <p className="rhint">
-              {dep
-                ? L.hint(
-                    months,
-                    interest.toLocaleString(locale, {
-                      maximumFractionDigits: 1,
-                    }),
-                  )
-                : wait("90%")}
-            </p>
-          </div>
-          {errRow}
-          <a className="btn" href="#calculator" onClick={close}>
-            {L.toCalc}
-          </a>
-        </div>
-        <div className={"lkc" + (shown === "k2" ? " on" : "")}>
-          <div className="lkh">
-            <span className="ic">
-              <Icon n="coins" s={22} />
-            </span>
-            <div>
-              <h3>{L.fxTitle}</h3>
-              <small>{L.fxSub}</small>
-            </div>
-          </div>
-          <div className="lbl">{L.currency}</div>
-          <select
-            className="sel"
-            aria-label={L.chooseCur}
-            value={cur}
-            onChange={(e) => setCur(+e.target.value)}
-          >
-            {fxs.map((f, i) => (
-              <option key={f.currency} value={i}>
-                {f.currency}
-              </option>
-            ))}
-          </select>
-          <div className="rpair">
-            <div className="rcard">
-              <small>{L.buy}</small>
-              {q ? <AnimatedNumber value={buy} digits={dg} /> : wait(90, 22)}
-              <span>{t.cur}</span>
-            </div>
-            <div className="rcard">
-              <small>{L.sell}</small>
-              {q ? <AnimatedNumber value={sell} digits={dg} /> : wait(90, 22)}
-              <span>{t.cur}</span>
-            </div>
-          </div>
-          {errRow}
-          <div className="lbl">{L.convert}</div>
-          <div className="qcv">
-            <input
-              type="number"
-              min="0"
-              inputMode="decimal"
-              aria-label={L.qty}
-              value={amt}
-              onChange={(e) => setAmt(e.target.value)}
+        {shown === "k1" && (
+          <div className="qk-c">
+            {head("percent", L.rateTitle, L.rateSub)}
+            <div className="qk-l">{L.chooseTerm}</div>
+            <Chips
+              className="qk-chips"
+              items={deposits.map((d) => t.rates.months(d.term_months))}
+              value={term}
+              onChange={setTerm}
             />
-            <em>{code}</em>
-            <span>≈</span>
-            <b>{fmt(Math.round((+amt || 0) * buy))}</b>
-            <em>{t.cur}</em>
-          </div>
-          <a className="btn" href="#rates" onClick={close}>
-            {L.toTable}
-          </a>
-        </div>
-        <div className={"lkc" + (shown === "k3" ? " on" : "")}>
-          <div className="lkh">
-            <span className="ic">
-              <Icon n="pin" s={22} />
-            </span>
-            <div>
-              <h3>{L.atmTitle}</h3>
-              <small>{L.atmSub}</small>
+            <div className="qk-hero">
+              <small>{L.rateCard}</small>
+              <div className="qk-big">
+                {dep ? (
+                  <AnimatedNumber value={rate} digits={2} unit="%" />
+                ) : (
+                  wait(110, 34)
+                )}
+                <span>{L.perYear}</span>
+              </div>
+              <div className="qk-row">
+                <span>
+                  {L.deposit} · {dep ? t.rates.months(months) : "…"}
+                </span>
+                <span>
+                  {L.earn}{" "}
+                  <b>
+                    {dep
+                      ? L.million(
+                          interest.toLocaleString(locale, {
+                            maximumFractionDigits: 1,
+                          }),
+                        )
+                      : "…"}
+                  </b>
+                </span>
+              </div>
             </div>
+            {errRow}
+            {foot("#calculator", L.toCalc)}
           </div>
-          <div className="lbl">{L.province}</div>
-          <select
-            className="sel"
-            aria-label={L.chooseProv}
-            value={province}
-            onChange={(e) => setProvince(e.target.value)}
-          >
-            {Object.keys(PROVINCES).map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-          <div className="rcard rrow">
-            <b>{count}</b>
-            <div>
-              <strong>{L.near}</strong>
-              <small>{L.nearSub}</small>
+        )}
+        {shown === "k2" && (
+          <div className="qk-c">
+            {head("coins", L.fxTitle, L.fxSub)}
+            <div className="qk-l">{L.currency}</div>
+            <div className="qk-sel">
+              {code && <Flag code={code} />}
+              <select
+                aria-label={L.chooseCur}
+                value={cur}
+                onChange={(e) => setCur(+e.target.value)}
+              >
+                {fxs.map((f, i) => (
+                  <option key={f.currency} value={i}>
+                    {f.currency}
+                  </option>
+                ))}
+              </select>
+              <Icon n="down" s={18} />
             </div>
+            <div className="qk-2">
+              <div className="qk-tile">
+                <small>{L.buy}</small>
+                <b>
+                  {q ? (
+                    <AnimatedNumber value={buy} digits={dg} />
+                  ) : (
+                    wait(90, 22)
+                  )}
+                </b>
+              </div>
+              <div className="qk-tile">
+                <small>{L.sell}</small>
+                <b>
+                  {q ? (
+                    <AnimatedNumber value={sell} digits={dg} />
+                  ) : (
+                    wait(90, 22)
+                  )}
+                </b>
+              </div>
+            </div>
+            {errRow}
+            <div className="qk-l">{L.convert}</div>
+            <div className="qk-cv">
+              <label className="qk-in">
+                <input
+                  type="number"
+                  min="0"
+                  inputMode="decimal"
+                  aria-label={L.qty}
+                  value={amt}
+                  onChange={(e) => setAmt(e.target.value)}
+                />
+                <em>{code}</em>
+              </label>
+              <span className="qk-eq">=</span>
+              <b>
+                {fmt(Math.round((+amt || 0) * buy))} <em>{t.cur}</em>
+              </b>
+            </div>
+            {foot("#rates", L.toTable)}
           </div>
-          <a className="btn" href="#atm" onClick={close}>
-            {L.toMap}
-          </a>
-        </div>
+        )}
+        {shown === "k3" && (
+          <div className="qk-c">
+            {head("pin", L.atmTitle, L.atmSub)}
+            <div className="qk-l">{L.province}</div>
+            <div className="qk-sel">
+              <select
+                aria-label={L.chooseProv}
+                value={province}
+                onChange={(e) => setProvince(e.target.value)}
+              >
+                {Object.keys(PROVINCES).map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+              <Icon n="down" s={18} />
+            </div>
+            <div className="qk-l">{L.near(points.length, district)}</div>
+            <ul className="qk-list">
+              {points.slice(0, 3).map((p) => (
+                <li key={p.name}>
+                  <span className={"qk-dot" + (p.branch ? " br" : "")}>
+                    <Icon n={p.branch ? "bank" : "pin"} s={16} />
+                  </span>
+                  <div>
+                    <b>{p.name}</b>
+                    <small>{p.addr}</small>
+                  </div>
+                  <em className={p.hours === t.atm.open24 ? "ok" : undefined}>
+                    {p.hours === t.atm.open24 ? "24/7" : p.hours}
+                  </em>
+                </li>
+              ))}
+            </ul>
+            {foot("#atm", L.toMap)}
+          </div>
+        )}
       </div>
     </>
   );

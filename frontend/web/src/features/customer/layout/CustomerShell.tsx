@@ -171,7 +171,7 @@ function Shell({ children }: { children: ReactNode }) {
           </button>
           <a
             className="ib"
-            href="tel:1900xxxx"
+            href="tel:19006868"
             aria-label={t.ui.shell.support}
             title={t.ui.shell.support}
           >

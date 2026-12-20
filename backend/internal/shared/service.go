@@ -180,10 +180,10 @@ func AvatarView(img []byte, mime string) map[string]any {
 
 var (
 	ErrCustWrongLogin   = utils.NewError(401, "INVALID_CREDENTIALS", "Tên đăng nhập hoặc mật khẩu không đúng")
-	ErrCustLocked       = utils.NewError(423, "ACCOUNT_LOCKED", "Tài khoản đang bị khóa. Vui lòng liên hệ 1900 xxxx hoặc đến quầy giao dịch")
+	ErrCustLocked       = utils.NewError(423, "ACCOUNT_LOCKED", "Tài khoản đang bị khóa. Vui lòng liên hệ 1900 6868 hoặc đến quầy giao dịch")
 	ErrCustClosed       = utils.NewError(423, "CUSTOMER_CLOSED", "Bạn đã đóng hết tài khoản tại DAIVI. Mở tài khoản mới tại quầy hoặc trên web")
 	ErrCustTempLocked   = utils.NewError(423, "ACCOUNT_TEMP_LOCKED", "Bạn đã nhập sai mật khẩu 5 lần, đăng nhập bị khóa tạm 30 phút")
-	ErrCustTempExpired  = utils.NewError(401, "TEMP_PASSWORD_EXPIRED", "Mật khẩu tạm đã hết hạn (30 ngày). Vui lòng liên hệ 1900 xxxx để được cấp lại")
+	ErrCustTempExpired  = utils.NewError(401, "TEMP_PASSWORD_EXPIRED", "Mật khẩu tạm đã hết hạn (30 ngày). Vui lòng liên hệ 1900 6868 để được cấp lại")
 	ErrCustMFAExpired   = utils.NewError(401, "MFA_EXPIRED", "Phiên xác thực đã hết hạn, vui lòng đăng nhập lại")
 	ErrCustFaceMismatch = utils.NewError(422, "FACE_NOT_MATCHED", "Khuôn mặt không khớp. Vui lòng thử lại hoặc đến quầy giao dịch")
 )

@@ -8,7 +8,6 @@ import 'package:provider/provider.dart';
 import 'core/device/screen_guard.dart';
 
 import 'features/auth/login_screen.dart';
-import 'features/onboarding/welcome_screen.dart';
 import 'core/session/auth.dart';
 import 'core/l10n/l10n.dart';
 import 'core/theme/app_theme.dart';
@@ -88,8 +87,7 @@ class _DaiviAppState extends State<DaiviApp> with WidgetsBindingObserver {
         title: 'DAIVI',
         debugShowCheckedModeBanner: false,
         theme: appTheme(),
-        home: const SplashScreen(
-            next: WelcomeScreen()), // màn logo khi mở app rồi mới tới màn chào
+        home: const SplashScreen(), // màn logo khi mở app rồi bay sang màn chào
         builder: (context, child) => Stack(children: [
           child!,
           AiOverlay(

@@ -57,19 +57,14 @@ export default function MyQrModal({ onClose }: { onClose: () => void }) {
   const download = async () => {
     if (!qr) return;
     const W = 720,
-      H = 980,
+      H = 890,
       c = document.createElement("canvas");
     c.width = W;
     c.height = H;
     const g = c.getContext("2d")!;
     g.fillStyle = "#fff";
     g.fillRect(0, 0, W, H);
-    g.fillStyle = "#1450A8";
-    g.fillRect(0, 0, W, 110);
-    g.fillStyle = "#fff";
-    g.font = "700 40px 'Be Vietnam Pro', sans-serif";
     g.textAlign = "center";
-    g.fillText("DAIVI · VietQR", W / 2, 70);
     const img = new Image();
     img.src = await QRCode.toDataURL(qr.payload, {
       margin: 1,
@@ -78,22 +73,22 @@ export default function MyQrModal({ onClose }: { onClose: () => void }) {
       errorCorrectionLevel: "M",
     });
     await img.decode();
-    g.drawImage(img, 80, 150, 560, 560);
+    g.drawImage(img, 80, 60, 560, 560);
     g.fillStyle = "#0B1A3D";
     g.font = "700 36px 'Be Vietnam Pro', sans-serif";
-    g.fillText(qr.holder_name, W / 2, 780);
+    g.fillText(qr.holder_name, W / 2, 690);
     g.fillStyle = "#586A8A";
     g.font = "500 30px 'Be Vietnam Pro', sans-serif";
-    g.fillText(`${qr.bank_name} · ${qr.account_no}`, W / 2, 830);
+    g.fillText(`${qr.bank_name} · ${qr.account_no}`, W / 2, 740);
     if (qr.amount) {
       g.fillStyle = "#1450A8";
       g.font = "700 34px 'Be Vietnam Pro', sans-serif";
-      g.fillText(f.money(qr.amount), W / 2, 890);
+      g.fillText(f.money(qr.amount), W / 2, 800);
     }
     if (qr.note) {
       g.fillStyle = "#586A8A";
       g.font = "500 26px 'Be Vietnam Pro', sans-serif";
-      g.fillText(qr.note, W / 2, qr.amount ? 935 : 890);
+      g.fillText(qr.note, W / 2, qr.amount ? 845 : 800);
     }
     const a = document.createElement("a");
     a.href = c.toDataURL("image/png");

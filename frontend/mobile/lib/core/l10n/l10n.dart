@@ -43,9 +43,10 @@ const _s = <String, Map<String, String>>{
     'app.slogan': 'Ngân hàng số an toàn, xác thực bằng khuôn mặt',
     'welcome.login': 'Đăng nhập',
     'welcome.open': 'Mở tài khoản',
-    'welcome.scan': 'Quét QR',
+    'welcome.scan': 'Quét mã QR',
+    'welcome.lock': 'Khóa khẩn cấp',
     'welcome.lookup': 'Tra cứu hồ sơ',
-    'welcome.hotline': 'Hotline 1900 xxxx',
+    'welcome.hotline': 'Hotline 1900 6868',
     'f.username': 'Tên đăng nhập',
     'f.password': 'Mật khẩu',
     'f.phone': 'Số điện thoại',
@@ -294,21 +295,21 @@ const _s = <String, Map<String, String>>{
         'Khi chuyển trên 10 triệu đồng mỗi lần hoặc tổng trên 20 triệu đồng mỗi ngày, theo quy định của Ngân hàng Nhà nước.',
     'ai.q3': 'Mất điện thoại thì sao?',
     'ai.a3':
-        'Bấm Khóa khẩn cấp trên web hoặc gọi tổng đài 1900 xxxx. Bạn tự khóa thì tự mở lại trên app bằng khuôn mặt và OTP.',
+        'Bấm Khóa khẩn cấp trên web hoặc gọi tổng đài 1900 6868. Bạn tự khóa thì tự mở lại trên app bằng khuôn mặt và OTP.',
     'ai.fallback':
-        'Mình đã ghi nhận câu hỏi. Bạn có thể gọi tổng đài 1900 xxxx để được tư vấn chi tiết.',
+        'Mình đã ghi nhận câu hỏi. Bạn có thể gọi tổng đài 1900 6868 để được tư vấn chi tiết.',
     'ai.placeholder': 'Nhập câu hỏi của bạn...',
     'ai.send': 'Gửi',
-    'ai.note':
-        'Trả lời tự động cho câu hỏi thường gặp. Cần hỗ trợ thêm, gọi 1900 xxxx.',
+    'ai.note': 'Trả lời tự động cho câu hỏi thường gặp',
   },
   'en': {
     'app.slogan': 'Safe digital banking, verified by your face',
     'welcome.login': 'Sign in',
-    'welcome.open': 'Open an account',
+    'welcome.open': 'Open account',
     'welcome.scan': 'Scan QR',
+    'welcome.lock': 'Emergency lock',
     'welcome.lookup': 'Track application',
-    'welcome.hotline': 'Hotline 1900 xxxx',
+    'welcome.hotline': 'Hotline 1900 6868',
     'f.username': 'Username',
     'f.password': 'Password',
     'f.phone': 'Phone number',
@@ -558,12 +559,11 @@ const _s = <String, Map<String, String>>{
         'For transfers over 10 million VND each or over 20 million VND a day, under State Bank of Vietnam rules.',
     'ai.q3': 'What if I lose my phone?',
     'ai.a3':
-        'Use Emergency lock on the web or call 1900 xxxx. If you locked it yourself, you can unlock it in the app with your face and an OTP.',
+        'Use Emergency lock on the web or call 1900 6868. If you locked it yourself, you can unlock it in the app with your face and an OTP.',
     'ai.fallback':
-        "Thanks, I've noted your question. You can call 1900 xxxx for detailed advice.",
+        "Thanks, I've noted your question. You can call 1900 6868 for detailed advice.",
     'ai.placeholder': 'Type your question...',
     'ai.send': 'Send',
-    'ai.note':
-        'Automatic answers to common questions. For more help, call 1900 xxxx.',
+    'ai.note': 'Automatic answers to common questions',
   },
 };

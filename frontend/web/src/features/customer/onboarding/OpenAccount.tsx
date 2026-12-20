@@ -539,12 +539,11 @@ function Ekyc({
       )}
       {scanned && <Alert kind="i">{O.qrScanned}</Alert>}
       <ul className="qsl">
-        {O.qrSteps.map(([b, s], i) => (
+        {O.qrSteps.map((b, i) => (
           <li key={b} className={st(i)}>
             <i>{st(i) === "ok" ? <Icon n="check" s={13} /> : i + 1}</i>
             <div>
               <b>{b}</b>
-              <span>{s}</span>
             </div>
           </li>
         ))}
@@ -659,12 +658,11 @@ function Vneid({
       {url && <QrImage text={url} dim={!!bad} label={O.vnTitle} />}
       {local && <Alert kind="w">{O.lanWarn}</Alert>}
       <ul className="qsl">
-        {O.vnSteps.map(([b, s], i) => (
+        {O.vnSteps.map((b, i) => (
           <li key={b} className={i === 0 ? "on" : ""}>
             <i>{i + 1}</i>
             <div>
               <b>{b}</b>
-              <span>{s}</span>
             </div>
           </li>
         ))}

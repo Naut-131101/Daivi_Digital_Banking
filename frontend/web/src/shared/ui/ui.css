@@ -639,7 +639,7 @@
 .ux .qsl li {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
   font-size: 13px;
 }
 .ux .qsl li b {

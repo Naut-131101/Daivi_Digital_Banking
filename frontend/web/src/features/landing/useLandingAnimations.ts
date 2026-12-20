@@ -8,6 +8,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { AUTO } from "./events";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -60,7 +61,7 @@ export function useLandingAnimations(
                   overwrite: true,
                 });
               }
-            } else if (st.pin && s.progress > 0.002) {
+            } else if (st.pin && s.progress > 0.002 && !AUTO.on) {
               // cuộn lên: giữ cảnh đứng yên và nhảy về đầu quãng ghim
               base = max = Math.max(max, tl.progress());
               const top = s.start;

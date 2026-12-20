@@ -60,6 +60,25 @@ export const STREETS: Record<string, string[]> = {
   ],
 };
 
+/** Tâm bản đồ (vĩ độ, kinh độ) của từng quận; các điểm ATM / chi nhánh là điểm giả lập đặt quanh tâm này */
+export const DISTRICT_CENTER: Record<string, [number, number]> = {
+  "Ba Đình": [21.034, 105.819],
+  "Cầu Giấy": [21.031, 105.794],
+  "Đống Đa": [21.0125, 105.8265],
+  "Quận 1": [10.7765, 106.701],
+  "Quận 3": [10.7835, 106.686],
+  "Thủ Đức": [10.85, 106.7715],
+  "Hồng Bàng": [20.862, 106.678],
+  "Lê Chân": [20.8505, 106.682],
+  "Ngô Quyền": [20.858, 106.7005],
+  "Hải Châu": [16.061, 108.2205],
+  "Thanh Khê": [16.0655, 108.19],
+  "Sơn Trà": [16.08, 108.2405],
+  "Ninh Kiều": [10.0335, 105.7805],
+  "Cái Răng": [10.0035, 105.7795],
+  "Bình Thủy": [10.069, 105.7505],
+};
+
 // Icon của các mục Tính năng, Mẹo an toàn, Dịch vụ, Huy hiệu (cùng thứ tự với chữ trong vi.ts)
 export const FEATURE_ICONS: IconName[] = [
   "send",

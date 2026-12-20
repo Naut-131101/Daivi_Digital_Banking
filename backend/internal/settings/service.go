@@ -111,9 +111,9 @@ func (sv *Service) CustomerChangePassword(cur *models.CurrentCustomer, in Change
 		return nil, err
 	}
 	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", c.ID, "PASSWORD_CHANGED", "", nil, ci.IP, ci.UA)
-	sv.notificationRepo.Notify(c.ID, "SECURITY", "Mật khẩu đã được thay đổi", "Các thiết bị khác đã được đăng xuất. Nếu không phải bạn, hãy gọi ngay 1900 xxxx.")
-	integrations.Notify(c.Phone, "DAIVI: Mat khau dang nhap vua duoc thay doi. Neu khong phai quy khach, goi ngay 1900 xxxx.",
-		integrations.Mail{Title: "Mật khẩu đã được thay đổi", Msg: "Các thiết bị khác đã được đăng xuất.", Note: "Không phải bạn? Gọi ngay 1900 xxxx.", Link: "/login"})
+	sv.notificationRepo.Notify(c.ID, "SECURITY", "Mật khẩu đã được thay đổi", "Các thiết bị khác đã được đăng xuất. Nếu không phải bạn, hãy gọi ngay 1900 6868.")
+	integrations.Notify(c.Phone, "DAIVI: Mat khau dang nhap vua duoc thay doi. Neu khong phai quy khach, goi ngay 1900 6868.",
+		integrations.Mail{Title: "Mật khẩu đã được thay đổi", Msg: "Các thiết bị khác đã được đăng xuất.", Note: "Không phải bạn? Gọi ngay 1900 6868.", Link: "/login"})
 	return map[string]any{"message": "Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất."}, nil
 }
 
@@ -152,7 +152,7 @@ func (sv *Service) CustomerChangePIN(cur *models.CurrentCustomer, in ChangePINIn
 		return nil, err
 	}
 	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", c.ID, "PIN_CHANGED", "", map[string]bool{"first": !c.HasPIN}, ci.IP, ci.UA)
-	sv.notificationRepo.Notify(c.ID, "SECURITY", "Mã PIN giao dịch đã được thay đổi", "Nếu không phải bạn, hãy khóa tài khoản trong Cài đặt hoặc gọi ngay 1900 xxxx.")
+	sv.notificationRepo.Notify(c.ID, "SECURITY", "Mã PIN giao dịch đã được thay đổi", "Nếu không phải bạn, hãy khóa tài khoản trong Cài đặt hoặc gọi ngay 1900 6868.")
 	return map[string]any{"message": "Đã đổi mã PIN"}, nil
 }
 
@@ -587,7 +587,7 @@ func (sv *Service) CustomerEmailVerify(cur *models.CurrentCustomer, in EmailInpu
 		return nil, err
 	}
 	sv.auditRepo.Audit("KHACH_HANG", "CUSTOMER", c.ID, "EMAIL_CHANGED", "", map[string]string{"old": c.Email, "new": email}, ci.IP, ci.UA)
-	sv.notificationRepo.Notify(c.ID, "SECURITY", "Email đã được thay đổi", "Email nhận thông báo mới: "+email+". Nếu không phải bạn, hãy gọi ngay 1900 xxxx.")
+	sv.notificationRepo.Notify(c.ID, "SECURITY", "Email đã được thay đổi", "Email nhận thông báo mới: "+email+". Nếu không phải bạn, hãy gọi ngay 1900 6868.")
 	return map[string]any{"email": email}, nil
 }
 

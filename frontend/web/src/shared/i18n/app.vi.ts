@@ -136,11 +136,7 @@ const appVi = {
     sendOtp: "Gửi mã OTP",
     qrTitle: "Quét mã bằng điện thoại",
     qrSub: "Mở app DAIVI, chọn Quét QR rồi quét mã này.",
-    qrSteps: [
-      ["Chụp hai mặt CCCD", "Đủ sáng, không lóa"],
-      ["Quét chip NFC", "Áp CCCD vào lưng điện thoại"],
-      ["Quét khuôn mặt", "So khớp với ảnh trong chip"],
-    ],
+    qrSteps: ["Chụp hai mặt CCCD", "Quét chip NFC", "Quét khuôn mặt"],
     qrExp: "Mã QR hết hạn sau",
     qrNoShare: "Không chia sẻ mã này cho người khác.",
     qrExpired: "Mã QR đã hết hạn.",
@@ -154,9 +150,9 @@ const appVi = {
     vnTitle: "Xác thực qua VNeID",
     vnSub: "Quét bằng camera điện thoại, đăng nhập VNeID và đồng ý chia sẻ.",
     vnSteps: [
-      ["Quét mã bằng camera điện thoại", "Trang VNeID mở trên điện thoại"],
-      ["Đồng ý chia sẻ", "Thông tin trên CCCD"],
-      ["DAIVI kiểm tra chữ ký số", "Dữ liệu do Bộ Công an ký số"],
+      "Quét mã bằng camera điện thoại",
+      "Đồng ý chia sẻ",
+      "DAIVI kiểm tra chữ ký số",
     ],
     vnWait: "Đang chờ bạn đồng ý trên VNeID…",
     vnDenied:
@@ -264,7 +260,7 @@ const appVi = {
     approvedNote: "Mật khẩu tạm đã gửi qua SMS.",
     devPw: "Mật khẩu tạm (chỉ hiện khi chạy dev):",
     firstLogin: "Đăng nhập lần đầu",
-    rejectedNote: "Liên hệ 1900 xxxx hoặc đến quầy để được hỗ trợ.",
+    rejectedNote: "Liên hệ 1900 6868 hoặc đến quầy để được hỗ trợ.",
   },
   act: {
     heroTitle: "Kích hoạt tài khoản",
