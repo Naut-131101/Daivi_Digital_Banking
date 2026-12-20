@@ -92,8 +92,9 @@ var reCardNo = regexp.MustCompile(`^9704[0-9]{12}([0-9]{3})?$`)
 
 // thẻ nội địa NAPAS có 16 hoặc 19 số, 6 số đầu là BIN ngân hàng
 
-// Hàm findCardRecipient: khách không chọn ngân hàng mà nhập số thẻ → nhận ra ngân hàng từ 6 số đầu (BIN), tra tên chủ thẻ qua NAPAS (giả lập)
-func (sv *Service) findCardRecipient(cardNo string) (*recipient, error) {
+// Hàm findCardRecipient: khách không chọn ngân hàng mà nhập số thẻ → nhận ra ngân hàng từ 6 số đầu (BIN), tra tên chủ thẻ qua NAPAS (giả lập).
+// 20/12: thẻ không có trong danh sách mẫu thì thử hỏi Casso (gửi số thẻ thay cho số tài khoản); Casso không trả tên thì báo không tìm thấy như cũ
+func (sv *Service) findCardRecipient(userID, cardNo string) (*recipient, error) {
 	if !reCardNo.MatchString(cardNo) {
 		return nil, utils.NewError(400, "CARD_NO_INVALID", "Số thẻ ATM nội địa gồm 16 hoặc 19 số, bắt đầu bằng 9704").WithDetails(map[string]string{"account_no": "Số thẻ không hợp lệ"})
 	}
@@ -108,20 +109,39 @@ func (sv *Service) findCardRecipient(cardNo string) (*recipient, error) {
 		return nil, utils.NewError(400, "CARD_INTERNAL", "Thẻ DAIVI: hãy chuyển tới số tài khoản DAIVI của người nhận")
 	}
 	name, err := sv.cardRepo.NapasCardLookup(cardNo)
-	if errors.Is(err, shared.ErrNotFound) {
-		return nil, shared.ErrRecipientUnknown
+	if err == nil {
+		return &recipient{bank: b, accountNo: cardNo, name: name, card: true}, nil
 	}
-	if err != nil {
+	if !errors.Is(err, shared.ErrNotFound) {
 		return nil, err
 	}
-	return &recipient{bank: b, accountNo: cardNo, name: name, card: true}, nil
+	if !integrations.LookupEnabled() {
+		return nil, shared.ErrRecipientUnknown
+	}
+	// dùng chung 20 lượt tra / ngày với tra số tài khoản
+	if !takeLookupQuota(userID) {
+		return nil, errLookupLimit
+	}
+	name, err = integrations.LookupAccountName(b.Bin, cardNo)
+	switch {
+	case err == nil:
+		sv.cardRepo.SaveLookedUpCard(cardNo, b.Code, name)
+		return &recipient{bank: b, accountNo: cardNo, name: name, card: true}, nil
+	case errors.Is(err, integrations.ErrLookupBusy):
+		log.Println("tra tên chủ thẻ qua Casso:", err)
+		return nil, shared.ErrLookupBusy
+	default:
+		// ghi log (che số thẻ) để biết Casso có hỗ trợ tra theo số thẻ không
+		log.Printf("tra tên chủ thẻ qua Casso: không có kết quả (%s******%s): %v", cardNo[:6], cardNo[len(cardNo)-4:], err)
+		return nil, shared.ErrRecipientUnknown
+	}
 }
 
 // Hàm findRecipient: trong DAIVI thì tìm tài khoản thật, ngân hàng khác thì hỏi NAPAS giả lập
 func (sv *Service) findRecipient(userID, bankCode, accountNo string) (*recipient, error) {
 	accountNo = strings.ReplaceAll(strings.TrimSpace(accountNo), " ", "")
 	if strings.TrimSpace(bankCode) == "" || strings.EqualFold(bankCode, "CARD") {
-		return sv.findCardRecipient(accountNo)
+		return sv.findCardRecipient(userID, accountNo)
 	}
 	if !reAccNo.MatchString(accountNo) {
 		return nil, shared.ErrAccountNoFormat

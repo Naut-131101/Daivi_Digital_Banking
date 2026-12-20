@@ -86,6 +86,11 @@ func (rp *Repository) ActivateCard(id string) {
 	rp.db.Exec(shared.Ctx, `UPDATE cards SET status = 'ACTIVE' WHERE id::text = $1 AND status = 'INACTIVE'`, id)
 }
 
+// Hàm SaveLookedUpCard: lưu tên chủ thẻ vừa tra được qua Casso để lần sau khỏi tra lại
+func (rp *Repository) SaveLookedUpCard(cardNo, bankCode, name string) {
+	rp.db.Exec(shared.Ctx, `INSERT INTO napas_cards (card_no, bank_code, holder_name) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, cardNo, bankCode, name)
+}
+
 // Hàm NapasCardLookup: tra tên chủ thẻ ATM nội địa ở ngân hàng khác (NAPAS giả lập)
 func (rp *Repository) NapasCardLookup(cardNo string) (string, error) {
 	var name string
