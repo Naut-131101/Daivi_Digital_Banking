@@ -134,12 +134,19 @@ func (hd *Handler) OpsDecideUnlock(c *gin.Context) {
 	}
 }
 
-// Hàm OpsCustomerBalances: GD-07 xem số dư sau khi đối chiếu CCCD gốc. Đường dẫn: POST /api/v1/ops/customers/:id/balances
+// Hàm OpsCustomerBalanceOTP: GD-07 gửi OTP về SĐT của khách để khách đồng ý cho xem số dư.
+// Đường dẫn: POST /api/v1/ops/customers/:id/balances/otp
+func (hd *Handler) OpsCustomerBalanceOTP(c *gin.Context) {
+	r, err := hd.svc.CustomerBalanceOTPOps(shared.GetCurrentUser(c), c.Param("id"), c.ClientIP(), shared.Device(c))
+	shared.Reply(c, r, err)
+}
+
+// Hàm OpsCustomerBalances: GD-07 xem số dư sau khi nhập OTP của khách. Đường dẫn: POST /api/v1/ops/customers/:id/balances
 func (hd *Handler) OpsCustomerBalances(c *gin.Context) {
 	var in struct {
-		IDChecked bool `json:"id_checked"`
+		OTP string `json:"otp"`
 	}
 	c.ShouldBindJSON(&in)
-	r, err := hd.svc.CustomerBalancesOps(shared.GetCurrentUser(c), c.Param("id"), in.IDChecked, c.ClientIP(), shared.Device(c))
+	r, err := hd.svc.CustomerBalancesOps(shared.GetCurrentUser(c), c.Param("id"), in.OTP, c.ClientIP(), shared.Device(c))
 	shared.Reply(c, r, err)
 }

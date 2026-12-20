@@ -28,8 +28,15 @@ const vi = {
   pin6: "PIN 6 số của bạn",
   cu: {
     balTitle: "Số dư tài khoản",
-    balCheck: "Khách có mặt, đã đối chiếu CCCD gốc",
-    balBtn: "Xem số dư",
+    balSub:
+      "Khách đọc mã OTP gửi về số điện thoại của họ để đồng ý cho xem số dư.",
+    balBtn: "Gửi OTP cho khách",
+    balSent: (p: string) => `Đã gửi OTP tới ${p}`,
+    balOk: "Xem số dư",
+    balCancel: "Hủy",
+    consentSub:
+      "Số dư, sổ tiết kiệm, khoản vay của khách chỉ hiện khi khách đọc mã OTP gửi về số điện thoại của họ. Đồng ý một lần dùng được 30 phút.",
+    consentOk: "Mở thông tin khách",
     title: "Tra cứu khách hàng",
     sub: "Tìm theo họ tên (không cần dấu), số điện thoại, CCCD, số tài khoản hoặc mã CIF. Thông tin nhạy cảm đã được che.",
     search: "Nhập họ tên, SĐT, CCCD, số tài khoản, CIF…",
@@ -408,8 +415,15 @@ const en: O = {
   pin6: "Your 6-digit PIN",
   cu: {
     balTitle: "Account balances",
-    balCheck: "Customer present, original ID checked",
-    balBtn: "Show balances",
+    balSub:
+      "The customer reads out the OTP sent to their phone to agree to show balances.",
+    balBtn: "Send OTP to customer",
+    balSent: (p: string) => `OTP sent to ${p}`,
+    balOk: "Show balances",
+    balCancel: "Cancel",
+    consentSub:
+      "Balances, savings and loans are shown only after the customer reads out the OTP sent to their phone. One approval lasts 30 minutes.",
+    consentOk: "Open customer info",
     title: "Customer lookup",
     sub: "Search by name (accents optional), phone, ID, account number or CIF. Sensitive data is masked.",
     search: "Name, phone, ID, account number, CIF…",

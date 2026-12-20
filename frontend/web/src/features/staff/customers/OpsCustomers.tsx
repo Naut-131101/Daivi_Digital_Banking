@@ -7,12 +7,16 @@ import { staffCall } from "@/shared/auth/staff";
 import { useO } from "@/shared/i18n/ops";
 import Icon from "@/shared/ui/Icon";
 import {
+  mmss,
+  OtpBoxes,
   PageBar,
   PageBox,
+  useCountdown,
   useFmt,
   usePage,
   useErrToast,
 } from "@/shared/ui/kit";
+import { useS } from "@/shared/i18n/staff";
 import { fieldErrors, PinField } from "@/shared/ui/settings-kit";
 import StaffShell, { useStaff } from "@/features/staff/layout/StaffShell";
 import { toast } from "@/shared/toast";
@@ -544,41 +548,28 @@ function UnlockForm({
   );
 }
 
-// Component Balances: GD-07 (chốt 28/11) mặc định ẩn số dư; khách có mặt tại quầy, GDV tick "Đã đối chiếu CCCD gốc"
-// rồi bấm Xem số dư thì backend mới trả số dư (và ghi audit_logs BALANCE_VIEW)
+type BalRow = {
+  account_no: string;
+  type: string;
+  balance: number;
+  status: string;
+};
+
+// Component Balances: GD-07 (chốt 20/12) mặc định ẩn số dư. GDV bấm Gửi OTP cho khách, hệ thống gửi mã về SĐT của khách;
+// khách đồng ý thì đọc mã, GDV nhập đủ 6 số mới xem được số dư (backend ghi audit_logs BALANCE_VIEW và báo cho khách).
+// Khách vừa đồng ý trong 30 phút (ví dụ ở Quầy sản phẩm) thì hiện luôn, không hỏi OTP lại.
 function Balances({ id }: { id: string }) {
   const O = useO().cu;
   const f = useFmt();
-  const { fail } = useStaff();
-  const [ok, setOk] = useState(false);
-  const [rows, setRows] = useState<
-    | { account_no: string; type: string; balance: number; status: string }[]
-    | null
-  >(null);
-  const [err, setErr] = useErrToast();
-  // Hàm show: gọi API xem số dư
-  const show = async () => {
-    setErr("");
-    try {
-      setRows(
-        (
-          await staffCall<{
-            accounts: {
-              account_no: string;
-              type: string;
-              balance: number;
-              status: string;
-            }[];
-          }>(`/api/v1/ops/customers/${id}/balances`, {
-            method: "POST",
-            body: { id_checked: ok },
-          })
-        ).accounts,
-      );
-    } catch (e) {
-      setErr(fail(e));
-    }
-  };
+  const [rows, setRows] = useState<BalRow[] | null>(null);
+  useEffect(() => {
+    staffCall<{ accounts: BalRow[] }>(`/api/v1/ops/customers/${id}/balances`, {
+      method: "POST",
+      body: { otp: "" },
+    })
+      .then((r) => setRows(r.accounts))
+      .catch(() => setRows(null));
+  }, [id]);
   return (
     <>
       <h4 className="cu-h4">{O.balTitle}</h4>
@@ -594,35 +585,126 @@ function Balances({ id }: { id: string }) {
           ))}
         </div>
       ) : (
-        <div
-          style={{
-            display: "flex",
-            gap: 12,
-            alignItems: "center",
-            flexWrap: "wrap",
-          }}
-        >
-          <label
-            style={{
-              display: "flex",
-              gap: 8,
-              alignItems: "center",
-              fontSize: 14,
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={ok}
-              onChange={(e) => setOk(e.target.checked)}
-            />
-            {O.balCheck}
-          </label>
-          <button className="b s o" disabled={!ok} onClick={show}>
-            <Icon n="eye" s={16} />
-            {O.balBtn}
-          </button>
-        </div>
+        <CustomerConsent
+          id={id}
+          onOk={(r) => setRows(r as BalRow[])}
+          sub={O.balSub}
+          okText={O.balOk}
+        />
       )}
     </>
+  );
+}
+
+// Component CustomerConsent: dùng chung cho GD-07 (xem số dư) và Quầy sản phẩm (GD-13, GD-14, GD-15).
+// Gửi OTP về SĐT của khách, khách đọc mã cho GDV nhập; đúng mã thì mở quyền xem thông tin tài khoản 30 phút
+export function CustomerConsent({
+  id,
+  onOk,
+  sub,
+  okText,
+}: {
+  id: string;
+  onOk: (accounts: unknown[]) => void;
+  sub: string;
+  okText: string;
+}) {
+  const O = useO().cu;
+  const S = useS();
+  const { fail } = useStaff();
+  const [sent, setSent] = useState<{ phone: string; dev_otp?: string } | null>(
+    null,
+  );
+  const [tick, setTick] = useState(0);
+  const [otp, setOtp] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [, setErr] = useErrToast();
+  const left = useCountdown(60, tick);
+  // Hàm send: xin OTP gửi về SĐT của khách
+  const send = async () => {
+    setErr("");
+    setOtp("");
+    setBusy(true);
+    try {
+      setSent(
+        await staffCall<{ phone: string; dev_otp?: string }>(
+          `/api/v1/ops/customers/${id}/balances/otp`,
+          { method: "POST" },
+        ),
+      );
+      setTick((n) => n + 1);
+    } catch (e) {
+      setErr(fail(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Hàm check: gửi OTP khách đọc cho, đúng mã thì báo cho component cha
+  const check = async (code = otp) => {
+    if (code.length < 6) return;
+    setErr("");
+    setBusy(true);
+    try {
+      const r = await staffCall<{ accounts: unknown[] }>(
+        `/api/v1/ops/customers/${id}/balances`,
+        { method: "POST", body: { otp: code } },
+      );
+      onOk(r.accounts);
+    } catch (e) {
+      setErr(fail(e));
+      setOtp("");
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!sent)
+    return (
+      <div className="cu-bal">
+        <p>{sub}</p>
+        <button className="b s o" disabled={busy} onClick={send}>
+          <Icon n="shield" s={16} />
+          {O.balBtn}
+        </button>
+      </div>
+    );
+  return (
+    <div className="cu-bal">
+      <p>{O.balSent(sent.phone)}</p>
+      <OtpBoxes value={otp} onChange={setOtp} onDone={check} />
+      {sent.dev_otp && (
+        <p className="dev">
+          {S.otp.dev} <b>{sent.dev_otp}</b>
+        </p>
+      )}
+      <div className="cu-bal-row">
+        {left > 0 ? (
+          <span>
+            {S.otp.resend} · {mmss(left)}
+          </span>
+        ) : (
+          <button className="sx-link" disabled={busy} onClick={send}>
+            {S.otp.resend}
+          </button>
+        )}
+        <button
+          className="b s o"
+          disabled={busy}
+          onClick={() => {
+            setSent(null);
+            setOtp("");
+          }}
+        >
+          {O.balCancel}
+        </button>
+        <button
+          className="b s"
+          disabled={busy || otp.length < 6}
+          onClick={() => check()}
+        >
+          <Icon n="eye" s={16} />
+          {okText}
+        </button>
+      </div>
+    </div>
   );
 }

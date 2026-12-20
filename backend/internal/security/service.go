@@ -86,7 +86,12 @@ func (sv *Service) SendCustomerOTP(ref, purpose, phone, action string) (string, 
 	if err := sv.repo.SaveCustomerOTP(ref, purpose, phone, utils.SHA256(code), config.Cfg.CustomerOTPTTL); err != nil {
 		return "", err
 	}
-	integrations.SendSMS(phone, fmt.Sprintf("DAIVI: Ma OTP %s cua quy khach la %s, hieu luc 5 phut. Khong chia se ma nay cho bat ky ai.", action, code))
+	msg := fmt.Sprintf("DAIVI: Ma OTP %s cua quy khach la %s, hieu luc 5 phut. Khong chia se ma nay cho bat ky ai.", action, code)
+	if purpose == "BALANCE_VIEW" {
+		// GD-07: mã này khách phải đọc cho nhân viên tại quầy nên dặn chỉ đọc khi đang ngồi ở quầy
+		msg = fmt.Sprintf("DAIVI: Ma %s de dong y cho nhan vien tai quay xem so du, so tiet kiem, khoan vay cua quy khach, hieu luc 5 phut. Chi doc ma khi quy khach dang co mat tai quay DAIVI.", code)
+	}
+	integrations.SendSMS(phone, msg)
 	return code, nil
 }
 

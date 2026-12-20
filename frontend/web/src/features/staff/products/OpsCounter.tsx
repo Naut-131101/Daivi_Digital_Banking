@@ -11,6 +11,9 @@ import {
   type ReactNode,
 } from "react";
 import { staffCall } from "@/shared/auth/staff";
+import { ApiError } from "@/shared/api/client";
+import { useO } from "@/shared/i18n/ops";
+import { CustomerConsent } from "@/features/staff/customers/OpsCustomers";
 import { useP } from "@/shared/i18n/prod";
 import Icon from "@/shared/ui/Icon";
 import {
@@ -155,6 +158,9 @@ function Body() {
   const [tab, setTab] = useState<Tab>("sav");
   const [err, setErr] = useErrToast();
   const [tick, setTick] = useState(0);
+  // need: khách chưa nhập OTP đồng ý cho GDV xem thông tin tài khoản (chốt 20/12)
+  const [need, setNeed] = useState(false);
+  const O = useO().cu;
 
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("id");
@@ -164,6 +170,7 @@ function Body() {
     if (!cid) return;
     staffCall<Products>(`/api/v1/ops/customers/${cid}/products`)
       .then((r) => {
+        setNeed(false);
         setD(r);
         setAcc((a) =>
           r.accounts.some((x) => x.account_no === a && x.status === "ACTIVE")
@@ -171,7 +178,11 @@ function Body() {
             : (r.accounts.find((x) => x.status === "ACTIVE")?.account_no ?? ""),
         );
       })
-      .catch((e) => setErr(fail(e)));
+      .catch((e) => {
+        if (e instanceof ApiError && e.code === "CUSTOMER_CONSENT_REQUIRED")
+          setNeed(true);
+        else setErr(fail(e));
+      });
   }, [cid, fail]);
   useEffect(() => {
     load();
@@ -216,7 +227,22 @@ function Body() {
             {C.find}
           </button>
         </form>
-        {cid && !d && !err ? (
+        {cid && need ? (
+          <>
+            {found?.find((c) => c.id === cid) && (
+              <h4 className="cu-h4">
+                {found.find((c) => c.id === cid)!.full_name} ·{" "}
+                {found.find((c) => c.id === cid)!.cif}
+              </h4>
+            )}
+            <CustomerConsent
+              id={cid}
+              onOk={() => load()}
+              sub={O.consentSub}
+              okText={O.consentOk}
+            />
+          </>
+        ) : cid && !d && !err ? (
           <span
             className="dv-sk"
             style={{ width: "100%", height: 120, borderRadius: 12 }}

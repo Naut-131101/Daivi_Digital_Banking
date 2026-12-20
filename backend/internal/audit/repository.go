@@ -32,6 +32,15 @@ func (rp *Repository) Audit(logType, actorType, actorID, action, target string, 
 		logType, actorType, actorID, action, target, b, ip, device)
 }
 
+// Hàm ConsentValid: GD-07 / GD-13 (chốt 20/12) khách đã nhập OTP đồng ý cho đúng nhân viên này xem thông tin tài khoản
+// trong vòng `minutes` phút gần nhất chưa (dựa vào dòng BALANCE_VIEW trong audit_logs)
+func (rp *Repository) ConsentValid(staffID, customerID string, minutes int) bool {
+	var ok bool
+	rp.db.QueryRow(shared.Ctx, `SELECT EXISTS (SELECT 1 FROM audit_logs WHERE actor_type = 'STAFF' AND actor_id = $1
+		AND action = 'BALANCE_VIEW' AND target = $2 AND created_at > now() - make_interval(mins => $3))`, staffID, customerID, minutes).Scan(&ok)
+	return ok
+}
+
 // ===== Phần nhật ký hệ thống (bảng audit_logs) cho Admin =====
 
 // Struct AuditRow: một dòng nhật ký

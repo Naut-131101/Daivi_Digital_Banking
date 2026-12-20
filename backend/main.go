@@ -85,7 +85,7 @@ func main() {
 	notificationSvc := notification.NewService(notificationRepo)
 	productSvc := product.NewService(productRepo, accountRepo, adminSvc, adminRepo, auditRepo, cardRepo, customerRepo, notificationRepo, securitySvc, staffSvc, staffRepo)
 	onboardingSvc := onboarding.NewService(onboardingRepo, accountRepo, auditRepo, cardSvc, customerSvc, customerRepo, notificationRepo, productSvc, productRepo, securitySvc, securityRepo, staffSvc, staffRepo)
-	requestSvc := request.NewService(requestRepo, accountRepo, auditRepo, customerRepo, notificationRepo, staffSvc)
+	requestSvc := request.NewService(requestRepo, accountRepo, auditRepo, customerRepo, notificationRepo, staffSvc, securitySvc)
 	supportSvc := support.NewService(supportRepo, accountRepo, auditRepo, notificationRepo)
 	transferSvc := transfer.NewService(transferRepo, accountRepo, auditRepo, cardRepo, customerSvc, customerRepo, notificationRepo, securitySvc, securityRepo, staffSvc)
 

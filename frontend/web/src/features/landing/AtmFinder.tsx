@@ -110,7 +110,9 @@ export default function AtmFinder() {
           : "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
           maxZoom: 19,
-          attribution: key ? "© OpenStreetMap © CARTO" : "© OpenStreetMap",
+          attribution: key
+            ? "© OpenStreetMap contributors, © CARTO"
+            : "© OpenStreetMap contributors",
         },
       ).addTo(m);
       pins.current = L.layerGroup().addTo(m);

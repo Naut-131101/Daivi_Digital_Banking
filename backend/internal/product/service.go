@@ -111,13 +111,17 @@ func cicGroup(idNumber string) int {
 }
 
 // Hàm CustomerProducts: mọi thông tin GDV cần để tư vấn tại quầy (tài khoản, sổ tiết kiệm, khoản vay, thẻ...)
-func (sv *Service) CustomerProducts(customerID string) (map[string]any, error) {
+// Chốt 20/12: có số dư, sổ, khoản vay nên khách phải nhập OTP đồng ý trước (hiệu lực 30 phút cho đúng nhân viên đó)
+func (sv *Service) CustomerProducts(user *models.CurrentUser, customerID string) (map[string]any, error) {
 	c, err := sv.customerRepo.GetCustomerRow(customerID)
 	if errors.Is(err, shared.ErrNotFound) {
 		return nil, shared.ErrCustomerNotFound
 	}
 	if err != nil {
 		return nil, err
+	}
+	if !sv.auditRepo.ConsentValid(user.StaffID, c.ID, shared.ConsentMinutes) {
+		return nil, shared.ErrConsentRequired
 	}
 	accs, err := sv.accountRepo.CustomerAccounts(c.ID)
 	if err != nil {

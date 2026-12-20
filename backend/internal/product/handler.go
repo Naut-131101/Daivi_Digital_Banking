@@ -19,7 +19,7 @@ func NewHandler(svc *Service) *Handler {
 
 // Hàm OpsCustomerProducts: các sản phẩm khách đang có. Đường dẫn: GET /api/v1/ops/customers/:id/products
 func (hd *Handler) OpsCustomerProducts(c *gin.Context) {
-	r, err := hd.svc.CustomerProducts(c.Param("id"))
+	r, err := hd.svc.CustomerProducts(shared.GetCurrentUser(c), c.Param("id"))
 	shared.Reply(c, r, err)
 }
 

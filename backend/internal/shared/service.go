@@ -222,7 +222,9 @@ var (
 	ErrCaptchaWrong   = utils.NewError(400, "CAPTCHA_INVALID", "Mã xác thực không đúng hoặc đã hết hạn, vui lòng nhập mã mới")
 	ErrCustOTPWrong   = utils.NewError(400, "OTP_INVALID", "Mã OTP không đúng")
 	ErrCustOTPExpired = utils.NewError(400, "OTP_EXPIRED", "Mã OTP đã hết hạn hoặc đã dùng, vui lòng gửi lại mã")
-	ErrCustOTPTooMany = utils.NewError(429, "OTP_TOO_MANY_ATTEMPTS", "Nhập sai OTP quá 5 lần, mã đã bị hủy. Vui lòng gửi lại mã mới")
+	// GD-07 / GD-13 (chốt 20/12): nhân viên chưa có OTP đồng ý của khách thì không xem được số dư, sổ, khoản vay
+	ErrConsentRequired = utils.NewError(403, "CUSTOMER_CONSENT_REQUIRED", "Khách chưa đồng ý cho xem thông tin tài khoản. Gửi OTP cho khách trước")
+	ErrCustOTPTooMany  = utils.NewError(429, "OTP_TOO_MANY_ATTEMPTS", "Nhập sai OTP quá 5 lần, mã đã bị hủy. Vui lòng gửi lại mã mới")
 )
 
 // Múi giờ Việt Nam để hiện giờ trong SMS
@@ -777,3 +779,6 @@ func MoneyText(n int64) string {
 	}
 	return b.String()
 }
+
+// ConsentMinutes: khách nhập OTP đồng ý một lần thì nhân viên đó xem được thông tin tài khoản của khách trong 30 phút
+const ConsentMinutes = 30

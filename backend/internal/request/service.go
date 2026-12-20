@@ -11,6 +11,7 @@ import (
 	"github.com/daivi/daivi-backend/internal/customer"
 	"github.com/daivi/daivi-backend/internal/models"
 	"github.com/daivi/daivi-backend/internal/notification"
+	"github.com/daivi/daivi-backend/internal/security"
 	"github.com/daivi/daivi-backend/internal/shared"
 	"github.com/daivi/daivi-backend/internal/staff"
 	"github.com/daivi/daivi-backend/platform/integrations"
@@ -26,11 +27,12 @@ type Service struct {
 	customerRepo     *customer.Repository
 	notificationRepo *notification.Repository
 	staff            *staff.Service
+	security         *security.Service // gửi / kiểm tra OTP của khách (GD-07 xem số dư)
 }
 
 // Hàm NewService: tạo Service của nghiệp vụ yêu cầu nghiệp vụ
-func NewService(repo *Repository, accountRepo *account.Repository, auditRepo *audit.Repository, customerRepo *customer.Repository, notificationRepo *notification.Repository, staff *staff.Service) *Service {
-	return &Service{repo: repo, accountRepo: accountRepo, auditRepo: auditRepo, customerRepo: customerRepo, notificationRepo: notificationRepo, staff: staff}
+func NewService(repo *Repository, accountRepo *account.Repository, auditRepo *audit.Repository, customerRepo *customer.Repository, notificationRepo *notification.Repository, staff *staff.Service, sec *security.Service) *Service {
+	return &Service{repo: repo, accountRepo: accountRepo, auditRepo: auditRepo, customerRepo: customerRepo, notificationRepo: notificationRepo, staff: staff, security: sec}
 }
 
 // ============================================================

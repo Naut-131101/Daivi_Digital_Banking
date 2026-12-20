@@ -10856,6 +10856,288 @@
 					]
 				},
 				{
+					"name": "GD-07 xem số dư: chưa có OTP của khách → 403 CUSTOMER_CONSENT_REQUIRED",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers/{{locked_cid}}/balances",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers",
+								"{{locked_cid}}",
+								"balances"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{gdv_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"otp\": \"\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = CUSTOMER_CONSENT_REQUIRED\", () => pm.expect(r.error.code).to.eql(\"CUSTOMER_CONSENT_REQUIRED\"));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GD-07 xem số dư: gửi OTP về SĐT của khách",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers/{{locked_cid}}/balances/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers",
+								"{{locked_cid}}",
+								"balances",
+								"otp"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{gdv_token}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"SĐT bị che\", () => pm.expect(r.data.phone.includes(\"*\")).to.be.true);",
+									"pm.test(\"Có OTP dev\", () => pm.expect(/^\\d{6}$/.test(r.data.dev_otp)).to.be.true);",
+									"pm.collectionVariables.set(\"bal_otp11\", r.data.dev_otp);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GD-07 xem số dư: OTP sai → 400",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers/{{locked_cid}}/balances",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers",
+								"{{locked_cid}}",
+								"balances"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{gdv_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"otp\": \"000000\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GD-07 xem số dư: khách đọc đúng OTP → xem được số dư",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers/{{locked_cid}}/balances",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers",
+								"{{locked_cid}}",
+								"balances"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{gdv_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"otp\": \"{{bal_otp11}}\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Có số dư tài khoản\", () => pm.expect(r.data.accounts.length >= 1 && typeof r.data.accounts[0].balance === \"number\").to.be.true);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "GD-07 xem số dư: trong 30 phút xem lại không cần OTP",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers/{{locked_cid}}/balances",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers",
+								"{{locked_cid}}",
+								"balances"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{gdv_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"otp\": \"\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+								]
+							}
+						}
+					]
+				},
+				{
 					"name": "Đề xuất thiếu đối chiếu CCCD → 400",
 					"request": {
 						"method": "POST",
@@ -23840,6 +24122,165 @@
 									"const r = pm.response.json();",
 									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
 									"pm.collectionVariables.set(\"c16\", r.data.items[0].id);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Quầy sản phẩm: khách chưa đồng ý → 403 CUSTOMER_CONSENT_REQUIRED",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers/{{c16}}/products",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers",
+								"{{c16}}",
+								"products"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{g16}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+									"pm.test(\"error.code = CUSTOMER_CONSENT_REQUIRED\", () => pm.expect(r.error.code).to.eql(\"CUSTOMER_CONSENT_REQUIRED\"));"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Quầy sản phẩm: gửi OTP về SĐT của khách",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers/{{c16}}/balances/otp",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers",
+								"{{c16}}",
+								"balances",
+								"otp"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{g16}}",
+									"type": "string"
+								}
+							]
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"SĐT bị che\", () => pm.expect(r.data.phone.includes(\"*\")).to.be.true);",
+									"pm.test(\"Có OTP dev\", () => pm.expect(/^\\d{6}$/.test(r.data.dev_otp)).to.be.true);",
+									"pm.collectionVariables.set(\"bal_otp16\", r.data.dev_otp);"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Quầy sản phẩm: khách đọc đúng OTP → xem được số dư",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/v1/ops/customers/{{c16}}/balances",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ops",
+								"customers",
+								"{{c16}}",
+								"balances"
+							]
+						},
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{g16}}",
+									"type": "string"
+								}
+							]
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\"otp\": \"{{bal_otp16}}\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"const r = pm.response.json();",
+									"pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+									"pm.test(\"Có số dư tài khoản\", () => pm.expect(r.data.accounts.length >= 1 && typeof r.data.accounts[0].balance === \"number\").to.be.true);"
 								]
 							}
 						}

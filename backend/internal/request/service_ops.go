@@ -3,6 +3,7 @@ package request
 import (
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/daivi/daivi-backend/internal/models"
 	"github.com/daivi/daivi-backend/internal/shared"
@@ -46,12 +47,10 @@ func (sv *Service) SearchCustomersOps(q string) (map[string]any, error) {
 	return map[string]any{"items": list, "locked_only": q == ""}, nil
 }
 
-// Hàm CustomerBalancesOps: GD-07 (chốt 28/11) khách có mặt tại quầy, GDV tick "Đã đối chiếu CCCD gốc" thì mới xem được số dư.
-// Mỗi lần xem ghi audit_logs BALANCE_VIEW.
-func (sv *Service) CustomerBalancesOps(user *models.CurrentUser, id string, idChecked bool, ip, ua string) (map[string]any, error) {
-	if !idChecked {
-		return nil, utils.NewError(400, "VALIDATION_ERROR", "Phải đối chiếu CCCD gốc của khách trước khi xem số dư").WithDetails(map[string]string{"id_checked": "Bắt buộc"})
-	}
+// Hàm CustomerBalanceOTPOps: GD-07 (chốt 20/12) GDV muốn xem số dư thì hệ thống gửi OTP về SĐT của khách.
+// Khách đồng ý thì đọc mã cho GDV nhập; khách không có mặt hoặc không đồng ý thì GDV không xem được.
+// Mã gắn với đúng GDV và đúng khách (ref = mã GDV|mã khách), hiệu lực 5 phút, sai 5 lần thì hủy.
+func (sv *Service) CustomerBalanceOTPOps(user *models.CurrentUser, id, ip, ua string) (map[string]any, error) {
 	c, err := sv.customerRepo.GetCustomerRow(id)
 	if errors.Is(err, shared.ErrNotFound) {
 		return nil, shared.ErrCustomerNotFound
@@ -59,11 +58,46 @@ func (sv *Service) CustomerBalancesOps(user *models.CurrentUser, id string, idCh
 	if err != nil {
 		return nil, err
 	}
+	code, err := sv.security.SendCustomerOTP(user.StaffID+"|"+c.ID, "BALANCE_VIEW", c.Phone, "dong y cho nhan vien DAIVI xem so du")
+	if err != nil {
+		return nil, err
+	}
+	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", user.StaffID, "BALANCE_OTP_SENT", c.ID, map[string]string{"cif": c.CIF}, ip, ua)
+	return shared.OtpResult(c.Phone, code), nil
+}
+
+// Hàm CustomerBalancesOps: GD-07 GDV nhập OTP khách đọc cho thì mới xem được số dư.
+// Mỗi lần nhập OTP đúng ghi audit_logs BALANCE_VIEW (mở quyền xem 30 phút cho đúng GDV đó) và gửi thông báo cho khách.
+// Không gửi OTP (otp rỗng): chỉ trả số dư khi khách vừa đồng ý trong 30 phút, nếu không thì báo cần OTP.
+func (sv *Service) CustomerBalancesOps(user *models.CurrentUser, id, otp, ip, ua string) (map[string]any, error) {
+	otp = strings.TrimSpace(otp)
+	c, err := sv.customerRepo.GetCustomerRow(id)
+	if errors.Is(err, shared.ErrNotFound) {
+		return nil, shared.ErrCustomerNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if otp == "" {
+		if !sv.auditRepo.ConsentValid(user.StaffID, c.ID, shared.ConsentMinutes) {
+			return nil, shared.ErrConsentRequired
+		}
+		accs, err := sv.accountRepo.ListAccounts(c.ID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"accounts": accs}, nil
+	}
+	if err := sv.security.CheckCustomerOTP(user.StaffID+"|"+c.ID, "BALANCE_VIEW", otp); err != nil {
+		return nil, err
+	}
 	accs, err := sv.accountRepo.ListAccounts(c.ID)
 	if err != nil {
 		return nil, err
 	}
-	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", user.StaffID, "BALANCE_VIEW", c.ID, map[string]string{"cif": c.CIF}, ip, ua)
+	sv.auditRepo.Audit("NGHIEP_VU", "STAFF", user.StaffID, "BALANCE_VIEW", c.ID, map[string]string{"cif": c.CIF, "consent": "OTP"}, ip, ua)
+	sv.notificationRepo.Notify(c.ID, "SECURITY", "Nhân viên DAIVI đã xem số dư",
+		"Bạn đã xác nhận OTP cho nhân viên tại quầy xem số dư lúc "+time.Now().In(shared.VnZone).Format("15:04 02/01/2006")+". Nếu không phải bạn, hãy gọi ngay 1900 6868.")
 	return map[string]any{"accounts": accs}, nil
 }
 

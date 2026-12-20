@@ -290,7 +290,8 @@ func (rt *Router) Setup(r *gin.Engine) {
 	ops.POST("/announcements/:id/read", rt.notificationHandler.HandleReadAnnouncement)
 	ops.GET("/customers", middleware.RequirePermission("customer.search"), rt.requestHandler.OpsSearchCustomers)
 	ops.GET("/customers/:id", middleware.RequirePermission("customer.search"), rt.requestHandler.OpsCustomerDetail)
-	ops.POST("/customers/:id/balances", middleware.RequirePermission("customer.search"), rt.requestHandler.OpsCustomerBalances) // GD-07 xem số dư sau khi đối chiếu CCCD
+	ops.POST("/customers/:id/balances/otp", middleware.RequirePermission("customer.search"), rt.requestHandler.OpsCustomerBalanceOTP) // GD-07 gửi OTP cho khách đồng ý xem số dư
+	ops.POST("/customers/:id/balances", middleware.RequirePermission("customer.search"), rt.requestHandler.OpsCustomerBalances)       // GD-07 xem số dư sau khi nhập OTP của khách
 	ops.POST("/customers/:id/unlock-request", middleware.RequirePermission("customer.unlock.request"), rt.requestHandler.OpsRequestUnlock)
 	ops.GET("/unlock-requests", middleware.RequirePermission("customer.unlock.approve"), rt.requestHandler.OpsUnlockRequests)
 	ops.POST("/unlock-requests/:id/decide", middleware.RequirePermission("customer.unlock.approve"), rt.requestHandler.OpsDecideUnlock)

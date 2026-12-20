@@ -2422,3 +2422,31 @@
   font-size: 17px;
   margin-top: 2px;
 }
+
+/* GD-07 (20/12): xem số dư cần khách đọc OTP */
+.ux .cu-bal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ux .cu-bal > p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mu);
+}
+.ux .cu-bal .dev {
+  margin: 0;
+  font-size: 13px;
+}
+.ux .cu-bal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--mu);
+}
+.ux .cu-bal-row > span {
+  margin-right: 6px;
+}
